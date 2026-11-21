@@ -57,5 +57,5 @@ check('t 分布尾機率', Math.abs(E._tUpper(2.0, 14) - 0.0326) < 1e-3 && Math.
   const gOrph = E.buildGraph(E.parseCSV('s,t,w\nA,B,1\nB,C,2\nC,D,1\nX,Y,0'));
   const qDedup = E.buildQubo(E.parseCSV('kind,a,b,value\nlinear,x,,1\nlinear,y,,2\nchoose,g1,1,\nmember,g1,x\nmember,g1,x\nmember,g1,y'), {});
   let threwNaN = false; try { E.buildQubo(E.parseCSV('kind,a,b,value\nlinear,x,,abc\nlinear,y,,1'), {}); } catch (e) { threwNaN = true; }
-  check('缺值處理與邊界防呆（分類／分布／圖／QUBO）', Math.abs(pCls.X[2][0]) < 1e-9 && threwSmall && Number(pGen.bits[0].desc.replace(/.*中位數\s*/, '')) >= 20 && gOrph.n === 4 && qDedup.qubo.groups[0].members.length === 2 && threwNaN); }
+  check('缺值處理與邊界防呆（分類／分布／圖／QUBO）', (() => { const all = pCls.y.map((_, i) => i); const T = E._cls.transformPre(E._cls.fitPre(pCls, all, 6), pCls, all); return Math.abs(T.X[2][0]) < 1e-9; })() && threwSmall && Number(pGen.bits[0].desc.replace(/.*中位數\s*/, '')) >= 20 && gOrph.n === 4 && qDedup.qubo.groups[0].members.length === 2 && threwNaN); }
 console.log(fail ? fail + ' 項失敗' : '全部通過'); process.exit(fail ? 1 : 0);

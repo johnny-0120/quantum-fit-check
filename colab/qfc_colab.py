@@ -439,23 +439,74 @@ def qiskit_check():
 # ## 分類：量子核函數 vs 古典
 
 # %%
-def prep_cls(df):
+CLS_PROTOCOL = 'cls-v2-nested-2026-11-21'   # same protocol as engine.js
+INNER_FOLDS = 3
+
+def _miss(v):
+    return v is None or (isinstance(v, float) and math.isnan(v)) or str(v).strip() == '' or str(v).strip().lower() in ('na', 'null', 'nan')
+
+def _num(v):
+    try: x = float(v); return x if math.isfinite(x) else None
+    except (TypeError, ValueError): return None
+
+def prep_cls(df):  # parse rows and labels only; nothing is learned from feature values here
     lab = LABEL or next((c for c in df.columns if c.lower() in ('label', 'class', 'target', 'y', 'is_bot', 'fraud', 'churn')), df.columns[-1])
-    d = df[df[lab].notna() & (df[lab].astype(str).str.strip() != '')]
+    d = df[[not _miss(v) for v in df[lab]]]
     if len(d) < 10: raise ValueError(f'有效樣本太少（目前 {len(d)} 筆），5 折交叉驗證至少需要 10 筆資料。')
-    y_raw = d[lab].astype(str); X = d.drop(columns=[lab])
-    num = X.select_dtypes('number'); cat = X.select_dtypes(exclude='number'); cat = cat[[c for c in cat if cat[c].nunique() <= 10]]
-    X = pd.concat([num.fillna(num.mean()).fillna(0.0), pd.get_dummies(cat, dtype=float)], axis=1).values.astype(float)
-    if X.shape[1] == 0: raise ValueError('找不到可用的特徵欄位。')
-    classes = sorted(y_raw.unique()); y = y_raw.map({c: i for i, c in enumerate(classes)}).values
+    y_raw = d[lab].astype(str); classes = sorted(y_raw.unique()); y = y_raw.map({c: i for i, c in enumerate(classes)}).values
     if len(classes) < 2: raise ValueError('預測目標欄只有一種值，無法做分類。')
-    if len(y) > CLS_MAX_N:
+    cols = [c for c in d.columns if c != lab]; raw = d[cols].astype(object).values
+    if len(y) > CLS_MAX_N:  # stratified subsample: labels decide which rows enter the study, no feature statistics
         keep = []
         for c in range(len(classes)):
             arr = rng.permutation(np.where(y == c)[0]); k = min(len(arr), max(5, round(CLS_MAX_N * len(arr) / len(y))))
             keep.append(arr[:k])
-        idx = rng.permutation(np.concatenate(keep))[:CLS_MAX_N]; X, y = X[idx], y[idx]
-    X = (X - X.mean(0)) / (X.std(0) + 1e-12); return X, y, classes
+        idx = rng.permutation(np.concatenate(keep))[:CLS_MAX_N]; raw, y = raw[idx], y[idx]
+    P = {'raw': raw, 'cols': cols, 'y': y, 'classes': classes}
+    fit_pre(P, np.arange(len(y)), 1)  # schema check only; fitted values discarded
+    return P
+
+def fit_pre(P, tr, q):  # fitted on training rows only; same rules as engine.js fitPre
+    feats = []
+    for j, name in enumerate(P['cols']):
+        vals = [v for v in P['raw'][tr, j] if not _miss(v)]
+        if not vals: continue
+        nums = [x for x in map(_num, vals) if x is not None]
+        if len(nums) / len(vals) > 0.95:
+            if all(x == nums[0] for x in nums): continue
+            feats.append({'name': name, 'j': j, 'kind': 'num', 'fill': float(np.mean(nums))})
+        else:
+            sv = [str(v) for v in vals]; cnt = pd.Series(sv).value_counts()
+            if not 2 <= len(cnt) <= 10: continue
+            levels = sorted(cnt.index, key=lambda l: (-cnt[l], l))[:8]
+            feats.append({'name': name, 'j': j, 'kind': 'cat', 'levels': levels})
+    if not feats: raise ValueError('找不到可用的特徵欄位（需要數值欄，或種類 10 種以內的文字欄）。')
+    pre = {'feats': feats}
+    pre['names'] = sum([[f['name']] if f['kind'] == 'num' else [f['name'] + '=' + l for l in f['levels']] for f in feats], [])
+    E0 = _encode(pre, P['raw'][tr]); pre['mu'] = E0.mean(0); sd = E0.std(0, ddof=1) if len(tr) > 1 else np.zeros(E0.shape[1]); pre['sd'] = np.where(sd > 0, sd, 1.0)
+    X = (E0 - pre['mu']) / pre['sd']; dd = X.shape[1]
+    if dd <= q: pre['W'], pre['q'], pre['explained'] = None, dd, 1.0
+    else:
+        w, V = eigh(X.T @ X / len(X)); o = np.argsort(-w)[:q]
+        pre['W'], pre['q'], pre['explained'] = V[:, o].T, q, float(np.clip(w[o], 0, None).sum() / (np.clip(w, 0, None).sum() or 1))
+    Z = X if pre['W'] is None else X @ pre['W'].T
+    pre['zmu'] = Z.mean(0); zs = Z.std(0, ddof=1) if len(tr) > 1 else np.zeros(Z.shape[1]); pre['zsd'] = np.where(zs > 0, zs, 1.0)
+    return pre
+
+def _encode(pre, rows):
+    out = []
+    for r in rows:
+        v = []
+        for f in pre['feats']:
+            x = r[f['j']]
+            if f['kind'] == 'num': z = None if _miss(x) else _num(x); v.append(f['fill'] if z is None else z)
+            else: v += [1.0 if (not _miss(x) and str(x) == l) else 0.0 for l in f['levels']]
+        out.append(v)
+    return np.array(out, float)
+
+def transform_pre(pre, P, idx):
+    X = (_encode(pre, P['raw'][idx]) - pre['mu']) / pre['sd']; Z = X if pre['W'] is None else X @ pre['W'].T
+    return X, (Z - pre['zmu']) / pre['zsd']
 
 def zz_states(Z, lam):
     q = Z.shape[1]; s = np.arange(2 ** q); zb = 1 - 2 * ((s[:, None] >> np.arange(q)) & 1)
@@ -466,32 +517,18 @@ def zz_states(Z, lam):
     for _ in range(q): H = np.kron(H, np.array([[1, 1], [1, -1]]) / math.sqrt(2))
     psi = (psi @ H.T) * np.exp(1j * ph); return psi
 
-def krr_acc(K, y, tr, te, alpha):
+def bal_acc(pred, yt):
+    return float(np.mean([np.mean(pred[yt == c] == c) for c in np.unique(yt)]))
+
+def krr_pred(K, y, tr, te, alpha):
     Y = -np.ones((len(tr), y.max() + 1)); Y[np.arange(len(tr)), y[tr]] = 1
-    A = cho_solve(cho_factor(K[np.ix_(tr, tr)] + alpha * np.eye(len(tr))), Y); pred = (K[np.ix_(te, tr)] @ A).argmax(1)
-    return np.mean([np.mean(pred[y[te] == c] == c) for c in np.unique(y[te])])
+    A = cho_solve(cho_factor(K[np.ix_(tr, tr)] + alpha * np.eye(len(tr))), Y); return (K[np.ix_(te, tr)] @ A).argmax(1)
 
-def make_folds(y, k=5):  # stratified; every model uses the same folds
-    folds = [[] for _ in range(k)]; f = 0
+def make_folds(y, k=5, gen=None):  # stratified; every model uses the same folds
+    gen = gen if gen is not None else rng; folds = [[] for _ in range(k)]; f = 0
     for c in np.unique(y):
-        for i in rng.permutation(np.where(y == c)[0]): folds[f % k].append(i); f += 1
-    return [np.array(fd) for fd in folds]
-
-def cv_kernel(Ks, y, folds):
-    sc = []
-    for f in range(len(folds)):
-        te = folds[f]; tr = rng.permutation(np.concatenate([folds[g] for g in range(len(folds)) if g != f])); itr, iva = tr[: int(.75 * len(tr))], tr[int(.75 * len(tr)):]
-        K, a = max(((K, a) for K in Ks for a in (0.01, 0.1, 1)), key=lambda t: krr_acc(t[0], y, itr, iva, t[1]))
-        sc.append(krr_acc(K, y, tr, te, a))
-    return sc
-
-def cv_sklearn(est, grid, X, y, folds):
-    from sklearn.model_selection import GridSearchCV; from sklearn.metrics import balanced_accuracy_score
-    sc = []
-    for f in range(len(folds)):
-        te = folds[f]; tr = np.concatenate([folds[g] for g in range(len(folds)) if g != f])
-        gs = GridSearchCV(est, grid, cv=3, scoring='balanced_accuracy').fit(X[tr], y[tr]); sc.append(balanced_accuracy_score(y[te], gs.predict(X[te])))
-    return sc
+        for i in gen.permutation(np.where(y == c)[0]): folds[f % k].append(i); f += 1
+    return [np.array(sorted(fd), int) for fd in folds]
 
 def projected_features(psi, q):  # <X>,<Y>,<Z> of every qubit (Huang et al. 2021)
     F = []
@@ -505,9 +542,9 @@ def alignment(K, y, idx):  # centred kernel–target alignment (Cortes et al. 20
     Kc, Yc = H @ Kt @ H, H @ Y @ H; denom = np.sqrt((Kc * Kc).sum() * (Yc * Yc).sum())
     return float((Kc * Yc).sum() / denom) if denom > 0 else 0.0
 
-def vqc_cv(psis, y, folds, q, L=2, steps=150, batch=32, lr=0.08):  # psis: {bandwidth: (states, ZZ kernel)}  # variational quantum classifier, logits = w·<Z_c> + b
+def vqc_fit_predict(psi, y, tr, te, q, gen, L=2, steps=150, batch=32, lr=0.08):  # logits = w·<Z_c> + b, exact parameter shift, Adam
     nc = y.max() + 1
-    if nc > q: return None
+    if nc > q: return np.full(len(te), np.bincount(y[tr], minlength=nc).argmax())
     x = np.arange(2 ** q); cz = np.ones(2 ** q); zc = np.array([1 - 2 * ((x >> c) & 1) for c in range(nc)])
     for a in range(q - 1): cz *= np.where(((x >> a) & 1) & ((x >> (a + 1)) & 1), -1, 1)
     def expz(S, th):
@@ -521,22 +558,15 @@ def vqc_cv(psis, y, folds, q, L=2, steps=150, batch=32, lr=0.08):  # psis: {band
             S = S * cz
             for a in range(q): S = ry(S, a, th[k]); k += 1
         return (np.abs(S) ** 2) @ zc.T
-    sc = []; P = q * (L + 1)
-    for f in range(len(folds)):
-        te = folds[f]; tr = np.concatenate([folds[g] for g in range(len(folds)) if g != f])
-        psi = max(psis.values(), key=lambda v: alignment(v[1], y, tr))[0]
-        th = 0.3 * rng.standard_normal(P); w = np.full(nc, 2.0); b = np.zeros(nc); prm = np.r_[th, w, b]; m = np.zeros_like(prm); v = np.zeros_like(prm)
-        for st in range(steps):
-            bi = rng.choice(tr, min(batch, len(tr)), replace=False); S = psi[bi]; th, w, b = prm[:P], prm[P:P + nc], prm[P + nc:]
-            E = expz(S, th); z = E * w + b; z -= z.max(1, keepdims=True); p = np.exp(z); p /= p.sum(1, keepdims=True)
-            dz = p.copy(); dz[np.arange(len(bi)), y[bi]] -= 1; g = np.zeros_like(prm)
-            g[P:P + nc] = (dz * E).mean(0); g[P + nc:] = dz.mean(0)
-            for k in range(P):
-                e = np.zeros(P); e[k] = np.pi / 2; g[k] = ((dz * w) * (expz(S, th + e) - expz(S, th - e)) / 2).sum(1).mean()
-            m = .9 * m + .1 * g; v = .999 * v + .001 * g * g; prm = prm - lr * (m / (1 - .9 ** (st + 1))) / (np.sqrt(v / (1 - .999 ** (st + 1))) + 1e-8)
-        th, w, b = prm[:P], prm[P:P + nc], prm[P + nc:]; pred = (expz(psi[te], th) * w + b).argmax(1)
-        sc.append(np.mean([np.mean(pred[y[te] == c] == c) for c in np.unique(y[te])]))
-    return sc
+    P = q * (L + 1); th = 0.3 * gen.standard_normal(P); prm = np.r_[th, np.full(nc, 2.0), np.zeros(nc)]; m = np.zeros_like(prm); v = np.zeros_like(prm)
+    for st in range(steps):
+        bi = gen.choice(tr, min(batch, len(tr)), replace=False); S = psi[bi]; th, w, b = prm[:P], prm[P:P + nc], prm[P + nc:]
+        E = expz(S, th); z = E * w + b; z -= z.max(1, keepdims=True); p = np.exp(z); p /= p.sum(1, keepdims=True)
+        dz = p.copy(); dz[np.arange(len(bi)), y[bi]] -= 1; g = np.zeros_like(prm); g[P:P + nc] = (dz * E).mean(0); g[P + nc:] = dz.mean(0)
+        for k in range(P):
+            e = np.zeros(P); e[k] = np.pi / 2; g[k] = ((dz * w) * (expz(S, th + e) - expz(S, th - e)) / 2).sum(1).mean()
+        m = .9 * m + .1 * g; v = .999 * v + .001 * g * g; prm = prm - lr * (m / (1 - .9 ** (st + 1))) / (np.sqrt(v / (1 - .999 ** (st + 1))) + 1e-8)
+    th, w, b = prm[:P], prm[P:P + nc], prm[P + nc:]; return (expz(psi[te], th) * w + b).argmax(1)
 
 def recommend_cls(res, y):
     simple = ['邏輯回歸', '線性', 'k 近鄰', 'RBF', '隨機森林', '神經網路']
@@ -555,39 +585,64 @@ def corrected_t(d, test_frac=0.2):  # Nadeau & Bengio (2003) corrected resampled
     d = np.asarray(d); J = len(d); se = math.sqrt((1 / J + test_frac / (1 - test_frac)) * d.var(ddof=1)) or 1e-12; tv = d.mean() / se
     return tv, tdist.sf(tv, J - 1), tdist.sf(-tv, J - 1)
 
-def analyze_cls(df):
+def _cls_models():
     from sklearn.linear_model import LogisticRegression; from sklearn.ensemble import RandomForestClassifier
     from sklearn.neural_network import MLPClassifier; from sklearn.neighbors import KNeighborsClassifier
-    X, y, classes = prep_cls(df); q = min(CLS_QUBITS, X.shape[1]); foldsets = [make_folds(y) for _ in range(REPEATS)]
-    if X.shape[1] <= q: Z = X.copy()
-    else: w, V = eigh(np.atleast_2d(np.cov(X.T))); Z = X @ V[:, ::-1][:, :q]; Z = (Z - Z.mean(0)) / (Z.std(0) + 1e-12)
+    al = (0.01, 0.1, 1); S5 = (0.03, 0.1, 0.3, 1, 3)
     D = lambda M: ((M[:, None, :] - M[None, :, :]) ** 2).sum(-1)
-    Df, Dz = D(X), D(Z); rows = []
-    def add(name, kind, fn):
-        sc = [fn(fs) for fs in foldsets]
-        if sc[0] is None: return
-        sc = sum(sc, []); rows.append({'模型': name, '類型': kind, '平衡準確率': float(np.mean(sc)), '標準差': float(np.std(sc)), 'scores': sc})
-    add('線性核（全部特徵）', 'classical', lambda f: cv_kernel([X @ X.T + 1], y, f))
-    add('RBF 核函數（全部特徵）', 'classical', lambda f: cv_kernel([np.exp(-s / X.shape[1] * Df) for s in (0.03, 0.1, 0.3, 1, 3)], y, f))
-    add(f'RBF 核函數（同 {q} 維）', 'classical', lambda f: cv_kernel([np.exp(-s / q * Dz) for s in (0.03, 0.1, 0.3, 1, 3)], y, f))
-    add('邏輯回歸（全部特徵）', 'classical', lambda f: cv_sklearn(LogisticRegression(max_iter=2000), {'C': [0.1, 1, 10]}, X, y, f))
-    add('k 近鄰（全部特徵）', 'classical', lambda f: cv_sklearn(KNeighborsClassifier(), {'n_neighbors': [3, 5, 9, 15]}, X, y, f))
-    add('隨機森林（全部特徵）', 'classical', lambda f: cv_sklearn(RandomForestClassifier(n_estimators=200, random_state=SEED), {'max_depth': [None, 8]}, X, y, f))
-    add('神經網路（全部特徵）', 'classical', lambda f: cv_sklearn(MLPClassifier(hidden_layer_sizes=(32,), max_iter=1000, random_state=SEED), {'alpha': [1e-4, 1e-2]}, X, y, f))
-    QK, PK, states = [], [], {}
-    for lam in (0.05, 0.1, 0.2, 0.4, 0.8):
-        P = zz_states(Z, lam); Kq = np.abs(P.conj() @ P.T) ** 2; QK.append(Kq)
-        if lam <= 0.4: states[lam] = (P, Kq)
-        if lam in (0.1, 0.4):
-            Dp = D(projected_features(P, q)); PK += [np.exp(-s / (3 * q) * Dp) for s in (0.3, 1, 3)]
-    add(f'量子核函數 ZZ（{q} 量子位元）', 'quantum', lambda f: cv_kernel(QK, y, f))
-    add(f'投影量子核函數（{q} 量子位元）', 'quantum', lambda f: cv_kernel(PK, y, f))
-    add(f'變分量子分類器 VQC（{q} 量子位元）', 'quantum', lambda f: vqc_cv(states, y, f, q))
-    res = pd.DataFrame(rows)
-    c = res[res.類型 == 'classical'].sort_values('平衡準確率').iloc[-1]; qm = res[res.類型 == 'quantum'].sort_values('平衡準確率').iloc[-1]
-    nq = (res.類型 == 'quantum').sum(); tv, pQ, pC = corrected_t(np.array(qm.scores) - np.array(c.scores))
-    print(f'最好的量子：{qm.模型} {qm.平衡準確率:.1%}；最好的古典：{c.模型} {c.平衡準確率:.1%}；t = {tv:.2f}，p(量子較好) = {pQ:.3f}，p(古典較好) = {pC:.3f}（5 折 × {REPEATS} 次）')
-    print('綠燈：量子顯著較好，請用更多資料再驗證' if pQ < 0.05 / nq and qm.平衡準確率 - c.平衡準確率 >= 0.01 else ('紅燈：古典顯著較準' if pC < 0.05 else '黃燈：差距不顯著，選古典'))
+    def krr(kfn): return lambda C, c, g: krr_pred(kfn(C, c), C['y'], C['tr'], C['te'], c['alpha'])
+    def get(C, key, fn):
+        if key not in C['cache']: C['cache'][key] = fn()
+        return C['cache'][key]
+    rbf = lambda C, w, s: get(C, f'rbf{w}{s}', lambda: np.exp(-s / C[w].shape[1] * get(C, 'D' + w, lambda: D(C[w]))))
+    zz = lambda C, l: get(C, f'zz{l}', lambda: (lambda P: (P, np.abs(P.conj() @ P.T) ** 2))(zz_states(C['Z'], l)))
+    pj = lambda C, l, s: get(C, f'pj{l}_{s}', lambda: np.exp(-s / (3 * C['q']) * get(C, f'pjD{l}', lambda: D(projected_features(zz(C, l)[0], C['q'])))))
+    def sk(make): return lambda C, c, g: make(c, g).fit(C['X'][C['tr']], C['y'][C['tr']]).predict(C['X'][C['te']])
+    def vqc(C, c, g):
+        best = max((0.05, 0.1, 0.2, 0.4), key=lambda l: alignment(zz(C, l)[1], C['y'], C['tr']))
+        return vqc_fit_predict(zz(C, best)[0], C['y'], C['tr'], C['te'], C['q'], g)
+    grid = lambda **kw: [dict(zip(kw, v)) for v in itertools.product(*kw.values())] or [{}]
+    return [
+        ('線性核（全部特徵）', 'classical', grid(alpha=al), krr(lambda C, c: get(C, 'lin', lambda: C['X'] @ C['X'].T + 1))),
+        ('RBF 核函數（全部特徵）', 'classical', grid(s=S5, alpha=al), krr(lambda C, c: rbf(C, 'X', c['s']))),
+        ('RBF 核函數（同量子位元數的輸入）', 'classical', grid(s=S5, alpha=al), krr(lambda C, c: rbf(C, 'Z', c['s']))),
+        ('量子核函數 ZZ', 'quantum', grid(lam=(0.05, 0.1, 0.2, 0.4, 0.8), alpha=al), krr(lambda C, c: zz(C, c['lam'])[1])),
+        ('投影量子核函數', 'quantum', grid(lam=(0.1, 0.4), s=(0.3, 1, 3), alpha=al), krr(lambda C, c: pj(C, c['lam'], c['s']))),
+        ('變分量子分類器 VQC', 'quantum', [{}], vqc),
+        ('邏輯回歸（全部特徵）', 'classical', grid(C=(0.1, 1, 10)), sk(lambda c, g: LogisticRegression(C=c['C'], max_iter=2000))),
+        ('k 近鄰（全部特徵）', 'classical', grid(n_neighbors=(3, 5, 9, 15)), sk(lambda c, g: KNeighborsClassifier(**c))),
+        ('隨機森林（全部特徵）', 'classical', grid(max_depth=(None, 8)), sk(lambda c, g: RandomForestClassifier(n_estimators=200, random_state=int(g.integers(1 << 30)), **c))),
+        ('神經網路（全部特徵）', 'classical', grid(alpha=(1e-4, 1e-2)), sk(lambda c, g: MLPClassifier(hidden_layer_sizes=(32,), max_iter=1000, random_state=int(g.integers(1 << 30)), **c))),
+    ]
+
+def _ctx(P, tr, te, q):
+    pre = fit_pre(P, tr, q); X, Z = transform_pre(pre, P, np.r_[tr, te])
+    return {'X': X, 'Z': Z, 'q': pre['q'], 'explained': pre['explained'], 'y': P['y'][np.r_[tr, te]], 'tr': np.arange(len(tr)), 'te': np.arange(len(tr), len(tr) + len(te)), 'cache': {}}
+
+def analyze_cls(df, splits=None):  # protocol v2: nested CV, selection inside the training folds, one pre-defined test
+    P = prep_cls(df); y = P['y']; q = CLS_QUBITS
+    outer = splits or [(np.setdiff1d(np.arange(len(y)), te), te) for _ in range(REPEATS) for fs in [make_folds(y)] for te in fs]
+    models = _cls_models(); per = [[] for _ in models]; sel = []
+    for f, (tr, te) in enumerate(outer):
+        inner = make_folds(y[tr], INNER_FOLDS, np.random.default_rng([SEED, 991, f])); im = [np.zeros(len(m[2])) for m in models]
+        for k, ite in enumerate(inner):
+            C = _ctx(P, np.delete(tr, ite), tr[ite], q)
+            for mi, (nm, kind, g, fp) in enumerate(models):
+                for ci, c in enumerate(g): im[mi][ci] += bal_acc(fp(C, c, np.random.default_rng([SEED, f, k + 1, mi, ci])), C['y'][C['te']]) / INNER_FOLDS
+        best = [int(np.argmax(v)) for v in im]
+        side = lambda kind: max((mi for mi, m in enumerate(models) if m[1] == kind), key=lambda mi: im[mi][best[mi]])
+        qi, cj = side('quantum'), side('classical'); C = _ctx(P, tr, te, q)
+        for mi, (nm, kind, g, fp) in enumerate(models): per[mi].append(bal_acc(fp(C, g[best[mi]], np.random.default_rng([SEED, f, 0, mi, best[mi]])), C['y'][C['te']]))
+        sel.append({'fold': f, 'quantum': models[qi][0], 'classical': models[cj][0], 'q': per[qi][-1], 'c': per[cj][-1]})
+        print(f'外層第 {f + 1}/{len(outer)} 折：量子 {models[qi][0]} {per[qi][-1]:.3f}，古典 {models[cj][0]} {per[cj][-1]:.3f}')
+    res = pd.DataFrame([{'模型': m[0], '類型': m[1], '平衡準確率': float(np.mean(per[mi])), '標準差': float(np.std(per[mi], ddof=1)), 'scores': per[mi]} for mi, m in enumerate(models)])
+    d = np.array([s['q'] - s['c'] for s in sel]); frac = float(np.mean([len(te) / len(y) for _, te in outer]))
+    tv, pQ, pC = corrected_t(d, frac); se = d.mean() / tv if tv else 0.0
+    from scipy.stats import t as tdist
+    ci = d.mean() + np.array([-1, 1]) * tdist.ppf(0.975, len(d) - 1) * se; eff = d.mean() / (d.std(ddof=1) or 1)
+    print(f'協定 {CLS_PROTOCOL}。主要比較（各折內層選出的量子 vs 古典）：差 {d.mean():+.2%}（95% CI {ci[0]:+.2%} ～ {ci[1]:+.2%}），效應量 {eff:.2f}，t = {tv:.2f}，p(量子較好) = {pQ:.3f}，p(古典較好) = {pC:.3f}')
+    print('綠燈：量子顯著較好，請用更多資料再驗證' if pQ < 0.05 and d.mean() >= 0.01 else ('紅燈：古典顯著較準' if pC < 0.05 else '黃燈：差距不顯著，選古典'))
+    print('探索性結果：校正資料少，燈號不代表可靠的偵測力。各模型分數只供參考、未做檢定。')
     print(recommend_cls(res, y)); return res.drop(columns='scores')
 
 # %% [markdown]

@@ -182,7 +182,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
   <div class="hint" id="suggest">放入資料後，系統會先猜你的問題屬於哪一類。</div>
   <div class="tasks" role="radiogroup" aria-label="問題類型">
     <label class="card"><input type="radio" name="task" value="opt" id="t-opt"><span class="t">最佳化：二選一的分組</span><span class="d">一張「誰跟誰有關係、多強」的表。例如任務分兩個時段、伺服器分兩組、訂單兩種處理。</span></label>
-    <label class="card"><input type="radio" name="task" value="cls" id="t-cls"><span class="t">分類預測</span><span class="d">每一列是一筆紀錄，有一欄是要預測的結果。例如是不是機器人、會不會流失。</span></label>
+    <label class="card"><input type="radio" name="task" value="cls" id="t-cls"><span class="t">分類預測 <span class="chip" style="font-size:11.5px">探索性</span></span><span class="d">每一列是一筆紀錄，有一欄是要預測的結果。例如是不是機器人、會不會流失。</span></label>
     <label class="card"><input type="radio" name="task" value="gen" id="t-gen"><span class="t">資料生成／分布學習 <span class="chip" style="font-size:11.5px">實驗性</span></span><span class="d">多個是／否欄位，想學它們一起出現的規律，用來產生模擬資料或偵測異常組合。</span></label>
   </div>
   <div class="cfg" id="cfg"></div>
@@ -264,8 +264,8 @@ mobile,night,added_cart,purchased
   <h2 id="h-fair">怎麼比才算公平</h2>
   <div class="grid2">
     <ul class="small">
-      <li><b>同一份資料、同一個評分方式、重複多次。</b>最佳化的隨機方法各跑 3 次；分類做 5 折交叉驗證並重複 3 次；分布學習做 3 次不同的資料切分。</li><li><b>用統計檢定判斷輸贏。</b>分類用 Nadeau–Bengio 修正 t 檢定，分布學習用逐筆配對檢定；量子模型有好幾個、挑最好的會占便宜，所以綠燈用 Bonferroni 校正後的門檻。</li>
-      <li><b>兩邊都調參數。</b>量子核函數的頻寬、古典 RBF 的寬度、正則化都只在訓練資料裡挑，測試資料不參與。</li>
+      <li><b>同一份資料、同一個評分方式、重複多次。</b>最佳化的隨機方法各跑 3 次；分類做 5 折交叉驗證並重複 3 次；分布學習做 3 次不同的資料切分。</li><li><b>用統計檢定判斷輸贏。</b>分類用巢狀交叉驗證：每一折先在訓練資料內部選出量子與古典各一個模型，再在沒看過的測試折上評分，只檢定這一組事先定好的比較（Nadeau–Bengio 修正 t 檢定，附信賴區間與效應量）；各模型的分數只供參考。分布學習用逐筆配對檢定，量子模型有好幾個，綠燈用 Bonferroni 校正後的門檻。</li>
+      <li><b>兩邊都調參數，測試資料完全不參與。</b>補缺值、類別字典、標準化、主成分分析，以及量子核函數的頻寬、古典 RBF 的寬度、正則化，都只用每一折的訓練資料計算（分類協定 v2，2026-11-21 起；之前的版本在切分前就對全部資料做前處理，已修正）。</li>
       <li><b>古典對手要夠強。</b>不只比貪婪法，也比禁忌搜尋、模擬退火、精確窮舉；分類有邏輯回歸、RBF、k 近鄰、隨機森林、神經網路；生成有 Chow-Liu 樹、混合模型和直方圖。</li>
     </ul>
     <ul class="small">
@@ -293,7 +293,7 @@ mobile,night,added_cart,purchased
   <div class="grid2">
     <ul class="small">
       <li><b>它是篩檢工具。</b>主要功能是在企業投入之前，排除「用量子沒有好處」的情況，並告訴他們該用哪個古典方法。</li>
-      <li><b>紅燈和黃燈是可靠的結論。</b>量子方法在無雜訊、參數也調過的最好情況下都沒贏，換到真機只會更差。</li>
+      <li><b>最佳化的紅燈和黃燈較可靠。</b>量子方法在無雜訊、參數也調過的最好情況下都沒贏，換到真機只會更差。分類的燈號目前是探索性結果，見下方校正實驗。</li>
       <li><b>綠燈只代表值得再測。</b>這裡的量子模擬本身跑在古典電腦上，所以就算綠燈，也不能說有量子優勢。</li>
     </ul>
     <ul class="small">
@@ -1050,26 +1050,19 @@ mobile,night,added_cart,purchased
   // =====================================================================
   // CLASSIFICATION
   // =====================================================================
+  // Classification protocol v2 (2026-11-21). prepareCls only parses rows and labels; nothing is learned from the
+  // feature values here. Every data-derived step (column typing, category dictionary, missing-value fill,
+  // standardisation, PCA and its re-scaling) is fitted by fitPre() on the training rows of one split and
+  // applied unchanged to that split's held-out rows by transformPre().
+  E.CLS_PROTOCOL = 'cls-v2-nested-2026-11-21';
   E.prepareCls = function (t, labelIdx, opts) {
     opts = opts || {}; const maxN = opts.maxN || 240; const r = rng(opts.seed || 11);
-    const prof = E.profileColumns(t);
-    const feats = []; // {name, kind:'num'|'cat', idx, levels}
-    prof.forEach(p => {
-      if (p.index === labelIdx) return;
-      if (p.numeric && p.unique > 1) feats.push({ name: p.name, kind: 'num', idx: p.index });
-      else if (!p.numeric && p.unique >= 2 && p.unique <= 10) {
-        const cnt = new Map(); t.rows.forEach(rw => cnt.set(rw[p.index], (cnt.get(rw[p.index]) || 0) + 1));
-        const levels = Array.from(cnt.keys()).sort((a, b) => cnt.get(b) - cnt.get(a)).slice(0, 8);
-        feats.push({ name: p.name, kind: 'cat', idx: p.index, levels });
-      }
-    });
-    if (!feats.length) throw new Error('找不到可用的特徵欄位（需要數值欄，或種類 10 種以內的文字欄）。');
     let rows = t.rows.filter(rw => !isMissing(rw[labelIdx]));
     if (rows.length < 10) throw new Error('有效樣本太少（目前 ' + rows.length + ' 筆），5 折交叉驗證至少需要 10 筆資料。');
     const classes = Array.from(new Set(rows.map(rw => rw[labelIdx]))).sort();
     if (classes.length < 2) throw new Error('預測目標欄只有一種值，無法做分類。');
     if (classes.length > 6) throw new Error('預測目標欄有 ' + classes.length + ' 種值；請選種類 6 種以內的欄位。');
-    // stratified subsample
+    // stratified subsample: uses labels only to decide which rows enter the study, no feature statistics
     const by = new Map(classes.map(c => [c, []])); rows.forEach(rw => by.get(rw[labelIdx]).push(rw));
     let sampled = false;
     if (rows.length > maxN) {
@@ -1078,34 +1071,68 @@ mobile,night,added_cart,purchased
       for (const c of classes) { const arr = shuffle(by.get(c).slice(), r); const k = Math.min(arr.length, Math.max(minPer, Math.round(maxN * arr.length / rows.length))); out.push(...arr.slice(0, k)); }
       rows = shuffle(out, r).slice(0, maxN);
     }
-    const means = feats.map(f => {
-      if (f.kind !== 'num') return 0;
-      const vals = rows.map(rw => rw[f.idx]).filter(v => !isMissing(v)).map(Number).filter(isFinite);
-      return vals.length ? mean(vals) : 0;
-    });
-    const names = [];
-    feats.forEach(f => { if (f.kind === 'num') names.push(f.name); else f.levels.forEach(l => names.push(f.name + '=' + l)); });
-    const X = rows.map(rw => { const v = []; feats.forEach((f, fi) => { if (f.kind === 'num') { const raw = rw[f.idx]; const x = !isMissing(raw) ? Number(raw) : NaN; v.push(isFinite(x) ? x : means[fi]); } else f.levels.forEach(l => v.push(rw[f.idx] === l ? 1 : 0)); }); return v; });
-    const y = rows.map(rw => classes.indexOf(rw[labelIdx]));
-    // standardize
-    const d = names.length;
-    for (let j = 0; j < d; j++) { const col = X.map(x => x[j]); const m = mean(col), s = std(col) || 1; X.forEach(x => { x[j] = (x[j] - m) / s; }); }
-    return { X, y, classes, names, sampled, totalRows: t.rows.length, labelName: t.header[labelIdx] };
+    const cols = t.header.map((h, j) => ({ name: h, idx: j })).filter(c => c.idx !== labelIdx);
+    const P = { raw: rows.map(rw => cols.map(c => rw[c.idx])), cols, y: rows.map(rw => classes.indexOf(rw[labelIdx])), classes,
+      sampled, totalRows: t.rows.length, labelName: t.header[labelIdx], protocol: E.CLS_PROTOCOL };
+    fitPre(P, P.y.map((_, i) => i), 1); // schema check only (throws if no usable column); the fitted values are discarded
+    return P;
   };
 
-  function pca(X, q) {
-    const n = X.length, d = X[0].length;
-    if (d <= q) return { Z: X.map(x => x.slice()), explained: 1, q: d };
-    const Cm = []; for (let i = 0; i < d; i++) Cm.push(new Float64Array(d));
-    for (const x of X) for (let i = 0; i < d; i++) for (let j = i; j < d; j++) Cm[i][j] += x[i] * x[j] / n;
-    for (let i = 0; i < d; i++) for (let j = 0; j < i; j++) Cm[i][j] = Cm[j][i];
-    const { vals, vecs } = jacobiEigen(Cm);
-    const idx = vals.map((v, i) => i).sort((a, b) => vals[b] - vals[a]).slice(0, q);
-    const tot = vals.reduce((s, v) => s + Math.max(v, 0), 0);
-    const Z = X.map(x => idx.map(k => { let s = 0; for (let i = 0; i < d; i++) s += x[i] * vecs[i][k]; return s; }));
-    for (let j = 0; j < q; j++) { const col = Z.map(z => z[j]); const m = mean(col), s = std(col) || 1; Z.forEach(z => { z[j] = (z[j] - m) / s; }); }
-    return { Z, explained: idx.reduce((s, k) => s + Math.max(vals[k], 0), 0) / (tot || 1), q };
+  // fit on training rows `tr` only. Rules: a column is numeric when >95% of its non-missing training values are numbers
+  // (other values count as missing); numeric columns that are constant or entirely missing in the training rows are dropped;
+  // text columns with 2..10 training levels become one-hot over their 8 most frequent training levels (ties: alphabetical);
+  // a level never seen in training, or a missing value, encodes as all-zero before standardisation.
+  function fitPre(P, tr, q) {
+    const feats = [];
+    P.cols.forEach((c, j) => {
+      const vals = tr.map(i => P.raw[i][j]).filter(v => !isMissing(v));
+      if (!vals.length) return;
+      const nums = vals.map(Number).filter(v => isFinite(v));
+      if (nums.length / vals.length > 0.95) {
+        if (nums.every(v => v === nums[0])) return;
+        feats.push({ name: c.name, j, kind: 'num', fill: mean(nums) });
+      } else {
+        const cnt = new Map(); vals.forEach(v => cnt.set(v, (cnt.get(v) || 0) + 1));
+        if (cnt.size < 2 || cnt.size > 10) return;
+        const levels = Array.from(cnt.keys()).sort((a, b) => cnt.get(b) - cnt.get(a) || (a < b ? -1 : a > b ? 1 : 0)).slice(0, 8);
+        feats.push({ name: c.name, j, kind: 'cat', levels });
+      }
+    });
+    if (!feats.length) throw new Error('找不到可用的特徵欄位（需要數值欄，或種類 10 種以內的文字欄）。');
+    const names = []; feats.forEach(f => { if (f.kind === 'num') names.push(f.name); else f.levels.forEach(l => names.push(f.name + '=' + l)); });
+    const pre = { feats, names, q: 0 };
+    const E0 = tr.map(i => encodeRow(pre, P.raw[i])); const d = names.length;
+    pre.mu = []; pre.sd = [];
+    for (let k = 0; k < d; k++) { const col = E0.map(x => x[k]); pre.mu.push(mean(col)); pre.sd.push(std(col) || 1); }
+    const Xtr = E0.map(x => x.map((v, k) => (v - pre.mu[k]) / pre.sd[k]));
+    if (d <= q) { pre.W = null; pre.q = d; pre.explained = 1; }
+    else {
+      const n = Xtr.length, Cm = []; for (let i = 0; i < d; i++) Cm.push(new Float64Array(d));
+      for (const x of Xtr) for (let i = 0; i < d; i++) for (let j = i; j < d; j++) Cm[i][j] += x[i] * x[j] / n;
+      for (let i = 0; i < d; i++) for (let j = 0; j < i; j++) Cm[i][j] = Cm[j][i];
+      const { vals, vecs } = jacobiEigen(Cm);
+      const idx = vals.map((v, i) => i).sort((a, b) => vals[b] - vals[a]).slice(0, q);
+      const tot = vals.reduce((s, v) => s + Math.max(v, 0), 0);
+      pre.W = idx.map(k => vecs.map(row => row[k])); pre.q = q;
+      pre.explained = idx.reduce((s, k) => s + Math.max(vals[k], 0), 0) / (tot || 1);
+    }
+    const Ztr = Xtr.map(x => projectRow(pre, x));
+    pre.zmu = []; pre.zsd = [];
+    for (let k = 0; k < pre.q; k++) { const col = Ztr.map(z => z[k]); pre.zmu.push(mean(col)); pre.zsd.push(std(col) || 1); }
+    return pre;
   }
+  function encodeRow(pre, raw) {
+    const v = [];
+    pre.feats.forEach(f => { const x = raw[f.j]; if (f.kind === 'num') { const z = isMissing(x) ? NaN : Number(x); v.push(isFinite(z) ? z : f.fill); } else f.levels.forEach(l => v.push(x === l ? 1 : 0)); });
+    return v;
+  }
+  function projectRow(pre, x) { return pre.W ? pre.W.map(w => { let s = 0; for (let i = 0; i < w.length; i++) s += w[i] * x[i]; return s; }) : x.slice(); }
+  function transformPre(pre, P, idx) {
+    const X = idx.map(i => encodeRow(pre, P.raw[i]).map((v, k) => (v - pre.mu[k]) / pre.sd[k]));
+    const Z = X.map(x => projectRow(pre, x).map((v, k) => (v - pre.zmu[k]) / pre.zsd[k]));
+    return { X, Z };
+  }
+  E._cls = { fitPre, transformPre };
 
   // ZZ feature map (Havlíček et al. 2019), 2 repetitions: |φ(x)> = U(x) H U(x) H |0>
   function zzState(x, lam) {
@@ -1246,27 +1273,6 @@ mobile,night,added_cart,purchased
     return { primary: nm, why, alts, tools: [tool], steps };
   }
 
-  // model = {name, kind, grid:[{K or D, param} | {fp, label}], type:'krr'|'knn'|'fp'}
-  function cvModel(model, y, nc, folds, r) {
-    const scores = [], chosen = [];
-    const fitPred = (cand, tr, te) => model.type === 'krr' ? krrFitPredict(cand.M, y, nc, tr, te, cand.alpha) : model.type === 'knn' ? knnPredict(cand.M, y, nc, tr, te, cand.k) : cand.fp(tr, te);
-    for (let f = 0; f < folds.length; f++) {
-      const te = folds[f], tr = folds.filter((_, g) => g !== f).flat();
-      // inner hold-out for tuning
-      const yTr = tr.map(i => y[i]); const inner = stratFolds(yTr, 4, r); const iva = inner[0].map(i => tr[i]); const itr = inner.slice(1).flat().map(i => tr[i]);
-      let best = null;
-      if (model.grid.length === 1) best = { cand: model.grid[0] };
-      else for (const cand of model.grid) {
-        const s = balancedAcc(fitPred(cand, itr, iva), y, iva, nc);
-        if (!best || s > best.s + 1e-9) best = { s, cand };
-      }
-      const c = best.cand;
-      const pred = fitPred(c, tr, te);
-      scores.push(balancedAcc(pred, y, te, nc)); chosen.push(c.label);
-    }
-    return { scores, chosen };
-  }
-
   function geometricDifference(KC, KQ, lamReg) {
     const n = KC.length; const tr = M => M.reduce((s, r, i) => s + r[i], 0);
     const sc = n / tr(KC), sq = n / tr(KQ);
@@ -1292,76 +1298,120 @@ mobile,night,added_cart,purchased
     return ky / Math.sqrt(kk * yy || 1);
   }
 
-  E.analyzeCls = function (P, progress, opts) {
-    opts = opts || {}; progress = progress || (() => {}); const r = rng(opts.seed || 23);
-    const { X, y, classes } = P; const n = X.length, nc = classes.length;
-    const qMax = opts.qubits || 6; const pc = pca(X, qMax); const Z = pc.Z; const q = pc.q;
-    const REPS = opts.repeats || 3; const foldSets = Array.from({ length: REPS }, () => stratFolds(y, 5, r));
+  // ---- classification evaluation, protocol v2 ----
+  // Outer: 5-fold stratified CV × repeats; every model sees the same outer splits.
+  // Inner: inside each outer training set, stratified `innerFolds`-fold CV picks (a) each model's hyper-parameters and
+  // (b) which quantum model and which classical model represent their side. Preprocessing is refitted on every inner and
+  // outer training set. The selected pair is refitted on the whole outer training set and scored once on the outer test fold.
+  // Primary (and only) hypothesis test: selected-quantum vs selected-classical, paired over outer folds,
+  // Nadeau–Bengio corrected resampled t (folds share training rows, so they are not independent samples).
+  // Per-model outer scores are descriptive only and are not tested.
+  function splitContext(P, tr, te, qMax, onFit) {
+    if (onFit) onFit(tr.slice(), te.slice());
+    const pre = fitPre(P, tr, qMax); const all = tr.concat(te); const { X, Z } = transformPre(pre, P, all);
+    const ntr = tr.length; const ltr = Array.from({ length: ntr }, (_, i) => i), lte = Array.from({ length: te.length }, (_, i) => ntr + i);
+    return { pre, X, Z, q: pre.q, y: all.map(i => P.y[i]), ltr, lte, cache: new Map(),
+      get(key, fn) { if (!this.cache.has(key)) this.cache.set(key, fn()); return this.cache.get(key); } };
+  }
+  function seedOf(...a) { let h = 2166136261; for (const v of a) { h ^= (v + 0x9e3779b9) | 0; h = Math.imul(h, 16777619); } return h >>> 0; }
+
+  function clsModels(nc) {
     const alphas = [0.01, 0.1, 1];
-    const models = [];
-    progress('準備古典模型', 10);
-    const Dfull = sqDist(X), Dz = sqDist(Z);
-    const mkKRR = (name, kind, Ks) => ({ name, kind, type: 'krr', grid: Ks.flatMap(k => alphas.map(a => ({ M: k.K, alpha: a, label: k.label + ', α=' + a }))) });
-    const rbfFrom = (D, d) => [0.03, 0.1, 0.3, 1, 3].map(s => { const g = s / d; const K = D.map(row => Float64Array.from(row, v => Math.exp(-g * v))); return { K, label: 'γ=' + g.toPrecision(2), g }; });
-    const linK = X2 => { const K = linKernel(X2); return [{ K, label: '線性' }]; };
-    models.push(mkKRR('線性模型（全部特徵）', 'classical', linK(X)));
-    const rbfFull = rbfFrom(Dfull, X[0].length);
-    models.push(mkKRR('RBF 核函數（全部特徵）', 'classical', rbfFull));
-    models.push({ name: 'k 近鄰（全部特徵）', kind: 'classical', type: 'knn', grid: [3, 5, 9, 15].map(k => ({ M: Dfull, k, label: 'k=' + k })) });
-    const rbfZ = rbfFrom(Dz, q);
-    const rbfZName = 'RBF 核函數（同樣 ' + q + ' 維輸入）';
-    models.push(mkKRR(rbfZName, 'classical', rbfZ));
-    progress('計算量子核函數（' + q + ' 量子位元 ZZ 特徵映射）', 30);
-    const lams = [0.05, 0.1, 0.2, 0.4, 0.8];
-    const QK = lams.map((l, i) => { progress('量子核函數：頻寬 ' + l, 30 + i * 8); return { K: quantumKernel(Z, l), label: '頻寬=' + l, lam: l }; });
-    const zzName = '量子核函數（ZZ 特徵映射，' + q + ' 量子位元）';
-    models.push(mkKRR(zzName, 'quantum', QK));
-    progress('量子方法：投影量子核函數', 62);
-    const PK = [0.1, 0.4].flatMap(l => { const F = projectedFeatures(Z, l); const D = sqDist(F); return [0.3, 1, 3].map(s => { const g = s / (3 * q); return { K: D.map(row => Float64Array.from(row, v => Math.exp(-g * v))), label: '頻寬=' + l + ', γ=' + g.toPrecision(2) }; }); });
-    models.push(mkKRR('投影量子核函數（' + q + ' 量子位元）', 'quantum', PK));
-    // VQC encoding bandwidth is chosen per fold from training data only (centred kernel–target alignment, Cortes et al. 2012)
-    const vqcLams = [0.05, 0.1, 0.2, 0.4]; const vqcStates = new Map(vqcLams.map(l => [l, Z.map(z => zzState(z, l))]));
-    if (nc <= q) models.push({ name: '變分量子分類器 VQC（' + q + ' 量子位元）', kind: 'quantum', type: 'fp', grid: [{ label: '2 層', fp: (tr, te) => { let bl = vqcLams[0], ba = -Infinity; for (const l of vqcLams) { const a = centeredAlignment(QK.find(k => k.lam === l).K, y, tr); if (a > ba) { ba = a; bl = l; } } return vqcFP(vqcStates.get(bl), y, nc, q, tr, te, r); } }] });
-    models.push({ name: '邏輯回歸（全部特徵）', kind: 'classical', type: 'fp', grid: [0.001, 0.01, 0.1].map(l => ({ label: 'λ=' + l, fp: (tr, te) => lrFP(X, y, nc, tr, te, l) })) });
-    models.push({ name: '隨機森林（全部特徵）', kind: 'classical', type: 'fp', grid: [{ label: '40 棵樹', fp: (tr, te) => rfFP(X, y, nc, tr, te, r) }] });
-    models.push({ name: '神經網路（全部特徵）', kind: 'classical', type: 'fp', grid: [1e-4, 1e-2].map(l => ({ label: 'λ=' + l, fp: (tr, te) => mlpFP(X, y, nc, tr, te, l, r) })) });
-    const res = models.map((md, i) => { progress('交叉驗證（5 折 × ' + REPS + ' 次）：' + md.name, 66 + 22 * i / models.length); const scores = [], chosen = []; for (const folds of foldSets) { const cv = cvModel(md, y, nc, folds, r); scores.push(...cv.scores); chosen.push(...cv.chosen); } return { name: md.name, kind: md.kind, scores, mean: mean(scores), sd: std(scores), chosen }; });
-    // majority baseline
+    const krr = (Kfn) => (S, c) => krrFitPredict(Kfn(S, c), S.y, nc, S.ltr, S.lte, c.alpha);
+    const rbfK = (S, which, s) => S.get('rbf' + which + s, () => { const M = which === 'X' ? S.X : S.Z; const D = S.get('D' + which, () => sqDist(M)); const g = s / M[0].length; return D.map(row => Float64Array.from(row, v => Math.exp(-g * v))); });
+    const zzK = (S, l) => S.get('zz' + l, () => quantumKernel(S.Z, l));
+    const pjK = (S, l, s) => S.get('pj' + l + '_' + s, () => { const D = S.get('pjD' + l, () => sqDist(projectedFeatures(S.Z, l))); const g = s / (3 * S.q); return D.map(row => Float64Array.from(row, v => Math.exp(-g * v))); });
+    const grid = (pars) => pars.reduce((acc, [k, vs]) => acc.flatMap(o => vs.map(v => Object.assign({}, o, { [k]: v }))), [{}]);
+    const lab = c => Object.entries(c).map(([k, v]) => k + '=' + v).join(', ');
+    const M = [];
+    M.push({ name: '線性模型（全部特徵）', kind: 'classical', grid: grid([['alpha', alphas]]), fp: krr(S => S.get('lin', () => linKernel(S.X))) });
+    M.push({ name: 'RBF 核函數（全部特徵）', kind: 'classical', grid: grid([['s', [0.03, 0.1, 0.3, 1, 3]], ['alpha', alphas]]), fp: krr((S, c) => rbfK(S, 'X', c.s)) });
+    M.push({ name: 'k 近鄰（全部特徵）', kind: 'classical', grid: grid([['k', [3, 5, 9, 15]]]), fp: (S, c) => knnPredict(S.get('DX', () => sqDist(S.X)), S.y, nc, S.ltr, S.lte, c.k) });
+    M.push({ name: 'RBF 核函數（同樣量子位元數的輸入）', kind: 'classical', grid: grid([['s', [0.03, 0.1, 0.3, 1, 3]], ['alpha', alphas]]), fp: krr((S, c) => rbfK(S, 'Z', c.s)) });
+    M.push({ name: '量子核函數（ZZ 特徵映射）', kind: 'quantum', grid: grid([['lam', [0.05, 0.1, 0.2, 0.4, 0.8]], ['alpha', alphas]]), fp: krr((S, c) => zzK(S, c.lam)) });
+    M.push({ name: '投影量子核函數', kind: 'quantum', grid: grid([['lam', [0.1, 0.4]], ['s', [0.3, 1, 3]], ['alpha', alphas]]), fp: krr((S, c) => pjK(S, c.lam, c.s)) });
+    // VQC: encoding bandwidth picked inside the training rows by centred kernel–target alignment (Cortes et al. 2012)
+    M.push({ name: '變分量子分類器 VQC', kind: 'quantum', grid: [{}], fp: (S, c, r) => {
+      if (nc > S.q) { const cnt = new Array(nc).fill(0); S.ltr.forEach(i => cnt[S.y[i]]++); const top = cnt.indexOf(Math.max(...cnt)); return S.lte.map(() => top); }
+      const lams = [0.05, 0.1, 0.2, 0.4]; let bl = lams[0], ba = -Infinity;
+      for (const l of lams) { const a = centeredAlignment(zzK(S, l), S.y, S.ltr); if (a > ba) { ba = a; bl = l; } }
+      return vqcFP(S.get('st' + bl, () => S.Z.map(z => zzState(z, bl))), S.y, nc, S.q, S.ltr, S.lte, r); } });
+    M.push({ name: '邏輯回歸（全部特徵）', kind: 'classical', grid: grid([['lambda', [0.001, 0.01, 0.1]]]), fp: (S, c) => lrFP(S.X, S.y, nc, S.ltr, S.lte, c.lambda) });
+    M.push({ name: '隨機森林（全部特徵）', kind: 'classical', grid: [{}], fp: (S, c, r) => rfFP(S.X, S.y, nc, S.ltr, S.lte, r) });
+    M.push({ name: '神經網路（全部特徵）', kind: 'classical', grid: grid([['lambda', [1e-4, 1e-2]]]), fp: (S, c, r) => mlpFP(S.X, S.y, nc, S.ltr, S.lte, c.lambda, r) });
+    M.forEach(m => m.grid.forEach(c => { c.label = lab(c) || '預設'; }));
+    return M;
+  }
+  function tQuantile(p, df) { let lo = 0, hi = 50; for (let i = 0; i < 80; i++) { const mid = (lo + hi) / 2; if (tUpper(mid, df) > 1 - p) lo = mid; else hi = mid; } return (lo + hi) / 2; }
+
+  E.analyzeCls = function (P, progress, opts) {
+    opts = opts || {}; progress = progress || (() => {}); const seed = opts.seed || 23; const r = rng(seed);
+    const { y, classes } = P; const n = y.length, nc = classes.length;
+    const qMax = opts.qubits || 6, REPS = opts.repeats || 3, INNER = opts.innerFolds || 3, K = 5;
+    const outer = opts.splits || [].concat(...Array.from({ length: REPS }, () => { const f = stratFolds(y, K, r); return f.map((te, k) => ({ tr: f.filter((_, g) => g !== k).flat().sort((a, b) => a - b), te: te.slice().sort((a, b) => a - b) })); }));
+    const models = clsModels(nc); const ntot = outer.length * (INNER + 1); let done = 0;
+    const per = models.map(() => ({ scores: [], chosen: [] })); const sel = [];
+    const scoreOf = (S, m, c, mi, ci, tag) => { const pred = m.fp(S, c, rng(seedOf(seed, tag, mi, ci))); return balancedAcc(pred, S.y, S.lte, nc); };
+    outer.forEach((sp, f) => {
+      // inner CV on the outer training rows only (labels of the outer test fold are never read here)
+      const yTr = sp.tr.map(i => y[i]); const inner = stratFolds(yTr, INNER, rng(seedOf(seed, 991, f)));
+      const innerMean = models.map(m => m.grid.map(() => 0));
+      inner.forEach((ite, k) => {
+        progress('交叉驗證：外層第 ' + (f + 1) + '/' + outer.length + ' 折，內層第 ' + (k + 1) + '/' + INNER + ' 折', 5 + 90 * done / ntot);
+        const iteSet = new Set(ite); const itr = sp.tr.filter((_, a) => !iteSet.has(a)); const iva = ite.map(a => sp.tr[a]);
+        const S = splitContext(P, itr, iva, qMax, opts.onFit);
+        models.forEach((m, mi) => m.grid.forEach((c, ci) => { innerMean[mi][ci] += scoreOf(S, m, c, mi, ci, f * 100 + k + 1) / INNER; }));
+        done++;
+      });
+      const bestC = models.map((m, mi) => { let b = 0; innerMean[mi].forEach((v, ci) => { if (v > innerMean[mi][b] + 1e-12) b = ci; }); return b; });
+      const pickSide = kind => { let b = -1; models.forEach((m, mi) => { if (m.kind === kind && (b < 0 || innerMean[mi][bestC[mi]] > innerMean[b][bestC[b]] + 1e-12)) b = mi; }); return b; };
+      const qi = pickSide('quantum'), cj = pickSide('classical');
+      progress('交叉驗證：外層第 ' + (f + 1) + '/' + outer.length + ' 折（用整個訓練集重新訓練）', 5 + 90 * done / ntot);
+      const S = splitContext(P, sp.tr, sp.te, qMax, opts.onFit);
+      models.forEach((m, mi) => { per[mi].scores.push(scoreOf(S, m, m.grid[bestC[mi]], mi, bestC[mi], f * 100)); per[mi].chosen.push(m.grid[bestC[mi]].label); });
+      sel.push({ fold: f, quantum: models[qi].name + '（' + models[qi].grid[bestC[qi]].label + '）', classical: models[cj].name + '（' + models[cj].grid[bestC[cj]].label + '）',
+        qScore: per[qi].scores[f], cScore: per[cj].scores[f], innerQ: innerMean[qi][bestC[qi]], innerC: innerMean[cj][bestC[cj]], q: S.q, explained: S.pre.explained,
+        zzLam: models[4].grid[bestC[4]].lam, rbfZs: models[3].grid[bestC[3]].s, S: f === 0 ? S : null });
+      done++;
+    });
+    const res = models.map((m, mi) => ({ name: m.name, kind: m.kind, scores: per[mi].scores, mean: mean(per[mi].scores), sd: std(per[mi].scores), chosen: per[mi].chosen }));
+    const qS = sel.map(s => s.qScore), cS = sel.map(s => s.cScore); const diff = qS.map((v, i) => v - cS[i]);
+    const testFrac = mean(outer.map(sp => sp.te.length / (sp.te.length + sp.tr.length)));
+    const tt = correctedT(diff, testFrac); const dMean = mean(diff), dSd = std(diff);
+    tt.se = tt.t ? dMean / tt.t : 0; const tq = tQuantile(0.975, tt.df); tt.ci = [dMean - tq * tt.se, dMean + tq * tt.se]; tt.effect = dSd ? dMean / dSd : 0;
+    const freq = arr => { const m = new Map(); arr.forEach(a => m.set(a, (m.get(a) || 0) + 1)); return Array.from(m.entries()).sort((a, b) => b[1] - a[1]); };
+    const qFreq = freq(sel.map(s => s.quantum.split('（')[0])), cFreq = freq(sel.map(s => s.classical.split('（')[0]));
+    const quantum = { name: '內層選出的量子模型（最常選：' + qFreq[0][0] + '，' + qFreq[0][1] + '/' + sel.length + ' 折）', mean: mean(qS), sd: std(qS), scores: qS, picks: qFreq };
+    const classical = { name: '內層選出的古典模型（最常選：' + cFreq[0][0] + '，' + cFreq[0][1] + '/' + sel.length + ' 折）', mean: mean(cS), sd: std(cS), scores: cS, picks: cFreq };
+    // diagnostics on the first outer TRAINING set only, at that fold's selected bandwidths
+    progress('診斷：核函數集中度與幾何差距', 96);
+    const S0 = sel[0].S; const tr0 = S0.ltr; const ng = Math.min(tr0.length, 100);
+    const sub = shuffle(tr0.slice(), rng(seed + 77)).slice(0, ng);
+    const kq = S0.get('zz' + sel[0].zzLam, () => quantumKernel(S0.Z, sel[0].zzLam));
+    const kr = (() => { const D = S0.get('DZ', () => sqDist(S0.Z)); const g = sel[0].rbfZs / S0.Z[0].length; return D.map(row => Float64Array.from(row, v => Math.exp(-g * v))); })();
+    const gcq = geometricDifference(sub.map(i => sub.map(j => kr[i][j])), sub.map(i => sub.map(j => kq[i][j])), 0.01);
+    const vals = []; for (let a = 0; a < tr0.length; a++) for (let b = a + 1; b < tr0.length; b++) vals.push(kq[tr0[a]][tr0[b]]);
+    const concChosen = { lam: sel[0].zzLam, mean: mean(vals), sd: std(vals) };
+    sel.forEach(s => { delete s.S; });
+    const q = sel[0].q, explained = mean(sel.map(s => s.explained));
     const cnt = new Array(nc).fill(0); y.forEach(c => cnt[c]++);
-    const cls = res.filter(m => m.kind === 'classical'); const qzz = res.find(m => m.name === zzName);
-    const qm = res.filter(m => m.kind === 'quantum').sort((a, b) => b.mean - a.mean)[0];
-    const bestC = cls.slice().sort((a, b) => b.mean - a.mean)[0];
-    const diff = qm.scores.map((s, i) => s - bestC.scores[i]); const dMean = mean(diff), dSd = std(diff);
-    const tt = correctedT(diff, 0.2); const nQ = res.filter(m => m.kind === 'quantum').length; const alphaG = 0.05 / nQ;
-    // diagnostics: concentration per bandwidth, geometric difference at the most chosen bandwidth
-    progress('診斷：核函數集中度與幾何差距', 88);
-    const conc = QK.map(k => { const vals = []; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) vals.push(k.K[i][j]); return { lam: k.lam, mean: mean(vals), sd: std(vals) }; });
-    const freq = new Map(); qzz.chosen.forEach(c => { const l = c.split(',')[0]; freq.set(l, (freq.get(l) || 0) + 1); });
-    const lamLabel = Array.from(freq.entries()).sort((a, b) => b[1] - a[1])[0][0];
-    const kq = QK.find(k => k.label === lamLabel) || QK[0];
-    const rbfZRes = res.find(m => m.name === rbfZName);
-    const rbfFreq = new Map(); if (rbfZRes) rbfZRes.chosen.forEach(c => { const l = c.split(',')[0]; rbfFreq.set(l, (rbfFreq.get(l) || 0) + 1); });
-    const rbfTop = Array.from(rbfFreq.entries()).sort((a, b) => b[1] - a[1])[0];
-    const bestRbfZ = (rbfTop && rbfZ.find(k => k.label === rbfTop[0])) || rbfZ[2];
-    const ng = Math.min(n, 100);
-    const sub = shuffle(Array.from({ length: n }, (_, i) => i), rng((opts.seed || 23) + 77)).slice(0, ng);
-    const gcq = geometricDifference(sub.map(i => sub.map(j => bestRbfZ.K[i][j])), sub.map(i => sub.map(j => kq.K[i][j])), 0.01);
-    const concChosen = conc.find(c => c.lam === kq.lam);
     const diags = [];
     diags.push({ name: '樣本數', value: n + ' 筆' + (P.sampled ? '（從 ' + P.totalRows + ' 筆中分層抽樣）' : ''), status: n < 60 ? 'warn' : 'ok', explain: n < 60 ? '樣本太少，交叉驗證分數的誤差會很大。' : '足夠做初步比較。' });
-    diags.push({ name: '輸入壓縮', value: X[0].length + ' 個特徵 → ' + q + ' 維（保留 ' + (pc.explained * 100).toFixed(0) + '% 變異）', status: pc.explained < 0.6 ? 'warn' : 'ok', explain: '量子線路的量子位元數有限，所以先用主成分分析壓縮。古典模型同時用完整特徵和壓縮後特徵各測一次。' });
-    diags.push({ name: '核函數集中', value: '選用頻寬下，兩兩相似度平均 ' + concChosen.mean.toFixed(3) + '、標準差 ' + concChosen.sd.toFixed(3), status: concChosen.sd < 0.01 ? 'bad' : concChosen.sd < 0.05 ? 'warn' : 'ok', explain: '若所有資料點在量子特徵空間裡看起來都差不多（標準差接近 0），模型就學不到東西；這是量子核函數放大規模時的已知問題。' });
+    diags.push({ name: '輸入壓縮', value: '量子模型輸入 ' + q + ' 維（各折訓練資料上的主成分分析，平均保留 ' + (explained * 100).toFixed(0) + '% 變異）', status: explained < 0.6 ? 'warn' : 'ok', explain: '量子線路的量子位元數有限，所以先壓縮。主成分只用每一折的訓練資料計算，測試資料不參與。古典模型同時用完整特徵和壓縮後特徵各測一次。' });
+    diags.push({ name: '核函數集中', value: '第 1 折訓練資料、選用頻寬 ' + concChosen.lam + ' 下，兩兩相似度平均 ' + concChosen.mean.toFixed(3) + '、標準差 ' + concChosen.sd.toFixed(3), status: concChosen.sd < 0.01 ? 'bad' : concChosen.sd < 0.05 ? 'warn' : 'ok', explain: '若所有資料點在量子特徵空間裡看起來都差不多（標準差接近 0），模型就學不到東西；這是量子核函數放大規模時的已知問題。' });
     const ratio = gcq / Math.sqrt(ng);
-    diags.push({ name: '幾何差距 g（Huang 等 2021）', value: 'g = ' + gcq.toFixed(2) + '（上限約 √N = ' + Math.sqrt(ng).toFixed(1) + '）', status: ratio < 0.3 ? 'bad' : ratio < 0.6 ? 'warn' : 'ok', explain: 'g 小代表古典 RBF 核函數能學到的東西涵蓋了量子核函數能學的，量子在這份資料上理論上沒有預測優勢；g 大只代表「有可能」，仍要看實際分數。' });
-    diags.push({ name: '統計檢定（Nadeau–Bengio 修正 t 檢定）', value: '量子 − 古典 = ' + (dMean * 100).toFixed(2) + ' 個百分點，t = ' + tt.t.toFixed(2) + '（自由度 ' + tt.df + '），單尾 p：量子較好 ' + tt.pGreater.toFixed(3) + '、古典較好 ' + tt.pLess.toFixed(3), status: tt.pLess < 0.05 ? 'bad' : tt.pGreater < alphaG ? 'ok' : 'warn', explain: '5 折交叉驗證重複 ' + REPS + ' 次，兩個模型用完全相同的切分逐折比較。重複交叉驗證的分數彼此相關，這個檢定有修正，避免把運氣當成差異。量子模型有 ' + nQ + ' 個，挑最好的會占便宜，所以「量子較好」要求 p < ' + alphaG.toFixed(3) + '（Bonferroni 校正）。' });
+    diags.push({ name: '幾何差距 g（Huang 等 2021，經驗規則）', value: 'g = ' + gcq.toFixed(2) + '（上限約 √N = ' + Math.sqrt(ng).toFixed(1) + '，第 1 折訓練資料）', status: ratio < 0.3 ? 'bad' : ratio < 0.6 ? 'warn' : 'ok', explain: 'g 小代表古典 RBF 核函數能學到的東西涵蓋了量子核函數能學的；g 大只代表「有可能」，仍要看實際分數。門檻 0.3／0.6 是經驗規則，不影響燈號。' });
+    diags.push({ name: '主要比較（巢狀交叉驗證，Nadeau–Bengio 修正 t 檢定）', value: '量子 − 古典 = ' + (dMean * 100).toFixed(2) + ' 個百分點（95% 信賴區間 ' + (tt.ci[0] * 100).toFixed(2) + ' ～ ' + (tt.ci[1] * 100).toFixed(2) + '），效應量 ' + tt.effect.toFixed(2) + '，t = ' + tt.t.toFixed(2) + '（自由度 ' + tt.df + '），單尾 p：量子較好 ' + tt.pGreater.toFixed(3) + '、古典較好 ' + tt.pLess.toFixed(3), status: tt.pLess < 0.05 ? 'bad' : tt.pGreater < 0.05 && dMean >= 0.01 ? 'ok' : 'warn', explain: '每一折先在訓練資料內部再做 ' + INNER + ' 折交叉驗證，選出量子與古典各一個模型（含參數），再用整個訓練集重新訓練、在沒看過的測試折上評分一次。只檢定這一組事先定好的比較；各模型的分數只供參考、不做檢定。5 折 × ' + REPS + ' 次的 ' + outer.length + ' 個分數共用訓練資料、彼此相關，所以用修正 t 檢定，不當成獨立樣本。' });
     let level, title; const reasons = [];
-    if (tt.pGreater < alphaG && dMean >= 0.01) { level = 'green'; title = '值得深入測試：量子模型在這份樣本上顯著較好'; reasons.push('最好的量子模型（' + qm.name + '）平均高出最好的古典模型 ' + (dMean * 100).toFixed(1) + ' 個百分點，p = ' + tt.pGreater.toFixed(4) + '。下一步請用更多資料、在 Colab 用 Qiskit 驗證，並考慮真機雜訊。'); }
-    else if (tt.pLess >= 0.05) { level = 'yellow'; title = '和古典差不多：用量子沒有明顯好處'; reasons.push('最好的量子模型（' + qm.name + '）' + (qm.mean * 100).toFixed(1) + '%，最好的古典模型（' + bestC.name + '）' + (bestC.mean * 100).toFixed(1) + '%，差距在統計上不顯著。'); reasons.push('分數一樣時，古典模型更便宜、更快、不需要量子硬體，應優先選古典。'); }
-    else { level = 'red'; title = '不建議用量子：古典模型預測得更準'; reasons.push('最好的古典模型（' + bestC.name + '）平衡準確率 ' + (bestC.mean * 100).toFixed(1) + '%，最好的量子模型（' + qm.name + '）' + (qm.mean * 100).toFixed(1) + '%，低了 ' + (-dMean * 100).toFixed(1) + ' 個百分點（p = ' + tt.pLess.toFixed(4) + '）。'); }
+    if (tt.pGreater < 0.05 && dMean >= 0.01) { level = 'green'; title = '值得深入測試：量子模型在這份樣本上顯著較好'; reasons.push('內層選出的量子模型平均高出內層選出的古典模型 ' + (dMean * 100).toFixed(1) + ' 個百分點（95% 信賴區間 ' + (tt.ci[0] * 100).toFixed(1) + ' ～ ' + (tt.ci[1] * 100).toFixed(1) + '），單尾 p = ' + tt.pGreater.toFixed(4) + '，達到事先定的門檻（p < 0.05 且差距 ≥ 1 個百分點）。下一步請用更多資料、在 Colab 用 Qiskit 驗證，並考慮真機雜訊。'); }
+    else if (tt.pLess >= 0.05) { level = 'yellow'; title = '和古典差不多：用量子沒有明顯好處'; reasons.push('量子 ' + (quantum.mean * 100).toFixed(1) + '%，古典 ' + (classical.mean * 100).toFixed(1) + '%（各折由內層選出），差距 ' + (dMean * 100).toFixed(1) + ' 個百分點，在統計上不顯著。'); reasons.push('分數一樣時，古典模型更便宜、更快、不需要量子硬體，應優先選古典。'); }
+    else { level = 'red'; title = '不建議用量子：古典模型預測得更準'; reasons.push('內層選出的古典模型平衡準確率 ' + (classical.mean * 100).toFixed(1) + '%，量子模型 ' + (quantum.mean * 100).toFixed(1) + '%，低了 ' + (-dMean * 100).toFixed(1) + ' 個百分點（p = ' + tt.pLess.toFixed(4) + '）。'); }
     if (ratio < 0.3) reasons.push('幾何差距很小：從理論上看，這份資料用古典核函數就能學到量子核函數能學的東西。');
     if (concChosen.sd < 0.01) reasons.push('量子核函數已經出現集中現象，再加量子位元只會更糟。');
+    reasons.push('探索性結果：分類驗證流程已改為巢狀交叉驗證（' + E.CLS_PROTOCOL + '），但校正資料少，燈號不代表可靠的偵測力。');
     progress('整理報告', 98);
-    return { task: 'cls', n, classes, classCounts: cnt, q, models: res, bestClassical: bestC.name, quantum: qm, diffMean: dMean, diffSd: dSd, repeats: REPS, test: tt, alphaG, concentration: conc, gcq, diagnostics: diags, verdict: { level, title, reasons }, labelName: P.labelName, recommend: recommendCls(res, cnt) };
+    return { task: 'cls', protocol: E.CLS_PROTOCOL, exploratory: true, n, classes, classCounts: cnt, q, models: res, bestClassical: cFreq[0][0], quantum, classical, selection: sel,
+      diffMean: dMean, diffSd: dSd, diffs: diff, repeats: REPS, innerFolds: INNER, test: tt, alphaG: 0.05, concentration: [concChosen], gcq, diagnostics: diags, verdict: { level, title, reasons }, labelName: P.labelName, recommend: recommendCls(res, cnt) };
   };
 
   // =====================================================================
@@ -1785,8 +1835,9 @@ self.onmessage = function(ev){
       }
     } else if (res.task === 'cls') {
       html += '<div class="meta-row"><span>預測「' + esc(res.labelName) + '」</span><span>' + res.n + ' 筆</span><span>類別分布：' + res.classes.map((c,i) => esc(c) + ' ' + res.classCounts[i]).join('、') + '</span><span>量子核函數 ' + res.q + ' 量子位元</span></div>';
-      html += '<div class="panel"><h3>平衡準確率（5 折交叉驗證 × ' + res.repeats + ' 次，越高越好）</h3>' + bars(res.models.map(m => ({ name: m.name, kind: m.kind, v: m.mean, sub: '± ' + (m.sd * 100).toFixed(1) + ' 個百分點' })), true, x => (x * 100).toFixed(1) + '%') + '</div>';
-      html += '<div class="panel"><h3>量子核函數的頻寬掃描</h3><p class="small muted">頻寬越大，資料點在量子空間裡越「互不相似」；標準差掉到接近 0 就是核函數集中，模型會學不到東西。</p><div class="tbl"><table><thead><tr><th>頻寬</th><th>平均相似度</th><th>相似度標準差</th></tr></thead><tbody>' + res.concentration.map(c => '<tr><td class="mono">' + c.lam + '</td><td class="mono">' + c.mean.toFixed(3) + '</td><td class="mono">' + c.sd.toFixed(3) + '</td></tr>').join('') + '</tbody></table></div></div>';
+      html += '<div class="panel"><h3>主要比較：各折內層選出的量子 vs 古典</h3><p class="small">量子 ' + (res.quantum.mean * 100).toFixed(1) + '%，古典 ' + (res.classical.mean * 100).toFixed(1) + '%；差 ' + (res.diffMean * 100).toFixed(2) + ' 個百分點（95% 信賴區間 ' + (res.test.ci[0] * 100).toFixed(2) + ' ～ ' + (res.test.ci[1] * 100).toFixed(2) + '），效應量 ' + res.test.effect.toFixed(2) + '。量子最常選：' + esc(res.quantum.picks.map(p => p[0] + ' ' + p[1] + ' 折').join('、')) + '；古典最常選：' + esc(res.classical.picks.map(p => p[0] + ' ' + p[1] + ' 折').join('、')) + '。</p><p class="small muted">驗證協定 ' + esc(res.protocol) + '。燈號只看這一組比較；下面各模型的分數只供參考，沒有做檢定。</p></div>';
+      html += '<div class="panel"><h3>各模型平衡準確率（參考用；5 折交叉驗證 × ' + res.repeats + ' 次，每折參數由內層 ' + res.innerFolds + ' 折選出，越高越好）</h3>' + bars(res.models.map(m => ({ name: m.name, kind: m.kind, v: m.mean, sub: '± ' + (m.sd * 100).toFixed(1) + ' 個百分點' })), true, x => (x * 100).toFixed(1) + '%') + '</div>';
+      html += '<div class="panel"><h3>量子核函數集中度（第 1 折訓練資料、選用頻寬）</h3><p class="small muted">頻寬越大，資料點在量子空間裡越「互不相似」；標準差掉到接近 0 就是核函數集中，模型會學不到東西。</p><div class="tbl"><table><thead><tr><th>頻寬</th><th>平均相似度</th><th>相似度標準差</th></tr></thead><tbody>' + res.concentration.map(c => '<tr><td class="mono">' + c.lam + '</td><td class="mono">' + c.mean.toFixed(3) + '</td><td class="mono">' + c.sd.toFixed(3) + '</td></tr>').join('') + '</tbody></table></div></div>';
     } else {
       html += '<p class="hint">這個模組還是實驗性的：校正實驗中，即使資料本身由量子線路產生，量子生成模型也沒有贏過古典模型，因為訓練會卡在局部最小值。所以它目前只能幫你確認「古典就夠了」，還不能偵測量子的好處。</p>';
       html += '<div class="meta-row"><span>' + res.nb + ' 個是／否欄位</span><span>訓練 ' + res.nTrain + ' 筆、測試 ' + res.nTest + ' 筆</span></div>';
@@ -1810,7 +1861,7 @@ self.onmessage = function(ev){
     const L = { red: '紅燈', yellow: '黃燈', green: '綠燈' }; const v = res.verdict; const out = [];
     out.push('# 量子適用性健檢報告', '資料：' + (srcName || lastSource || source), '結論：' + L[v.level] + '｜' + v.title, ...v.reasons.map(r => '- ' + r), '');
     if (res.task === 'opt') { out.push('| 方法 | 類型 | 最好答案 | 時間 |', '|---|---|---|---|'); res.methods.forEach(m => out.push('| ' + m.name + ' | ' + (m.kind === 'quantum' ? '量子(模擬)' : '古典') + ' | ' + (res.qubo ? '成本 ' + (+m.cost.toFixed(3)) + (m.feasible ? '' : '（違反限制）') : (+m.value.toFixed(3))) + ' | ' + fmtMs(m.ms) + ' |')); }
-    else if (res.task === 'cls') { out.push('| 模型 | 類型 | 平衡準確率 |', '|---|---|---|'); res.models.forEach(m => out.push('| ' + m.name + ' | ' + (m.kind === 'quantum' ? '量子(模擬)' : '古典') + ' | ' + (m.mean * 100).toFixed(1) + '% ± ' + (m.sd * 100).toFixed(1) + ' |')); }
+    else if (res.task === 'cls') { out.push('驗證協定：' + res.protocol + '（探索性）', '主要比較（各折內層選出）：量子 ' + (res.quantum.mean * 100).toFixed(1) + '% vs 古典 ' + (res.classical.mean * 100).toFixed(1) + '%，差 ' + (res.diffMean * 100).toFixed(2) + ' 個百分點，95% 信賴區間 ' + (res.test.ci[0] * 100).toFixed(2) + ' ～ ' + (res.test.ci[1] * 100).toFixed(2) + '，t = ' + res.test.t.toFixed(2) + '，p(量子較好) = ' + res.test.pGreater.toFixed(3) + '，p(古典較好) = ' + res.test.pLess.toFixed(3), '逐折差值：' + res.diffs.map(d => (d * 100).toFixed(1)).join(', '), '', '各模型（參考用，未檢定）：', '| 模型 | 類型 | 平衡準確率 |', '|---|---|---|'); res.models.forEach(m => out.push('| ' + m.name + ' | ' + (m.kind === 'quantum' ? '量子(模擬)' : '古典') + ' | ' + (m.mean * 100).toFixed(1) + '% ± ' + (m.sd * 100).toFixed(1) + ' |')); }
     else { out.push('| 模型 | 類型 | 測試 bits/筆 |', '|---|---|---|'); res.models.forEach(m => out.push('| ' + m.name + ' | ' + (m.kind === 'quantum' ? '量子(模擬)' : '古典') + ' | ' + m.test.toFixed(3) + ' |')); }
     if (res.recommend) { out.push('', '## 建議的古典方法：' + res.recommend.primary, res.recommend.why, ...res.recommend.tools.map(t => '- 工具：' + t), ...res.recommend.steps.map(t => '- 下一步：' + t)); }
     out.push('', '## 資料體檢'); res.diagnostics.forEach(d => out.push('- [' + d.status + '] ' + d.name + '：' + d.value));

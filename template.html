@@ -182,7 +182,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
   <div class="hint" id="suggest">放入資料後，系統會先猜你的問題屬於哪一類。</div>
   <div class="tasks" role="radiogroup" aria-label="問題類型">
     <label class="card"><input type="radio" name="task" value="opt" id="t-opt"><span class="t">最佳化：二選一的分組</span><span class="d">一張「誰跟誰有關係、多強」的表。例如任務分兩個時段、伺服器分兩組、訂單兩種處理。</span></label>
-    <label class="card"><input type="radio" name="task" value="cls" id="t-cls"><span class="t">分類預測</span><span class="d">每一列是一筆紀錄，有一欄是要預測的結果。例如是不是機器人、會不會流失。</span></label>
+    <label class="card"><input type="radio" name="task" value="cls" id="t-cls"><span class="t">分類預測 <span class="chip" style="font-size:11.5px">探索性</span></span><span class="d">每一列是一筆紀錄，有一欄是要預測的結果。例如是不是機器人、會不會流失。</span></label>
     <label class="card"><input type="radio" name="task" value="gen" id="t-gen"><span class="t">資料生成／分布學習 <span class="chip" style="font-size:11.5px">實驗性</span></span><span class="d">多個是／否欄位，想學它們一起出現的規律，用來產生模擬資料或偵測異常組合。</span></label>
   </div>
   <div class="cfg" id="cfg"></div>
@@ -264,8 +264,8 @@ mobile,night,added_cart,purchased
   <h2 id="h-fair">怎麼比才算公平</h2>
   <div class="grid2">
     <ul class="small">
-      <li><b>同一份資料、同一個評分方式、重複多次。</b>最佳化的隨機方法各跑 3 次；分類做 5 折交叉驗證並重複 3 次；分布學習做 3 次不同的資料切分。</li><li><b>用統計檢定判斷輸贏。</b>分類用 Nadeau–Bengio 修正 t 檢定，分布學習用逐筆配對檢定；量子模型有好幾個、挑最好的會占便宜，所以綠燈用 Bonferroni 校正後的門檻。</li>
-      <li><b>兩邊都調參數。</b>量子核函數的頻寬、古典 RBF 的寬度、正則化都只在訓練資料裡挑，測試資料不參與。</li>
+      <li><b>同一份資料、同一個評分方式、重複多次。</b>最佳化的隨機方法各跑 3 次；分類做 5 折交叉驗證並重複 3 次；分布學習做 3 次不同的資料切分。</li><li><b>用統計檢定判斷輸贏。</b>分類用巢狀交叉驗證：每一折先在訓練資料內部選出量子與古典各一個模型，再在沒看過的測試折上評分，只檢定這一組事先定好的比較（Nadeau–Bengio 修正 t 檢定，附信賴區間與效應量）；各模型的分數只供參考。分布學習用逐筆配對檢定，量子模型有好幾個，綠燈用 Bonferroni 校正後的門檻。</li>
+      <li><b>兩邊都調參數，測試資料完全不參與。</b>補缺值、類別字典、標準化、主成分分析，以及量子核函數的頻寬、古典 RBF 的寬度、正則化，都只用每一折的訓練資料計算（分類協定 v2，2026-11-21 起；之前的版本在切分前就對全部資料做前處理，已修正）。</li>
       <li><b>古典對手要夠強。</b>不只比貪婪法，也比禁忌搜尋、模擬退火、精確窮舉；分類有邏輯回歸、RBF、k 近鄰、隨機森林、神經網路；生成有 Chow-Liu 樹、混合模型和直方圖。</li>
     </ul>
     <ul class="small">
@@ -293,7 +293,7 @@ mobile,night,added_cart,purchased
   <div class="grid2">
     <ul class="small">
       <li><b>它是篩檢工具。</b>主要功能是在企業投入之前，排除「用量子沒有好處」的情況，並告訴他們該用哪個古典方法。</li>
-      <li><b>紅燈和黃燈是可靠的結論。</b>量子方法在無雜訊、參數也調過的最好情況下都沒贏，換到真機只會更差。</li>
+      <li><b>最佳化的紅燈和黃燈較可靠。</b>量子方法在無雜訊、參數也調過的最好情況下都沒贏，換到真機只會更差。分類的燈號目前是探索性結果，見下方校正實驗。</li>
       <li><b>綠燈只代表值得再測。</b>這裡的量子模擬本身跑在古典電腦上，所以就算綠燈，也不能說有量子優勢。</li>
     </ul>
     <ul class="small">
@@ -531,8 +531,9 @@ self.onmessage = function(ev){
       }
     } else if (res.task === 'cls') {
       html += '<div class="meta-row"><span>預測「' + esc(res.labelName) + '」</span><span>' + res.n + ' 筆</span><span>類別分布：' + res.classes.map((c,i) => esc(c) + ' ' + res.classCounts[i]).join('、') + '</span><span>量子核函數 ' + res.q + ' 量子位元</span></div>';
-      html += '<div class="panel"><h3>平衡準確率（5 折交叉驗證 × ' + res.repeats + ' 次，越高越好）</h3>' + bars(res.models.map(m => ({ name: m.name, kind: m.kind, v: m.mean, sub: '± ' + (m.sd * 100).toFixed(1) + ' 個百分點' })), true, x => (x * 100).toFixed(1) + '%') + '</div>';
-      html += '<div class="panel"><h3>量子核函數的頻寬掃描</h3><p class="small muted">頻寬越大，資料點在量子空間裡越「互不相似」；標準差掉到接近 0 就是核函數集中，模型會學不到東西。</p><div class="tbl"><table><thead><tr><th>頻寬</th><th>平均相似度</th><th>相似度標準差</th></tr></thead><tbody>' + res.concentration.map(c => '<tr><td class="mono">' + c.lam + '</td><td class="mono">' + c.mean.toFixed(3) + '</td><td class="mono">' + c.sd.toFixed(3) + '</td></tr>').join('') + '</tbody></table></div></div>';
+      html += '<div class="panel"><h3>主要比較：各折內層選出的量子 vs 古典</h3><p class="small">量子 ' + (res.quantum.mean * 100).toFixed(1) + '%，古典 ' + (res.classical.mean * 100).toFixed(1) + '%；差 ' + (res.diffMean * 100).toFixed(2) + ' 個百分點（95% 信賴區間 ' + (res.test.ci[0] * 100).toFixed(2) + ' ～ ' + (res.test.ci[1] * 100).toFixed(2) + '），效應量 ' + res.test.effect.toFixed(2) + '。量子最常選：' + esc(res.quantum.picks.map(p => p[0] + ' ' + p[1] + ' 折').join('、')) + '；古典最常選：' + esc(res.classical.picks.map(p => p[0] + ' ' + p[1] + ' 折').join('、')) + '。</p><p class="small muted">驗證協定 ' + esc(res.protocol) + '。燈號只看這一組比較；下面各模型的分數只供參考，沒有做檢定。</p></div>';
+      html += '<div class="panel"><h3>各模型平衡準確率（參考用；5 折交叉驗證 × ' + res.repeats + ' 次，每折參數由內層 ' + res.innerFolds + ' 折選出，越高越好）</h3>' + bars(res.models.map(m => ({ name: m.name, kind: m.kind, v: m.mean, sub: '± ' + (m.sd * 100).toFixed(1) + ' 個百分點' })), true, x => (x * 100).toFixed(1) + '%') + '</div>';
+      html += '<div class="panel"><h3>量子核函數集中度（第 1 折訓練資料、選用頻寬）</h3><p class="small muted">頻寬越大，資料點在量子空間裡越「互不相似」；標準差掉到接近 0 就是核函數集中，模型會學不到東西。</p><div class="tbl"><table><thead><tr><th>頻寬</th><th>平均相似度</th><th>相似度標準差</th></tr></thead><tbody>' + res.concentration.map(c => '<tr><td class="mono">' + c.lam + '</td><td class="mono">' + c.mean.toFixed(3) + '</td><td class="mono">' + c.sd.toFixed(3) + '</td></tr>').join('') + '</tbody></table></div></div>';
     } else {
       html += '<p class="hint">這個模組還是實驗性的：校正實驗中，即使資料本身由量子線路產生，量子生成模型也沒有贏過古典模型，因為訓練會卡在局部最小值。所以它目前只能幫你確認「古典就夠了」，還不能偵測量子的好處。</p>';
       html += '<div class="meta-row"><span>' + res.nb + ' 個是／否欄位</span><span>訓練 ' + res.nTrain + ' 筆、測試 ' + res.nTest + ' 筆</span></div>';
@@ -556,7 +557,7 @@ self.onmessage = function(ev){
     const L = { red: '紅燈', yellow: '黃燈', green: '綠燈' }; const v = res.verdict; const out = [];
     out.push('# 量子適用性健檢報告', '資料：' + (srcName || lastSource || source), '結論：' + L[v.level] + '｜' + v.title, ...v.reasons.map(r => '- ' + r), '');
     if (res.task === 'opt') { out.push('| 方法 | 類型 | 最好答案 | 時間 |', '|---|---|---|---|'); res.methods.forEach(m => out.push('| ' + m.name + ' | ' + (m.kind === 'quantum' ? '量子(模擬)' : '古典') + ' | ' + (res.qubo ? '成本 ' + (+m.cost.toFixed(3)) + (m.feasible ? '' : '（違反限制）') : (+m.value.toFixed(3))) + ' | ' + fmtMs(m.ms) + ' |')); }
-    else if (res.task === 'cls') { out.push('| 模型 | 類型 | 平衡準確率 |', '|---|---|---|'); res.models.forEach(m => out.push('| ' + m.name + ' | ' + (m.kind === 'quantum' ? '量子(模擬)' : '古典') + ' | ' + (m.mean * 100).toFixed(1) + '% ± ' + (m.sd * 100).toFixed(1) + ' |')); }
+    else if (res.task === 'cls') { out.push('驗證協定：' + res.protocol + '（探索性）', '主要比較（各折內層選出）：量子 ' + (res.quantum.mean * 100).toFixed(1) + '% vs 古典 ' + (res.classical.mean * 100).toFixed(1) + '%，差 ' + (res.diffMean * 100).toFixed(2) + ' 個百分點，95% 信賴區間 ' + (res.test.ci[0] * 100).toFixed(2) + ' ～ ' + (res.test.ci[1] * 100).toFixed(2) + '，t = ' + res.test.t.toFixed(2) + '，p(量子較好) = ' + res.test.pGreater.toFixed(3) + '，p(古典較好) = ' + res.test.pLess.toFixed(3), '逐折差值：' + res.diffs.map(d => (d * 100).toFixed(1)).join(', '), '', '各模型（參考用，未檢定）：', '| 模型 | 類型 | 平衡準確率 |', '|---|---|---|'); res.models.forEach(m => out.push('| ' + m.name + ' | ' + (m.kind === 'quantum' ? '量子(模擬)' : '古典') + ' | ' + (m.mean * 100).toFixed(1) + '% ± ' + (m.sd * 100).toFixed(1) + ' |')); }
     else { out.push('| 模型 | 類型 | 測試 bits/筆 |', '|---|---|---|'); res.models.forEach(m => out.push('| ' + m.name + ' | ' + (m.kind === 'quantum' ? '量子(模擬)' : '古典') + ' | ' + m.test.toFixed(3) + ' |')); }
     if (res.recommend) { out.push('', '## 建議的古典方法：' + res.recommend.primary, res.recommend.why, ...res.recommend.tools.map(t => '- 工具：' + t), ...res.recommend.steps.map(t => '- 下一步：' + t)); }
     out.push('', '## 資料體檢'); res.diagnostics.forEach(d => out.push('- [' + d.status + '] ' + d.name + '：' + d.value));
