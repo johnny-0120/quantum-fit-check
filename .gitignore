@@ -6,3 +6,5 @@ __pycache__/
 *.csv
 !samples/*.csv
 !tests/fixtures/*.csv
+!results/**/*.csv
+!results/*.csv

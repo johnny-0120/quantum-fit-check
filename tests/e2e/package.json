@@ -1,0 +1,1 @@
+{ "name": "qfc-e2e", "private": true, "description": "Browser flow test for index.html (uses the locally installed Chrome; no browser download)", "dependencies": { "puppeteer-core": "24.43.1" } }

@@ -548,9 +548,13 @@ self.onmessage = function(ev){
         '<div><b class="small">下一步</b><ol class="small">' + rc.steps.map(t => '<li>' + esc(t) + '</li>').join('') + '</ol></div></div>';
     }
     html += '<div class="panel"><h3>資料體檢</h3>' + diagHTML(res.diagnostics) + '</div>';
-    html += '<div class="run"><button class="btn" type="button" id="copyRep">複製文字報告</button><span class="small muted" id="copyMsg"></span></div>';
+    html += '<div class="run"><button class="btn" type="button" id="copyRep">複製文字報告</button><button class="btn" type="button" id="dlMd">下載報告（Markdown）</button><button class="btn" type="button" id="dlJson">下載原始結果（JSON）</button><span class="small muted" id="copyMsg"></span></div>';
     html += '<textarea id="repText" readonly hidden></textarea>';
     $('repBody').className = ''; $('repBody').innerHTML = html;
+    const dl = (name, text, type) => { const a = document.createElement('a'); const u = URL.createObjectURL(new Blob([text], { type })); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); };
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    $('dlMd').onclick = () => dl('quantum-fit-check-report-' + stamp + '.md', textReport(res, src), 'text/markdown;charset=utf-8');
+    $('dlJson').onclick = () => dl('quantum-fit-check-result-' + stamp + '.json', JSON.stringify({ source: src, generated: new Date().toISOString(), result: res }, null, 1), 'application/json');
     $('copyRep').onclick = () => { const txt = textReport(res, src); const ta = $('repText'); ta.value = txt; navigator.clipboard && navigator.clipboard.writeText(txt).then(() => { $('copyMsg').textContent = '已複製'; }, () => { ta.hidden = false; ta.select(); $('copyMsg').textContent = '請手動複製下方文字'; }); if (!navigator.clipboard) { ta.hidden = false; ta.select(); $('copyMsg').textContent = '請手動複製下方文字'; } };
   }
   function textReport(res, srcName){

@@ -1,0 +1,13 @@
+kind,a,b,value,penalty
+linear,x,,1,
+linear,y,,2,
+linear,z,,1,
+choose,g1,1,,
+member,g1,x
+member,g1,y
+choose,g2,2,,
+member,g2,x
+member,g2,y
+choose,g3,0,,
+member,g3,x
+member,g3,y

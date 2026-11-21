@@ -421,14 +421,14 @@
     return { best, bestX };
   }
   function svOptimize(S, p, objective, warm) {
-    const f = x => { const g = x.slice(0, p), b = x.slice(p); const pr = svRun(S, g, b, warm); return objective(pr); };
+    let evals = 0; const f = x => { evals++; const g = x.slice(0, p), b = x.slice(p); const pr = svRun(S, g, b, warm); return objective(pr); };
     let best = null;
     for (let i = 1; i <= 10; i++) for (let k = 1; k <= 8; k++) {
       const x = []; for (let l = 0; l < p; l++) x.push(i * Math.PI / 11 * (l + 1) / p); for (let l = 0; l < p; l++) x.push(k * Math.PI / 9 * (p - l) / p);
       const v = f(x); if (!best || v < best.f) best = { x, f: v };
     }
     const r = nelderMead(f, best.x, { step: 0.12, iters: 60 + 30 * p });
-    return r.f < best.f ? r : best;
+    const out = r.f < best.f ? r : best; out.evals = evals; return out; // evals = objective (expectation) evaluations used to train the circuit
   }
 
   // ---- Goemans–Williamson SDP relaxation via low-rank mixing method (Burer–Monteiro) + random hyperplane rounding ----
@@ -491,6 +491,8 @@
     return { theta: th, p: heProbs(n, th, L), params: P };
   }
   E._heProbs = heProbs;
+  // internals for the budget / warm-start experiments (tests/opt_budget.js)
+  E._opt = { adjList, cutValue, localSearch, randomZ, solveExact, solveGreedyLS, solveSA, solveTabu, solveGW, svSetup, svRun, svExpect, svCVaR, svSample, svOptimize: (S, p, obj, warm) => svOptimize(S, p, obj, warm), decodeQubo: (q, z) => decodeQubo(q, z) };
   E._trainHE = trainHE;
 
   // ---- Grover adaptive search (Dürr–Høyer / Gilliam et al. 2021), exact amplitude-amplification statistics ----
@@ -671,6 +673,9 @@
     if (Q && Q.groups.length) { const feasC = cls.filter(x => x.feasible).length, feasQ = qs.filter(x => x.feasible).length; diags.push({ name: '限制條件是否滿足', value: '古典 ' + feasC + '/' + cls.length + ' 種方法、量子 ' + feasQ + '/' + qs.length + ' 種方法的最好答案滿足全部 ' + Q.groups.length + ' 條限制', status: feasQ < qs.length ? 'warn' : 'ok', explain: '限制是用懲罰項加進目標函數的，方法不保證一定滿足；整數規劃求解器可以直接處理限制，不需要懲罰項。' }); }
 
     let level, title; const reasons = [];
+    // constraints that no method (not even exhaustive search) can satisfy: say so instead of reporting a light on a changed problem
+    const noFeasible = Q && Q.groups.length && !methods.some(x => x.feasible);
+    if (noFeasible) diags.unshift({ name: '限制條件無法同時滿足', value: '包括精確窮舉在內，沒有任何方法找到滿足全部限制的答案', status: 'bad', explain: '限制可能互相衝突（例如同一個變數被要求在兩個群組各選不同數量），或懲罰係數太小。下面的成本是「違反限制」的答案，不能當成可執行方案。請先檢查規格表。' });
     const cBestC = Q ? costOf(bestC) : bestC, cBestQ = Q ? costOf(bestQ) : bestQ;
     const gapStr = cBestC === 0 ? '差 ' + (+Math.abs(cBestQ - cBestC).toFixed(2)) : '差 ' + Math.abs((cBestC - cBestQ) / Math.abs(cBestC) * 100).toFixed(1) + '%';
     const fmtV = v => Q ? '成本 ' + (+costOf(v).toFixed(3)) : (+v.toFixed(3));
@@ -688,6 +693,7 @@
       level = 'yellow'; title = '可以做研究探索：量子方法追平最強古典方法';
       reasons.push('量子方法和最強古典方法找到一樣好的答案（' + fmtV(bestQ) + '）。追平不代表有優勢，因為這裡的量子模擬本身就跑在古典電腦上。');
     }
+    if (noFeasible) { reasons.unshift('沒有任何方法找到滿足全部限制的答案：限制可能互相衝突。以下比較只針對違反限制的答案，請先修正規格表再判讀。'); title = '先檢查限制條件：' + title; }
     reasons.push('最快拿到最好答案的古典方法是「' + fastestC.name + '」，每次 ' + fastestC.ms.toFixed(0) + ' 毫秒。');
     if (wRatio > 10) reasons.push('關係強弱差距 ' + wRatio.toFixed(0) + ' 倍，量子方法容易被少數強關係帶偏。');
     if (sv) reasons.push('說明：量子態完整模擬只能做到 14 個變數，而這個規模古典窮舉一定能解，所以小規模時這個檢查只能判斷「不需要量子」，不能證明量子有優勢。');
@@ -696,7 +702,7 @@
     return {
       task: 'opt', n, m, sampled: smp.sampled, originalN: smp.originalN, seeds: SEEDS, qubo: Q ? { nv: Q.nv, groups: Q.groups.map(g2 => ({ name: g2.name, k: g2.k, size: g2.members.length, penalty: g2.penalty })), mode: Q.mode } : null,
       best, bestClassical: bestC, bestQuantum: bestQ, methods, diagnostics: diags, sv, gwRelax,
-      recommend: rec, verdict: { level, title, reasons }, rqTrace
+      recommend: rec, verdict: { level, title, reasons }, rqTrace, noFeasible: !!noFeasible
     };
   };
 
