@@ -306,17 +306,19 @@ mobile,night,added_cart,purchased
 
 <section class="panel" aria-labelledby="h-calib">
   <h2 id="h-calib">門檻怎麼來的：校正實驗</h2>
-  <p class="small">我們把整套流程拿去跑「答案已知」的資料。<b>對照組</b>的資料由古典規則產生，量子不該拿綠燈，用來看誤判率；<b>植入組</b>的標籤或樣本由量子線路產生，用來看工具能不能抓到量子的好處。程式在 <code>tests/calibrate.js</code>，可重跑。</p>
+  <p class="small">我們把整套流程拿去跑「答案已知」的資料。<b>對照組</b>的資料由古典規則產生，量子不該拿綠燈，用來看誤判率；<b>植入組</b>的標籤或樣本由量子線路產生，用來看工具能不能抓到量子的好處。分類用修正後的巢狀交叉驗證（協定 v2）重跑原本 12 份，另加 12 份開發與調參時沒用過的<b>保留資料</b>（新 seed）。程式在 <code>tests/calibrate_v2.js</code>，原始結果在 <code>tests/calibration_v2.json</code>，可重跑。</p>
   <div class="tbl"><table>
     <thead><tr><th>問題</th><th>資料</th><th class="mono">份數</th><th>紅燈</th><th>黃燈</th><th>綠燈</th><th>結論</th></tr></thead>
     <tbody>
-      <tr><td>分類</td><td class="wrap">對照組：CDN 合成日誌、線性規則、同心圓規則</td><td class="mono">8</td><td class="mono">3</td><td class="mono">5</td><td class="mono">0</td><td class="wrap">沒有誤判成綠燈（誤判 0/8）</td></tr>
-      <tr><td>分類</td><td class="wrap">植入組：標籤由 ZZ 量子核函數產生</td><td class="mono">4</td><td class="mono">0</td><td class="mono">0</td><td class="mono">4</td><td class="wrap">4 份都抓到（偵測 4/4）</td></tr>
-      <tr><td>分布學習</td><td class="wrap">對照組：電商行為、馬可夫鏈</td><td class="mono">4</td><td class="mono">4</td><td class="mono">0</td><td class="mono">0</td><td class="wrap">沒有誤判（誤判 0/4）</td></tr>
-      <tr><td>分布學習</td><td class="wrap">植入組：樣本由隨機 IQP 線路產生</td><td class="mono">4</td><td class="mono">4</td><td class="mono">0</td><td class="mono">0</td><td class="wrap">一份都沒抓到（偵測 0/4）：量子模型訓練卡在局部最小值</td></tr>
+      <tr><td>分類</td><td class="wrap">對照組（原本 8 份）：CDN 合成日誌、線性規則、同心圓規則</td><td class="mono">8</td><td class="mono">3</td><td class="mono">5</td><td class="mono">0</td><td class="wrap">沒有誤判成綠燈</td></tr>
+      <tr><td>分類</td><td class="wrap">對照組（保留資料 8 份）</td><td class="mono">8</td><td class="mono">4</td><td class="mono">4</td><td class="mono">0</td><td class="wrap">沒有誤判成綠燈</td></tr>
+      <tr><td>分類</td><td class="wrap">植入組（原本 4 份）：標籤由 ZZ 量子核函數產生</td><td class="mono">4</td><td class="mono">0</td><td class="mono">0</td><td class="mono">4</td><td class="wrap">4 份都抓到</td></tr>
+      <tr><td>分類</td><td class="wrap">植入組（保留資料 4 份）</td><td class="mono">4</td><td class="mono">0</td><td class="mono">2</td><td class="mono">2</td><td class="wrap">抓到 2 份；另 2 份量子高 8–12 個百分點但未達顯著</td></tr>
+      <tr><td>分布學習</td><td class="wrap">對照組：電商行為、馬可夫鏈</td><td class="mono">4</td><td class="mono">3</td><td class="mono">1</td><td class="mono">0</td><td class="wrap">沒有誤判</td></tr>
+      <tr><td>分布學習</td><td class="wrap">植入組：樣本由隨機 IQP 線路產生</td><td class="mono">4</td><td class="mono">4</td><td class="mono">0</td><td class="mono">0</td><td class="wrap">一份都沒抓到：量子模型訓練不起來，方法本輪未修改</td></tr>
     </tbody>
   </table></div>
-  <p class="small muted">樣本數少（每組 4–8 份），只能說明大致趨勢，不能精確估計誤判率。資料體檢裡的門檻（關係強弱差距 10 倍、幾何差距比值 0.3、資料量是組合數的 2 倍）仍是經驗規則：前兩個來自隊上五輪實驗與 Huang 等（2021），沒有經過這個校正實驗，所以只用來解釋結果，不決定燈號。</p>
+  <p class="small muted">每組只有 4–8 份，只能說明大致趨勢，不能精確估計誤判率或偵測力。植入組的標籤正是用量子核函數產生的，對量子模型有利，不代表一般企業資料。舊版（切分前就對全部資料做前處理）的結果保留在 <code>tests/calibration.json</code>，只當歷史紀錄。資料體檢裡的門檻（關係強弱差距 10 倍、幾何差距比值 0.3、資料量是組合數的 2 倍）仍是經驗規則，只用來解釋結果，不決定燈號。</p>
 </section>
 
 <section class="panel" aria-labelledby="h-limit">
