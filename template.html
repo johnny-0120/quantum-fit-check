@@ -172,6 +172,13 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <button class="btn" type="button" data-sample="behavior">電商使用者行為分布</button>
       <button class="btn" type="button" data-sample="schedule">4 張訂單排 3 條產線（含限制）</button>
     </div>
+    <p class="small muted" style="margin:12px 0 6px">真實資料示範（公開研究資料集，出處見 <code>samples/real/SOURCES.md</code>）：</p>
+    <div class="samples">
+      <button class="btn" type="button" data-sample="iris" title="1936 年 Fisher 量了 150 朵鳶尾花的花瓣與花萼">鳶尾花：用花瓣尺寸辨識 3 種花（約 30 秒）</button>
+      <button class="btn" type="button" data-sample="breast_cancer" title="美國威斯康辛大學醫院 569 個腫瘤的細胞核測量">乳癌腫瘤：判斷良性或惡性（約 1.5 分鐘）</button>
+      <button class="btn" type="button" data-sample="wine" title="義大利同一地區 3 個酒莊、178 支葡萄酒的化學分析">葡萄酒：用化學成分猜酒莊（約 1.5 分鐘）</button>
+      <button class="btn" type="button" data-sample="karate_club" title="1970 年代美國一個空手道社因教練和社長不和而分裂">空手道社分裂：34 人分成兩派（數秒）</button>
+    </div>
   </div>
   <div id="dataInfo" class="small muted"></div>
   <div class="preview" id="preview" hidden></div>
@@ -549,6 +556,11 @@ self.onmessage = function(ev){
         '<div><b class="small">' + (rc.alts.length ? '其他也不錯的選擇' : '') + '</b><ul class="small">' + rc.alts.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></div></div>' +
         '<div><b class="small">下一步</b><ol class="small">' + rc.steps.map(t => '<li>' + esc(t) + '</li>').join('') + '</ol></div></div>';
     }
+    if (res.qubo && /空手道社/.test(src) && REAL.karate_club_truth) {
+      const truth = REAL.karate_club_truth.trim().split('\n').slice(1).map(l => l.split(','));
+      const rows = res.methods.filter(m => m.feasible).sort((a, b) => a.cost - b.cost).slice(0, 3).map(m => { const A = new Set(m.chosen); const hiA = A.has(truth[0][0]); let ok = 0; truth.forEach(([nm, c]) => { if ((A.has(nm) === hiA) === c.startsWith('教練')) ok++; }); return '<tr><td>' + esc(m.name) + '</td><td class="mono">' + (+m.cost.toFixed(1)) + '</td><td class="mono">' + ok + '／34</td></tr>'; }).join('');
+      html += '<div class="panel"><h3>和歷史上的實際分裂比對</h3><p class="small">把找到的兩派和 1970 年代空手道社實際分裂（跟教練 Mr. Hi 走，或跟社長 John A. 走）逐人比對。被拆開的友誼越少（成本越低），越接近實際情形。</p><div class="tbl"><table><thead><tr><th>方法</th><th>被拆開的友誼強度</th><th>和實際分裂一致的人數</th></tr></thead><tbody>' + rows + '</tbody></table></div><p class="small muted">依 Zachary（1977）的紀錄，兩派各 17 人；這裡也規定平均分成 17 比 17。</p></div>';
+    }
     html += '<div class="panel"><h3>資料體檢</h3>' + diagHTML(res.diagnostics) + '</div>';
     html += '<div class="run"><button class="btn" type="button" id="copyRep">複製文字報告</button><button class="btn" type="button" id="dlMd">下載報告（Markdown）</button><button class="btn" type="button" id="dlJson">下載原始結果（JSON）</button><span class="small muted" id="copyMsg"></span></div>';
     html += '<textarea id="repText" readonly hidden></textarea>';
@@ -572,8 +584,17 @@ self.onmessage = function(ev){
   }
 
   // events
-  const SAMPLE = { cloudflare: ['CDN 請求日誌（合成）', () => E.samples.cloudflare(), 'cls'], jobs: ['14 個批次工作（合成）', () => E.samples.jobs(), 'opt'], paint: ['汽車噴漆換色 40 款車（合成）', () => E.samples.paint(), 'opt'], behavior: ['電商使用者行為（合成）', () => E.samples.behavior(), 'gen'], schedule: ['4 張訂單 × 3 條產線（合成）', () => E.samples.schedule(), 'opt'] };
-  document.querySelectorAll('[data-sample]').forEach(b => b.addEventListener('click', () => { const s = SAMPLE[b.dataset.sample]; if (setData(s[1](), s[0])) { setTask(s[2]); if (b.dataset.sample === 'paint') $('suggest').textContent = '噴漆換色已轉成等價的 Ising 形式：每款車一個變數（先紅或先藍），強度是相鄰車身的關係。跨組強度越大，換色次數越少。'; run(); } }));
+  const REAL = /*__REAL__*/{};
+  const SAMPLE_NOTE = {
+    iris: '真實資料：Fisher（1936）量了 150 朵鳶尾花的花萼、花瓣長寬，要辨識是哪一種。這是機器學習最經典的入門資料，古典方法幾乎都能分得很準。',
+    breast_cancer: '真實資料：威斯康辛大學醫院 569 個乳房腫瘤的細胞核測量（半徑、紋理、周長等 10 項），要判斷良性或惡性。網頁版會分層抽樣 240 筆計算。只作方法比較示範，不能用於醫療判斷。',
+    wine: '真實資料：義大利同一地區 3 個酒莊、178 支葡萄酒的 13 項化學分析，要從成分猜出是哪個酒莊。',
+    karate_club: '真實資料：Zachary（1977）記錄的空手道社，34 名成員、78 段友誼（數字是一起參加活動的次數）。後來社團因教練和社長不和分裂成兩派。這裡要把 34 人平均分成兩派、讓被拆開的友誼最少，跑完會和歷史上實際的分裂比對。'
+  };
+  const SAMPLE = { cloudflare: ['CDN 請求日誌（合成）', () => E.samples.cloudflare(), 'cls'], jobs: ['14 個批次工作（合成）', () => E.samples.jobs(), 'opt'], paint: ['汽車噴漆換色 40 款車（合成）', () => E.samples.paint(), 'opt'], behavior: ['電商使用者行為（合成）', () => E.samples.behavior(), 'gen'], schedule: ['4 張訂單 × 3 條產線（合成）', () => E.samples.schedule(), 'opt'],
+    iris: ['鳶尾花（Fisher 1936，真實資料）', () => REAL.iris, 'cls'], breast_cancer: ['乳癌腫瘤（威斯康辛診斷資料，真實資料）', () => REAL.breast_cancer, 'cls'],
+    wine: ['葡萄酒產地（UCI Wine，真實資料）', () => REAL.wine, 'cls'], karate_club: ['空手道社分裂（Zachary 1977，真實資料）', () => REAL.karate_club, 'opt'] };
+  document.querySelectorAll('[data-sample]').forEach(b => b.addEventListener('click', () => { const s = SAMPLE[b.dataset.sample]; if (setData(s[1](), s[0])) { setTask(s[2]); if (b.dataset.sample === 'paint') $('suggest').textContent = '噴漆換色已轉成等價的 Ising 形式：每款車一個變數（先紅或先藍），強度是相鄰車身的關係。跨組強度越大，換色次數越少。'; if (SAMPLE_NOTE[b.dataset.sample]) $('suggest').textContent = SAMPLE_NOTE[b.dataset.sample] + ' ' + $('suggest').textContent; run(); } }));
   document.querySelectorAll('input[name=task]').forEach(r => r.addEventListener('change', renderCfg));
   $('runBtn').addEventListener('click', run);
   $('cancelBtn').addEventListener('click', () => cancelRun(false));
