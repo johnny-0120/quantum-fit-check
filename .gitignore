@@ -8,3 +8,4 @@ __pycache__/
 !tests/fixtures/*.csv
 !results/**/*.csv
 !results/*.csv
+!samples/real/*.csv
