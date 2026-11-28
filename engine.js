@@ -102,11 +102,11 @@
   E.parseCSV = function (text, maxRows) {
     maxRows = maxRows || 20000;
     text = String(text).replace(/^﻿/, '').replace(/\r\n?/g, '\n');
-    const first = text.split('\n', 1)[0] || '';
+    const first = text.split('\n').find(l => l.trim() !== '') || '';
     const cand = [',', '\t', ';', '|'];
     let delim = ','; let best = -1;
     for (const d of cand) { const c = first.split(d).length; if (c > best) { best = c; delim = d; } }
-    const rows = []; let row = [], cell = '', q = false;
+    const rows = []; let row = [], cell = '', q = false, truncated = false;
     for (let i = 0; i < text.length; i++) {
       const ch = text[i];
       if (q) {
@@ -114,21 +114,25 @@
         else cell += ch;
       } else if (ch === '"') q = true;
       else if (ch === delim) { row.push(cell.trim()); cell = ''; }
-      else if (ch === '\n') { row.push(cell.trim()); cell = ''; if (row.some(x => x !== '')) rows.push(row); row = []; if (rows.length > maxRows) break; }
+      else if (ch === '\n') { row.push(cell.trim()); cell = ''; if (row.some(x => x !== '')) rows.push(row); row = []; if (rows.length > maxRows + 1) { truncated = true; break; } }
       else cell += ch;
     }
-    if (cell !== '' || row.length) { row.push(cell.trim()); if (row.some(x => x !== '')) rows.push(row); }
-    if (!rows.length) return { header: [], rows: [] };
+    if (!truncated && (cell !== '' || row.length)) { row.push(cell.trim()); if (row.some(x => x !== '')) rows.push(row); }
+    if (!rows.length) return { header: [], rows: [], truncated: false };
     const isNum = s => s !== '' && isFinite(Number(s));
     let header;
     const r0 = rows[0], r1 = rows[1] || [];
-    const hasHeader = r0.some((s, i) => !isNum(s) && (r1[i] === undefined || isNum(r1[i]) || r1[i] !== s)) && !(r0.every(isNum));
+    const sameMixedShape = r1.length === r0.length && r0.some(isNum) && r0.every((s, i) => isNum(s) === isNum(r1[i]));
+    const hasHeader = !sameMixedShape && !(r0.every(isNum)) && r0.some((s, i) => !isNum(s) && (r1[i] === undefined || isNum(r1[i]) || r1[i] !== s));
     if (hasHeader) header = rows.shift().map((h, i) => h || ('欄位' + (i + 1)));
     else header = r0.map((_, i) => '欄位' + (i + 1));
+    if (rows.length > maxRows) { rows.length = maxRows; truncated = true; }
     const w = header.length;
     const body = rows.filter(r => r.length >= Math.min(2, w)).map(r => { const o = r.slice(0, w); while (o.length < w) o.push(''); return o; });
-    return { header, rows: body, truncated: rows.length > maxRows };
+    return { header, rows: body, truncated };
   };
+
+  const isMissing = v => v === '' || v == null || /^(na|null|nan)$/i.test(String(v).trim());
 
   E.profileColumns = function (t) {
     return t.header.map((h, j) => {
@@ -193,8 +197,9 @@
       const get = s => { if (!id.has(s)) { id.set(s, labels.length); labels.push(s); } return id.get(s); };
       for (const r of t.rows) {
         const a = r[si], b = r[di]; if (a === '' || b === '' || a == null || b == null || a === b) continue;
-        let x = get(a), y = get(b); const val = wi >= 0 ? Number(r[wi]) : 1;
+        const val = wi >= 0 ? (isMissing(r[wi]) ? NaN : Number(r[wi])) : 1;
         if (!isFinite(val) || val === 0) continue;
+        let x = get(a), y = get(b);
         if (x > y) [x, y] = [y, x];
         const k = x + ',' + y; emap.set(k, (emap.get(k) || 0) + val);
       }
@@ -344,15 +349,24 @@
       trace.push({ remaining: active.size, corr: bc, relation: s > 0 ? '同組' : '異組' });
       if (progress && trace.length % 5 === 0) progress('RQAOA 縮減中：剩 ' + active.size + ' 個變數');
     }
-    // brute-force remaining
-    const rest = Array.from(active); const m = rest.length; const pos = new Map(rest.map((v, i) => [v, i]));
-    let bestE = Infinity, bestMask = 0;
-    for (let mask = 0; mask < (1 << m); mask++) {
-      let e = 0; for (let i = 0; i < m; i++) { const zi = (mask >> i) & 1 ? -1 : 1; for (const [w, J] of adj[rest[i]]) { const j = pos.get(w); if (j > i) e += J * zi * (((mask >> j) & 1) ? -1 : 1); } }
-      if (e < bestE) { bestE = e; bestMask = mask; }
-    }
+    // brute-force remaining (or local-search fallback if disconnected / zero-correlation broke loop early with >20 active)
+    const rest = Array.from(active);
+    const restActive = rest.filter(v => adj[v].size > 0);
     const z = new Int8Array(n).fill(1);
-    rest.forEach((v, i) => { z[v] = ((bestMask >> i) & 1) ? -1 : 1; });
+    if (restActive.length > 0 && restActive.length <= 20) {
+      const m = restActive.length; const pos = new Map(restActive.map((v, i) => [v, i]));
+      let bestE = Infinity, bestMask = 0;
+      for (let mask = 0; mask < (1 << m); mask++) {
+        let e = 0; for (let i = 0; i < m; i++) { const zi = (mask >> i) & 1 ? -1 : 1; for (const [w, J] of adj[restActive[i]]) { const j = pos.get(w); if (j > i) e += J * zi * (((mask >> j) & 1) ? -1 : 1); } }
+        if (e < bestE) { bestE = e; bestMask = mask; }
+      }
+      restActive.forEach((v, i) => { z[v] = ((bestMask >> i) & 1) ? -1 : 1; });
+    } else if (restActive.length > 20) {
+      const m = restActive.length; const pos = new Map(restActive.map((v, i) => [v, i]));
+      const subA = Array.from({ length: m }, (_, i) => Array.from(adj[restActive[i]].entries()).map(([w, J]) => [pos.get(w), J]));
+      const subZ = localSearch(m, subA, new Int8Array(m).fill(1));
+      restActive.forEach((v, i) => { z[v] = subZ[i]; });
+    }
     for (let k = stack.length - 1; k >= 0; k--) { const [e, kp, s] = stack[k]; z[e] = s * z[kp]; }
     return { z, value: cutValue(edges, z), steps: stack.length, trace };
   }
@@ -407,14 +421,14 @@
     return { best, bestX };
   }
   function svOptimize(S, p, objective, warm) {
-    const f = x => { const g = x.slice(0, p), b = x.slice(p); const pr = svRun(S, g, b, warm); return objective(pr); };
+    let evals = 0; const f = x => { evals++; const g = x.slice(0, p), b = x.slice(p); const pr = svRun(S, g, b, warm); return objective(pr); };
     let best = null;
     for (let i = 1; i <= 10; i++) for (let k = 1; k <= 8; k++) {
       const x = []; for (let l = 0; l < p; l++) x.push(i * Math.PI / 11 * (l + 1) / p); for (let l = 0; l < p; l++) x.push(k * Math.PI / 9 * (p - l) / p);
       const v = f(x); if (!best || v < best.f) best = { x, f: v };
     }
     const r = nelderMead(f, best.x, { step: 0.12, iters: 60 + 30 * p });
-    return r.f < best.f ? r : best;
+    const out = r.f < best.f ? r : best; out.evals = evals; return out; // evals = objective (expectation) evaluations used to train the circuit
   }
 
   // ---- Goemans–Williamson SDP relaxation via low-rank mixing method (Burer–Monteiro) + random hyperplane rounding ----
@@ -460,12 +474,16 @@
   // Adam + exact parameter-shift gradient of any loss L(p): dL/dθ = Σ_x ∂L/∂p_x · (p_x(θ+π/2) − p_x(θ−π/2))/2
   function trainHE(n, L, dLdp, steps, r, lr) {
     const P = n * (L + 1); const th = []; for (let k = 0; k < P; k++) th.push((k < n ? Math.PI / 2 : 0) + 0.1 * gauss(r));
-    const m = new Float64Array(P), v = new Float64Array(P);
+    const m = new Float64Array(P), v = new Float64Array(P), g = new Float64Array(P);
     for (let st = 0; st < steps; st++) {
       const p0 = heProbs(n, th, L); const gp = dLdp(p0);
       for (let k = 0; k < P; k++) {
         const o = th[k]; th[k] = o + Math.PI / 2; const pp = heProbs(n, th, L); th[k] = o - Math.PI / 2; const pm = heProbs(n, th, L); th[k] = o;
-        let gk = 0; for (let x = 0; x < pp.length; x++) gk += gp[x] * (pp[x] - pm[x]); gk /= 2;
+        let gk = 0; for (let x = 0; x < pp.length; x++) gk += gp[x] * (pp[x] - pm[x]);
+        g[k] = gk / 2;
+      }
+      for (let k = 0; k < P; k++) {
+        const gk = g[k];
         m[k] = 0.9 * m[k] + 0.1 * gk; v[k] = 0.999 * v[k] + 0.001 * gk * gk;
         th[k] -= (lr || 0.05) * (m[k] / (1 - Math.pow(0.9, st + 1))) / (Math.sqrt(v[k] / (1 - Math.pow(0.999, st + 1))) + 1e-8);
       }
@@ -473,6 +491,9 @@
     return { theta: th, p: heProbs(n, th, L), params: P };
   }
   E._heProbs = heProbs;
+  // internals for the budget / warm-start experiments (tests/opt_budget.js)
+  E._opt = { adjList, cutValue, localSearch, randomZ, solveExact, solveGreedyLS, solveSA, solveTabu, solveGW, svSetup, svRun, svExpect, svCVaR, svSample, svOptimize: (S, p, obj, warm) => svOptimize(S, p, obj, warm), decodeQubo: (q, z) => decodeQubo(q, z) };
+  E._trainHE = trainHE;
 
   // ---- Grover adaptive search (Dürr–Høyer / Gilliam et al. 2021), exact amplitude-amplification statistics ----
   function groverAdaptive(S, r) {
@@ -520,17 +541,20 @@
       const lin = [], pairs = new Map(), origLin = [], origPairs = new Map(), groups = new Map();
       const addPair = (M, i, j, v) => { if (i === j) return false; const k = Math.min(i, j) + ',' + Math.max(i, j); M.set(k, (M.get(k) || 0) + v); return true; };
       for (const r of t.rows) {
-        const kind = (r[ki] || '').toLowerCase().trim(); const a = r[ai], b = bi >= 0 ? r[bi] : '', v = vi >= 0 ? Number(r[vi]) : 0;
-        if (kind === 'linear' || kind === 'cost') { const i = vid(a); lin[i] = (lin[i] || 0) + v; origLin[i] = (origLin[i] || 0) + v; }
-        else if (kind === 'pair' || kind === 'conflict') { const i = vid(a), j = vid(b); if (i === j) { lin[i] = (lin[i] || 0) + v; origLin[i] = (origLin[i] || 0) + v; } else { addPair(pairs, i, j, v); addPair(origPairs, i, j, v); } }
-        else if (kind === 'member') { if (!groups.has(a)) groups.set(a, { name: a, k: 1, members: [], penalty: null }); groups.get(a).members.push(vid(b)); }
-        else if (kind === 'choose' || kind === 'exactly') { if (!groups.has(a)) groups.set(a, { name: a, k: 1, members: [], penalty: null }); const g = groups.get(a); g.k = isFinite(Number(b)) && b !== '' ? Number(b) : 1; if (pi >= 0 && r[pi] !== '' && isFinite(Number(r[pi]))) g.penalty = Number(r[pi]); }
+        const kind = (r[ki] || '').toLowerCase().trim(); const a = String(r[ai] || '').trim(), b = bi >= 0 ? String(r[bi] || '').trim() : '';
+        const rawV = vi >= 0 ? r[vi] : ''; let v = 0;
+        if (!isMissing(rawV)) { v = Number(rawV); if (!isFinite(v)) throw new Error('規格表的 value 欄包含非數字：' + rawV); }
+        if ((kind === 'linear' || kind === 'cost') && a) { const i = vid(a); lin[i] = (lin[i] || 0) + v; origLin[i] = (origLin[i] || 0) + v; }
+        else if ((kind === 'pair' || kind === 'conflict') && a && b) { const i = vid(a), j = vid(b); if (i === j) { lin[i] = (lin[i] || 0) + v; origLin[i] = (origLin[i] || 0) + v; } else { addPair(pairs, i, j, v); addPair(origPairs, i, j, v); } }
+        else if (kind === 'member' && a && b) { if (!groups.has(a)) groups.set(a, { name: a, k: 1, members: [], penalty: null }); groups.get(a).members.push(vid(b)); }
+        else if ((kind === 'choose' || kind === 'exactly') && a) { if (!groups.has(a)) groups.set(a, { name: a, k: 1, members: [], penalty: null }); const g = groups.get(a); g.k = isFinite(Number(b)) && !isMissing(b) ? Number(b) : 1; if (pi >= 0 && !isMissing(r[pi]) && isFinite(Number(r[pi]))) g.penalty = Number(r[pi]); }
       }
       const nv = names.length; if (nv < 2) throw new Error('規格表至少要有 2 個變數。');
       // default penalty: twice the largest objective change a single variable can cause
       let sens = 0; for (let i = 0; i < nv; i++) { let s = Math.abs(origLin[i] || 0); for (const [k, v] of origPairs) { const [x, y] = k.split(',').map(Number); if (x === i || y === i) s += Math.abs(v); } sens = Math.max(sens, s); }
       const Pdef = Math.max(1, 2 * sens); let c0 = 0; const glist = [];
       for (const g of groups.values()) {
+        g.members = Array.from(new Set(g.members));
         const P = g.penalty != null ? g.penalty : Pdef; const k = g.k; glist.push({ name: g.name, k, members: g.members, penalty: P });
         for (const i of g.members) lin[i] = (lin[i] || 0) + P * (1 - 2 * k);
         for (let x = 0; x < g.members.length; x++) for (let y = x + 1; y < g.members.length; y++) addPair(pairs, g.members[x], g.members[y], 2 * P);
@@ -569,10 +593,11 @@
     const methods = [];
     // run a method SEEDS times with independent random streams; keep every value, the best answer and the mean time
     const multi = (name, kind, fn, extra) => {
-      const vals = [], times = []; let bestZ = null, bv = -Infinity, last = null;
-      for (let k = 0; k < SEEDS; k++) { const r = rng(seed * 1000 + 17 * k + 1); const t0 = now(); const o = fn(r, k); times.push(now() - t0); vals.push(o.value); last = o; if (o.value > bv) { bv = o.value; bestZ = o.z; } }
-      const mm = Object.assign({ name, kind, value: bv, values: vals, mean: mean(vals), ms: mean(times), z: bestZ }, extra || {}, typeof extra === 'function' ? {} : {});
-      if (last && last.note) mm.note = last.note; if (last && last.expected != null) { mm.expected = last.expected; mm.pOpt = last.pOpt; }
+      const vals = [], times = []; let bestZ = null, bv = -Infinity, bestObj = null;
+      for (let k = 0; k < SEEDS; k++) { const r = rng(seed * 1000 + 17 * k + 1); const t0 = now(); const o = fn(r, k); times.push(now() - t0); vals.push(o.value); if (o.value > bv || !bestObj) { bv = o.value; bestZ = o.z; bestObj = o; } }
+      const mm = Object.assign({ name, kind, value: bv, values: vals, mean: mean(vals), ms: mean(times), z: bestZ }, extra || {});
+      if (bestObj && bestObj.note) mm.note = bestObj.note;
+      if (bestObj && bestObj.expected != null) { mm.expected = bestObj.expected; mm.pOpt = bestObj.pOpt; }
       methods.push(mm); return mm;
     };
     const once = (name, kind, fn, extra) => { const t0 = now(); const o = fn(rng(seed * 1000 + 999)); const mm = Object.assign({ name, kind, value: o.value, values: [o.value], mean: o.value, ms: now() - t0, z: o.z, deterministic: true }, extra || {}); if (o.note) mm.note = o.note; methods.push(mm); return mm; };
@@ -589,7 +614,8 @@
     let gwRelax = null; multi('GW 半定規劃＋隨機超平面', 'classical', r => { const o = solveGW(n, A, edges, r); gwRelax = o.sdp; return o; }, { note: 'Goemans–Williamson 近似演算法' });
 
     progress('量子方法：RQAOA（p=1 精確模擬）', 32);
-    const rq = once('RQAOA（遞迴 QAOA）', 'quantum', () => { const o = rqaoa(n, edges, Math.min(8, n - 1), progress); o.note = '縮減 ' + o.steps + ' 步後窮舉剩下的變數（確定性演算法）'; return o; }, { qubits: n, twoQ: 2 * m });
+    let rqTrace = [];
+    once('RQAOA（遞迴 QAOA）', 'quantum', () => { const o = rqaoa(n, edges, Math.min(8, n - 1), progress); rqTrace = o.trace || []; o.note = '縮減 ' + o.steps + ' 步後窮舉剩下的變數（確定性演算法）'; return o; }, { qubits: n, twoQ: 2 * m });
 
     let sv = null;
     if (n <= 14) {
@@ -621,14 +647,15 @@
         multi('VQE（硬體高效線路）', 'quantum', r => { const he = trainHE(n, 2, () => S.C, 40, r, 0.08); const s = svSample(S, he.p, shots, r); let ec = 0; for (let x = 0; x < S.N; x++) ec += he.p[x] * S.cut[x]; return { value: s.best, z: zOf(s.bestX), expected: ec, pOpt: pOpt(he.p) }; }, { note: '2 層 RY＋CZ，每組初值訓練 40 步', qubits: n, twoQ: 2 * (n - 1) });
       }
       progress('量子方法：Grover 適應性搜尋', 93);
-      multi('Grover 適應性搜尋', 'quantum', r => { const gs = groverAdaptive(S, r); return { value: gs.value, z: zOf(gs.index), note: '平均約 ' + gs.calls.toLocaleString() + ' 次 Grover 疊代；每次疊代都要在線路裡算一次完整目標函數，實際成本遠高於一次古典評估' }; }, { qubits: n });
+      { const callsList = []; const gm = multi('Grover 適應性搜尋', 'quantum', r => { const gs = groverAdaptive(S, r); callsList.push(gs.calls); return { value: gs.value, z: zOf(gs.index) }; }, { qubits: n });
+        gm.note = '平均約 ' + Math.round(mean(callsList)).toLocaleString() + ' 次 Grover 疊代；每次疊代都要在線路裡算一次完整目標函數，實際成本遠高於一次古典評估'; }
       sv = { n, shots };
     }
     progress('整理報告', 96);
 
     // QUBO decoding: cost (lower is better), constraint check
     const Q = g.qubo; const costOf = cut => Q.const + Q.sumW - 2 * cut;
-    if (Q) for (const mm of methods) { const d = decodeQubo(Q, mm.z); mm.cost = costOf(mm.value); mm.costMean = costOf(mm.mean); mm.feasible = !d.viol.length; mm.viol = d.viol; mm.obj = d.obj; mm.chosen = d.chosen.slice(0, 40); }
+    if (Q) for (const mm of methods) { const d = decodeQubo(Q, mm.z); mm.cost = costOf(mm.value); mm.costMean = costOf(mm.mean); if (mm.expected != null) mm.expectedCost = costOf(mm.expected); mm.feasible = !d.viol.length; mm.viol = d.viol; mm.obj = d.obj; mm.chosen = d.chosen.slice(0, 40); }
     for (const mm of methods) delete mm.z;
     const cls = methods.filter(x => x.kind === 'classical'), qs = methods.filter(x => x.kind === 'quantum');
     const bestC = Math.max(...cls.map(x => x.value)), bestQ = Math.max(...qs.map(x => x.value));
@@ -646,12 +673,16 @@
     if (Q && Q.groups.length) { const feasC = cls.filter(x => x.feasible).length, feasQ = qs.filter(x => x.feasible).length; diags.push({ name: '限制條件是否滿足', value: '古典 ' + feasC + '/' + cls.length + ' 種方法、量子 ' + feasQ + '/' + qs.length + ' 種方法的最好答案滿足全部 ' + Q.groups.length + ' 條限制', status: feasQ < qs.length ? 'warn' : 'ok', explain: '限制是用懲罰項加進目標函數的，方法不保證一定滿足；整數規劃求解器可以直接處理限制，不需要懲罰項。' }); }
 
     let level, title; const reasons = [];
-    const gap = bestC === 0 ? 0 : (bestC - bestQ) / Math.abs(bestC);
+    // constraints that no method (not even exhaustive search) can satisfy: say so instead of reporting a light on a changed problem
+    const noFeasible = Q && Q.groups.length && !methods.some(x => x.feasible);
+    if (noFeasible) diags.unshift({ name: '限制條件無法同時滿足', value: '包括精確窮舉在內，沒有任何方法找到滿足全部限制的答案', status: 'bad', explain: '限制可能互相衝突（例如同一個變數被要求在兩個群組各選不同數量），或懲罰係數太小。下面的成本是「違反限制」的答案，不能當成可執行方案。請先檢查規格表。' });
+    const cBestC = Q ? costOf(bestC) : bestC, cBestQ = Q ? costOf(bestQ) : bestQ;
+    const gapStr = cBestC === 0 ? '差 ' + (+Math.abs(cBestQ - cBestC).toFixed(2)) : '差 ' + Math.abs((cBestC - cBestQ) / Math.abs(cBestC) * 100).toFixed(1) + '%';
     const fmtV = v => Q ? '成本 ' + (+costOf(v).toFixed(3)) : (+v.toFixed(3));
     if (!Q && ((bip && negFrac === 0) || isForest)) { level = 'red'; title = '不建議用量子：這個結構古典方法可以直接算出最佳解'; }
     else if (bestQ < bestC - 1e-9) {
       level = 'red'; title = '不建議用量子：古典方法找到更好的答案';
-      reasons.push('最好的量子方法（' + bestQm.name + '）' + fmtV(bestQ) + '，最好的古典方法 ' + fmtV(bestC) + '，差 ' + Math.abs(gap * 100).toFixed(1) + '%（雙方各跑 ' + SEEDS + ' 次取最好）。');
+      reasons.push('最好的量子方法（' + bestQm.name + '）' + fmtV(bestQ) + '，最好的古典方法 ' + fmtV(bestC) + '，' + gapStr + '（雙方各跑 ' + SEEDS + ' 次取最好）。');
     } else if (nDec <= 20) {
       level = 'red'; title = '不建議用量子：規模太小，古典窮舉就有保證最佳解';
       reasons.push('量子方法有找到同樣好的答案，但古典' + (exact ? '窮舉只要 ' + exact.ms.toFixed(0) + ' 毫秒就能保證最佳' : '方法很快就找到') + '。');
@@ -662,6 +693,7 @@
       level = 'yellow'; title = '可以做研究探索：量子方法追平最強古典方法';
       reasons.push('量子方法和最強古典方法找到一樣好的答案（' + fmtV(bestQ) + '）。追平不代表有優勢，因為這裡的量子模擬本身就跑在古典電腦上。');
     }
+    if (noFeasible) { reasons.unshift('沒有任何方法找到滿足全部限制的答案：限制可能互相衝突。以下比較只針對違反限制的答案，請先修正規格表再判讀。'); title = '先檢查限制條件：' + title; }
     reasons.push('最快拿到最好答案的古典方法是「' + fastestC.name + '」，每次 ' + fastestC.ms.toFixed(0) + ' 毫秒。');
     if (wRatio > 10) reasons.push('關係強弱差距 ' + wRatio.toFixed(0) + ' 倍，量子方法容易被少數強關係帶偏。');
     if (sv) reasons.push('說明：量子態完整模擬只能做到 14 個變數，而這個規模古典窮舉一定能解，所以小規模時這個檢查只能判斷「不需要量子」，不能證明量子有優勢。');
@@ -670,7 +702,7 @@
     return {
       task: 'opt', n, m, sampled: smp.sampled, originalN: smp.originalN, seeds: SEEDS, qubo: Q ? { nv: Q.nv, groups: Q.groups.map(g2 => ({ name: g2.name, k: g2.k, size: g2.members.length, penalty: g2.penalty })), mode: Q.mode } : null,
       best, bestClassical: bestC, bestQuantum: bestQ, methods, diagnostics: diags, sv, gwRelax,
-      recommend: rec, verdict: { level, title, reasons }, rqTrace: rq ? [] : []
+      recommend: rec, verdict: { level, title, reasons }, rqTrace, noFeasible: !!noFeasible
     };
   };
 
@@ -678,57 +710,89 @@
   // =====================================================================
   // CLASSIFICATION
   // =====================================================================
+  // Classification protocol v2 (2026-11-21). prepareCls only parses rows and labels; nothing is learned from the
+  // feature values here. Every data-derived step (column typing, category dictionary, missing-value fill,
+  // standardisation, PCA and its re-scaling) is fitted by fitPre() on the training rows of one split and
+  // applied unchanged to that split's held-out rows by transformPre().
+  E.CLS_PROTOCOL = 'cls-v2-nested-2026-11-21';
   E.prepareCls = function (t, labelIdx, opts) {
     opts = opts || {}; const maxN = opts.maxN || 240; const r = rng(opts.seed || 11);
-    const prof = E.profileColumns(t);
-    const feats = []; // {name, kind:'num'|'cat', idx, levels}
-    prof.forEach(p => {
-      if (p.index === labelIdx) return;
-      if (p.numeric && p.unique > 1) feats.push({ name: p.name, kind: 'num', idx: p.index });
-      else if (!p.numeric && p.unique >= 2 && p.unique <= 10) {
-        const cnt = new Map(); t.rows.forEach(rw => cnt.set(rw[p.index], (cnt.get(rw[p.index]) || 0) + 1));
-        const levels = Array.from(cnt.keys()).sort((a, b) => cnt.get(b) - cnt.get(a)).slice(0, 8);
-        feats.push({ name: p.name, kind: 'cat', idx: p.index, levels });
-      }
-    });
-    if (!feats.length) throw new Error('找不到可用的特徵欄位（需要數值欄，或種類 10 種以內的文字欄）。');
-    let rows = t.rows.filter(rw => rw[labelIdx] !== '' && rw[labelIdx] != null);
+    let rows = t.rows.filter(rw => !isMissing(rw[labelIdx]));
+    if (rows.length < 10) throw new Error('有效樣本太少（目前 ' + rows.length + ' 筆），5 折交叉驗證至少需要 10 筆資料。');
     const classes = Array.from(new Set(rows.map(rw => rw[labelIdx]))).sort();
     if (classes.length < 2) throw new Error('預測目標欄只有一種值，無法做分類。');
     if (classes.length > 6) throw new Error('預測目標欄有 ' + classes.length + ' 種值；請選種類 6 種以內的欄位。');
-    // stratified subsample
+    // stratified subsample: uses labels only to decide which rows enter the study, no feature statistics
     const by = new Map(classes.map(c => [c, []])); rows.forEach(rw => by.get(rw[labelIdx]).push(rw));
     let sampled = false;
     if (rows.length > maxN) {
       sampled = true; const out = [];
-      for (const c of classes) { const arr = shuffle(by.get(c).slice(), r); const k = Math.max(5, Math.round(maxN * arr.length / rows.length)); out.push(...arr.slice(0, k)); }
-      rows = shuffle(out, r).slice(0, maxN + classes.length * 5);
+      const minPer = classes.length * 5 <= maxN ? 5 : 2;
+      for (const c of classes) { const arr = shuffle(by.get(c).slice(), r); const k = Math.min(arr.length, Math.max(minPer, Math.round(maxN * arr.length / rows.length))); out.push(...arr.slice(0, k)); }
+      rows = shuffle(out, r).slice(0, maxN);
     }
-    const means = feats.map(f => f.kind === 'num' ? mean(rows.map(rw => Number(rw[f.idx])).filter(v => isFinite(v) && rw_ok(v))) : 0);
-    function rw_ok() { return true; }
-    const names = [];
-    feats.forEach(f => { if (f.kind === 'num') names.push(f.name); else f.levels.forEach(l => names.push(f.name + '=' + l)); });
-    const X = rows.map(rw => { const v = []; feats.forEach((f, fi) => { if (f.kind === 'num') { const x = Number(rw[f.idx]); v.push(rw[f.idx] !== '' && isFinite(x) ? x : means[fi]); } else f.levels.forEach(l => v.push(rw[f.idx] === l ? 1 : 0)); }); return v; });
-    const y = rows.map(rw => classes.indexOf(rw[labelIdx]));
-    // standardize
-    const d = names.length;
-    for (let j = 0; j < d; j++) { const col = X.map(x => x[j]); const m = mean(col), s = std(col) || 1; X.forEach(x => { x[j] = (x[j] - m) / s; }); }
-    return { X, y, classes, names, sampled, totalRows: t.rows.length, labelName: t.header[labelIdx] };
+    const cols = t.header.map((h, j) => ({ name: h, idx: j })).filter(c => c.idx !== labelIdx);
+    const P = { raw: rows.map(rw => cols.map(c => rw[c.idx])), cols, y: rows.map(rw => classes.indexOf(rw[labelIdx])), classes,
+      sampled, totalRows: t.rows.length, labelName: t.header[labelIdx], protocol: E.CLS_PROTOCOL };
+    fitPre(P, P.y.map((_, i) => i), 1); // schema check only (throws if no usable column); the fitted values are discarded
+    return P;
   };
 
-  function pca(X, q) {
-    const n = X.length, d = X[0].length;
-    if (d <= q) return { Z: X.map(x => x.slice()), explained: 1, q: d };
-    const Cm = []; for (let i = 0; i < d; i++) Cm.push(new Float64Array(d));
-    for (const x of X) for (let i = 0; i < d; i++) for (let j = i; j < d; j++) Cm[i][j] += x[i] * x[j] / n;
-    for (let i = 0; i < d; i++) for (let j = 0; j < i; j++) Cm[i][j] = Cm[j][i];
-    const { vals, vecs } = jacobiEigen(Cm);
-    const idx = vals.map((v, i) => i).sort((a, b) => vals[b] - vals[a]).slice(0, q);
-    const tot = vals.reduce((s, v) => s + Math.max(v, 0), 0);
-    const Z = X.map(x => idx.map(k => { let s = 0; for (let i = 0; i < d; i++) s += x[i] * vecs[i][k]; return s; }));
-    for (let j = 0; j < q; j++) { const col = Z.map(z => z[j]); const m = mean(col), s = std(col) || 1; Z.forEach(z => { z[j] = (z[j] - m) / s; }); }
-    return { Z, explained: idx.reduce((s, k) => s + Math.max(vals[k], 0), 0) / (tot || 1), q };
+  // fit on training rows `tr` only. Rules: a column is numeric when >95% of its non-missing training values are numbers
+  // (other values count as missing); numeric columns that are constant or entirely missing in the training rows are dropped;
+  // text columns with 2..10 training levels become one-hot over their 8 most frequent training levels (ties: alphabetical);
+  // a level never seen in training, or a missing value, encodes as all-zero before standardisation.
+  function fitPre(P, tr, q) {
+    const feats = [];
+    P.cols.forEach((c, j) => {
+      const vals = tr.map(i => P.raw[i][j]).filter(v => !isMissing(v));
+      if (!vals.length) return;
+      const nums = vals.map(Number).filter(v => isFinite(v));
+      if (nums.length / vals.length > 0.95) {
+        if (nums.every(v => v === nums[0])) return;
+        feats.push({ name: c.name, j, kind: 'num', fill: mean(nums) });
+      } else {
+        const cnt = new Map(); vals.forEach(v => cnt.set(v, (cnt.get(v) || 0) + 1));
+        if (cnt.size < 2 || cnt.size > 10) return;
+        const levels = Array.from(cnt.keys()).sort((a, b) => cnt.get(b) - cnt.get(a) || (a < b ? -1 : a > b ? 1 : 0)).slice(0, 8);
+        feats.push({ name: c.name, j, kind: 'cat', levels });
+      }
+    });
+    if (!feats.length) throw new Error('找不到可用的特徵欄位（需要數值欄，或種類 10 種以內的文字欄）。');
+    const names = []; feats.forEach(f => { if (f.kind === 'num') names.push(f.name); else f.levels.forEach(l => names.push(f.name + '=' + l)); });
+    const pre = { feats, names, q: 0 };
+    const E0 = tr.map(i => encodeRow(pre, P.raw[i])); const d = names.length;
+    pre.mu = []; pre.sd = [];
+    for (let k = 0; k < d; k++) { const col = E0.map(x => x[k]); pre.mu.push(mean(col)); pre.sd.push(std(col) || 1); }
+    const Xtr = E0.map(x => x.map((v, k) => (v - pre.mu[k]) / pre.sd[k]));
+    if (d <= q) { pre.W = null; pre.q = d; pre.explained = 1; }
+    else {
+      const n = Xtr.length, Cm = []; for (let i = 0; i < d; i++) Cm.push(new Float64Array(d));
+      for (const x of Xtr) for (let i = 0; i < d; i++) for (let j = i; j < d; j++) Cm[i][j] += x[i] * x[j] / n;
+      for (let i = 0; i < d; i++) for (let j = 0; j < i; j++) Cm[i][j] = Cm[j][i];
+      const { vals, vecs } = jacobiEigen(Cm);
+      const idx = vals.map((v, i) => i).sort((a, b) => vals[b] - vals[a]).slice(0, q);
+      const tot = vals.reduce((s, v) => s + Math.max(v, 0), 0);
+      pre.W = idx.map(k => vecs.map(row => row[k])); pre.q = q;
+      pre.explained = idx.reduce((s, k) => s + Math.max(vals[k], 0), 0) / (tot || 1);
+    }
+    const Ztr = Xtr.map(x => projectRow(pre, x));
+    pre.zmu = []; pre.zsd = [];
+    for (let k = 0; k < pre.q; k++) { const col = Ztr.map(z => z[k]); pre.zmu.push(mean(col)); pre.zsd.push(std(col) || 1); }
+    return pre;
   }
+  function encodeRow(pre, raw) {
+    const v = [];
+    pre.feats.forEach(f => { const x = raw[f.j]; if (f.kind === 'num') { const z = isMissing(x) ? NaN : Number(x); v.push(isFinite(z) ? z : f.fill); } else f.levels.forEach(l => v.push(x === l ? 1 : 0)); });
+    return v;
+  }
+  function projectRow(pre, x) { return pre.W ? pre.W.map(w => { let s = 0; for (let i = 0; i < w.length; i++) s += w[i] * x[i]; return s; }) : x.slice(); }
+  function transformPre(pre, P, idx) {
+    const X = idx.map(i => encodeRow(pre, P.raw[i]).map((v, k) => (v - pre.mu[k]) / pre.sd[k]));
+    const Z = X.map(x => projectRow(pre, x).map((v, k) => (v - pre.zmu[k]) / pre.zsd[k]));
+    return { X, Z };
+  }
+  E._cls = { fitPre, transformPre };
 
   // ZZ feature map (Havlíček et al. 2019), 2 repetitions: |φ(x)> = U(x) H U(x) H |0>
   function zzState(x, lam) {
@@ -814,7 +878,7 @@
       for (const i of tr) { const x = X[i]; const { h, p } = fwd(x); const dh = new Float64Array(H);
         for (let c = 0; c < nc; c++) { const g = p[c] - (y[i] === c ? 1 : 0); const Gc = G[H + c]; for (let j = 0; j < H; j++) { Gc[j] += g * h[j]; dh[j] += g * W2[c][j]; } Gc[H] += g; }
         for (let k = 0; k < H; k++) { const g = dh[k] * (1 - h[k] * h[k]); const Gk = G[k]; for (let j = 0; j < d; j++) Gk[j] += g * x[j]; Gk[d] += g; } }
-      params.forEach((p, a) => { for (let j = 0; j < p.length; j++) { const g = G[a][j] / tr.length + lam * p[j]; M[a][j] = 0.9 * M[a][j] + 0.1 * g; V[a][j] = 0.999 * V[a][j] + 0.001 * g * g; p[j] -= 0.02 * (M[a][j] / (1 - Math.pow(0.9, ep + 1))) / (Math.sqrt(V[a][j] / (1 - Math.pow(0.999, ep + 1))) + 1e-8); } });
+      params.forEach((p, a) => { for (let j = 0; j < p.length; j++) { const g = G[a][j] / tr.length + (j < p.length - 1 ? lam * p[j] : 0); M[a][j] = 0.9 * M[a][j] + 0.1 * g; V[a][j] = 0.999 * V[a][j] + 0.001 * g * g; p[j] -= 0.02 * (M[a][j] / (1 - Math.pow(0.9, ep + 1))) / (Math.sqrt(V[a][j] / (1 - Math.pow(0.999, ep + 1))) + 1e-8); } });
     }
     return te.map(i => { const { p } = fwd(X[i]); let b = 0; for (let c = 1; c < nc; c++) if (p[c] > p[b]) b = c; return b; });
   }
@@ -869,27 +933,6 @@
     return { primary: nm, why, alts, tools: [tool], steps };
   }
 
-  // model = {name, kind, grid:[{K or D, param} | {fp, label}], type:'krr'|'knn'|'fp'}
-  function cvModel(model, y, nc, folds, r) {
-    const scores = [], chosen = [];
-    const fitPred = (cand, tr, te) => model.type === 'krr' ? krrFitPredict(cand.M, y, nc, tr, te, cand.alpha) : model.type === 'knn' ? knnPredict(cand.M, y, nc, tr, te, cand.k) : cand.fp(tr, te);
-    for (let f = 0; f < folds.length; f++) {
-      const te = folds[f], tr = folds.filter((_, g) => g !== f).flat();
-      // inner hold-out for tuning
-      const yTr = tr.map(i => y[i]); const inner = stratFolds(yTr, 4, r); const iva = inner[0].map(i => tr[i]); const itr = inner.slice(1).flat().map(i => tr[i]);
-      let best = null;
-      if (model.grid.length === 1) best = { cand: model.grid[0] };
-      else for (const cand of model.grid) {
-        const s = balancedAcc(fitPred(cand, itr, iva), y, iva, nc);
-        if (!best || s > best.s + 1e-9) best = { s, cand };
-      }
-      const c = best.cand;
-      const pred = fitPred(c, tr, te);
-      scores.push(balancedAcc(pred, y, te, nc)); chosen.push(c.label);
-    }
-    return { scores, chosen };
-  }
-
   function geometricDifference(KC, KQ, lamReg) {
     const n = KC.length; const tr = M => M.reduce((s, r, i) => s + r[i], 0);
     const sc = n / tr(KC), sq = n / tr(KQ);
@@ -915,71 +958,120 @@
     return ky / Math.sqrt(kk * yy || 1);
   }
 
-  E.analyzeCls = function (P, progress, opts) {
-    opts = opts || {}; progress = progress || (() => {}); const r = rng(opts.seed || 23);
-    const { X, y, classes } = P; const n = X.length, nc = classes.length;
-    const qMax = opts.qubits || 6; const pc = pca(X, qMax); const Z = pc.Z; const q = pc.q;
-    const REPS = opts.repeats || 3; const foldSets = Array.from({ length: REPS }, () => stratFolds(y, 5, r));
+  // ---- classification evaluation, protocol v2 ----
+  // Outer: 5-fold stratified CV × repeats; every model sees the same outer splits.
+  // Inner: inside each outer training set, stratified `innerFolds`-fold CV picks (a) each model's hyper-parameters and
+  // (b) which quantum model and which classical model represent their side. Preprocessing is refitted on every inner and
+  // outer training set. The selected pair is refitted on the whole outer training set and scored once on the outer test fold.
+  // Primary (and only) hypothesis test: selected-quantum vs selected-classical, paired over outer folds,
+  // Nadeau–Bengio corrected resampled t (folds share training rows, so they are not independent samples).
+  // Per-model outer scores are descriptive only and are not tested.
+  function splitContext(P, tr, te, qMax, onFit) {
+    if (onFit) onFit(tr.slice(), te.slice());
+    const pre = fitPre(P, tr, qMax); const all = tr.concat(te); const { X, Z } = transformPre(pre, P, all);
+    const ntr = tr.length; const ltr = Array.from({ length: ntr }, (_, i) => i), lte = Array.from({ length: te.length }, (_, i) => ntr + i);
+    return { pre, X, Z, q: pre.q, y: all.map(i => P.y[i]), ltr, lte, cache: new Map(),
+      get(key, fn) { if (!this.cache.has(key)) this.cache.set(key, fn()); return this.cache.get(key); } };
+  }
+  function seedOf(...a) { let h = 2166136261; for (const v of a) { h ^= (v + 0x9e3779b9) | 0; h = Math.imul(h, 16777619); } return h >>> 0; }
+
+  function clsModels(nc) {
     const alphas = [0.01, 0.1, 1];
-    const models = [];
-    progress('準備古典模型', 10);
-    const Dfull = sqDist(X), Dz = sqDist(Z);
-    const mkKRR = (name, kind, Ks) => ({ name, kind, type: 'krr', grid: Ks.flatMap(k => alphas.map(a => ({ M: k.K, alpha: a, label: k.label + ', α=' + a }))) });
-    const rbfFrom = (D, d) => [0.03, 0.1, 0.3, 1, 3].map(s => { const g = s / d; const K = D.map(row => Float64Array.from(row, v => Math.exp(-g * v))); return { K, label: 'γ=' + g.toPrecision(2), g }; });
-    const linK = X2 => { const K = linKernel(X2); return [{ K, label: '線性' }]; };
-    models.push(mkKRR('線性模型（全部特徵）', 'classical', linK(X)));
-    const rbfFull = rbfFrom(Dfull, X[0].length);
-    models.push(mkKRR('RBF 核函數（全部特徵）', 'classical', rbfFull));
-    models.push({ name: 'k 近鄰（全部特徵）', kind: 'classical', type: 'knn', grid: [3, 5, 9, 15].map(k => ({ M: Dfull, k, label: 'k=' + k })) });
-    const rbfZ = rbfFrom(Dz, q);
-    models.push(mkKRR('RBF 核函數（同樣 ' + q + ' 維輸入）', 'classical', rbfZ));
-    progress('計算量子核函數（' + q + ' 量子位元 ZZ 特徵映射）', 30);
-    const lams = [0.05, 0.1, 0.2, 0.4, 0.8];
-    const QK = lams.map((l, i) => { progress('量子核函數：頻寬 ' + l, 30 + i * 8); return { K: quantumKernel(Z, l), label: '頻寬=' + l, lam: l }; });
-    const zzName = '量子核函數（ZZ 特徵映射，' + q + ' 量子位元）';
-    models.push(mkKRR(zzName, 'quantum', QK));
-    progress('量子方法：投影量子核函數', 62);
-    const PK = [0.1, 0.4].flatMap(l => { const F = projectedFeatures(Z, l); const D = sqDist(F); return [0.3, 1, 3].map(s => { const g = s / (3 * q); return { K: D.map(row => Float64Array.from(row, v => Math.exp(-g * v))), label: '頻寬=' + l + ', γ=' + g.toPrecision(2) }; }); });
-    models.push(mkKRR('投影量子核函數（' + q + ' 量子位元）', 'quantum', PK));
-    // VQC encoding bandwidth is chosen per fold from training data only (centred kernel–target alignment, Cortes et al. 2012)
-    const vqcLams = [0.05, 0.1, 0.2, 0.4]; const vqcStates = new Map(vqcLams.map(l => [l, Z.map(z => zzState(z, l))]));
-    if (nc <= q) models.push({ name: '變分量子分類器 VQC（' + q + ' 量子位元）', kind: 'quantum', type: 'fp', grid: [{ label: '2 層', fp: (tr, te) => { let bl = vqcLams[0], ba = -Infinity; for (const l of vqcLams) { const a = centeredAlignment(QK.find(k => k.lam === l).K, y, tr); if (a > ba) { ba = a; bl = l; } } return vqcFP(vqcStates.get(bl), y, nc, q, tr, te, r); } }] });
-    models.push({ name: '邏輯回歸（全部特徵）', kind: 'classical', type: 'fp', grid: [0.001, 0.01, 0.1].map(l => ({ label: 'λ=' + l, fp: (tr, te) => lrFP(X, y, nc, tr, te, l) })) });
-    models.push({ name: '隨機森林（全部特徵）', kind: 'classical', type: 'fp', grid: [{ label: '40 棵樹', fp: (tr, te) => rfFP(X, y, nc, tr, te, r) }] });
-    models.push({ name: '神經網路（全部特徵）', kind: 'classical', type: 'fp', grid: [1e-4, 1e-2].map(l => ({ label: 'λ=' + l, fp: (tr, te) => mlpFP(X, y, nc, tr, te, l, r) })) });
-    const res = models.map((md, i) => { progress('交叉驗證（5 折 × ' + REPS + ' 次）：' + md.name, 66 + 22 * i / models.length); const scores = [], chosen = []; for (const folds of foldSets) { const cv = cvModel(md, y, nc, folds, r); scores.push(...cv.scores); chosen.push(...cv.chosen); } return { name: md.name, kind: md.kind, scores, mean: mean(scores), sd: std(scores), chosen }; });
-    // majority baseline
+    const krr = (Kfn) => (S, c) => krrFitPredict(Kfn(S, c), S.y, nc, S.ltr, S.lte, c.alpha);
+    const rbfK = (S, which, s) => S.get('rbf' + which + s, () => { const M = which === 'X' ? S.X : S.Z; const D = S.get('D' + which, () => sqDist(M)); const g = s / M[0].length; return D.map(row => Float64Array.from(row, v => Math.exp(-g * v))); });
+    const zzK = (S, l) => S.get('zz' + l, () => quantumKernel(S.Z, l));
+    const pjK = (S, l, s) => S.get('pj' + l + '_' + s, () => { const D = S.get('pjD' + l, () => sqDist(projectedFeatures(S.Z, l))); const g = s / (3 * S.q); return D.map(row => Float64Array.from(row, v => Math.exp(-g * v))); });
+    const grid = (pars) => pars.reduce((acc, [k, vs]) => acc.flatMap(o => vs.map(v => Object.assign({}, o, { [k]: v }))), [{}]);
+    const lab = c => Object.entries(c).map(([k, v]) => k + '=' + v).join(', ');
+    const M = [];
+    M.push({ name: '線性模型（全部特徵）', kind: 'classical', grid: grid([['alpha', alphas]]), fp: krr(S => S.get('lin', () => linKernel(S.X))) });
+    M.push({ name: 'RBF 核函數（全部特徵）', kind: 'classical', grid: grid([['s', [0.03, 0.1, 0.3, 1, 3]], ['alpha', alphas]]), fp: krr((S, c) => rbfK(S, 'X', c.s)) });
+    M.push({ name: 'k 近鄰（全部特徵）', kind: 'classical', grid: grid([['k', [3, 5, 9, 15]]]), fp: (S, c) => knnPredict(S.get('DX', () => sqDist(S.X)), S.y, nc, S.ltr, S.lte, c.k) });
+    M.push({ name: 'RBF 核函數（同樣量子位元數的輸入）', kind: 'classical', grid: grid([['s', [0.03, 0.1, 0.3, 1, 3]], ['alpha', alphas]]), fp: krr((S, c) => rbfK(S, 'Z', c.s)) });
+    M.push({ name: '量子核函數（ZZ 特徵映射）', kind: 'quantum', grid: grid([['lam', [0.05, 0.1, 0.2, 0.4, 0.8]], ['alpha', alphas]]), fp: krr((S, c) => zzK(S, c.lam)) });
+    M.push({ name: '投影量子核函數', kind: 'quantum', grid: grid([['lam', [0.1, 0.4]], ['s', [0.3, 1, 3]], ['alpha', alphas]]), fp: krr((S, c) => pjK(S, c.lam, c.s)) });
+    // VQC: encoding bandwidth picked inside the training rows by centred kernel–target alignment (Cortes et al. 2012)
+    M.push({ name: '變分量子分類器 VQC', kind: 'quantum', grid: [{}], fp: (S, c, r) => {
+      if (nc > S.q) { const cnt = new Array(nc).fill(0); S.ltr.forEach(i => cnt[S.y[i]]++); const top = cnt.indexOf(Math.max(...cnt)); return S.lte.map(() => top); }
+      const lams = [0.05, 0.1, 0.2, 0.4]; let bl = lams[0], ba = -Infinity;
+      for (const l of lams) { const a = centeredAlignment(zzK(S, l), S.y, S.ltr); if (a > ba) { ba = a; bl = l; } }
+      return vqcFP(S.get('st' + bl, () => S.Z.map(z => zzState(z, bl))), S.y, nc, S.q, S.ltr, S.lte, r); } });
+    M.push({ name: '邏輯回歸（全部特徵）', kind: 'classical', grid: grid([['lambda', [0.001, 0.01, 0.1]]]), fp: (S, c) => lrFP(S.X, S.y, nc, S.ltr, S.lte, c.lambda) });
+    M.push({ name: '隨機森林（全部特徵）', kind: 'classical', grid: [{}], fp: (S, c, r) => rfFP(S.X, S.y, nc, S.ltr, S.lte, r) });
+    M.push({ name: '神經網路（全部特徵）', kind: 'classical', grid: grid([['lambda', [1e-4, 1e-2]]]), fp: (S, c, r) => mlpFP(S.X, S.y, nc, S.ltr, S.lte, c.lambda, r) });
+    M.forEach(m => m.grid.forEach(c => { c.label = lab(c) || '預設'; }));
+    return M;
+  }
+  function tQuantile(p, df) { let lo = 0, hi = 50; for (let i = 0; i < 80; i++) { const mid = (lo + hi) / 2; if (tUpper(mid, df) > 1 - p) lo = mid; else hi = mid; } return (lo + hi) / 2; }
+
+  E.analyzeCls = function (P, progress, opts) {
+    opts = opts || {}; progress = progress || (() => {}); const seed = opts.seed || 23; const r = rng(seed);
+    const { y, classes } = P; const n = y.length, nc = classes.length;
+    const qMax = opts.qubits || 6, REPS = opts.repeats || 3, INNER = opts.innerFolds || 3, K = 5;
+    const outer = opts.splits || [].concat(...Array.from({ length: REPS }, () => { const f = stratFolds(y, K, r); return f.map((te, k) => ({ tr: f.filter((_, g) => g !== k).flat().sort((a, b) => a - b), te: te.slice().sort((a, b) => a - b) })); }));
+    const models = clsModels(nc); const ntot = outer.length * (INNER + 1); let done = 0;
+    const per = models.map(() => ({ scores: [], chosen: [] })); const sel = [];
+    const scoreOf = (S, m, c, mi, ci, tag) => { const pred = m.fp(S, c, rng(seedOf(seed, tag, mi, ci))); return balancedAcc(pred, S.y, S.lte, nc); };
+    outer.forEach((sp, f) => {
+      // inner CV on the outer training rows only (labels of the outer test fold are never read here)
+      const yTr = sp.tr.map(i => y[i]); const inner = stratFolds(yTr, INNER, rng(seedOf(seed, 991, f)));
+      const innerMean = models.map(m => m.grid.map(() => 0));
+      inner.forEach((ite, k) => {
+        progress('交叉驗證：外層第 ' + (f + 1) + '/' + outer.length + ' 折，內層第 ' + (k + 1) + '/' + INNER + ' 折', 5 + 90 * done / ntot);
+        const iteSet = new Set(ite); const itr = sp.tr.filter((_, a) => !iteSet.has(a)); const iva = ite.map(a => sp.tr[a]);
+        const S = splitContext(P, itr, iva, qMax, opts.onFit);
+        models.forEach((m, mi) => m.grid.forEach((c, ci) => { innerMean[mi][ci] += scoreOf(S, m, c, mi, ci, f * 100 + k + 1) / INNER; }));
+        done++;
+      });
+      const bestC = models.map((m, mi) => { let b = 0; innerMean[mi].forEach((v, ci) => { if (v > innerMean[mi][b] + 1e-12) b = ci; }); return b; });
+      const pickSide = kind => { let b = -1; models.forEach((m, mi) => { if (m.kind === kind && (b < 0 || innerMean[mi][bestC[mi]] > innerMean[b][bestC[b]] + 1e-12)) b = mi; }); return b; };
+      const qi = pickSide('quantum'), cj = pickSide('classical');
+      progress('交叉驗證：外層第 ' + (f + 1) + '/' + outer.length + ' 折（用整個訓練集重新訓練）', 5 + 90 * done / ntot);
+      const S = splitContext(P, sp.tr, sp.te, qMax, opts.onFit);
+      models.forEach((m, mi) => { per[mi].scores.push(scoreOf(S, m, m.grid[bestC[mi]], mi, bestC[mi], f * 100)); per[mi].chosen.push(m.grid[bestC[mi]].label); });
+      sel.push({ fold: f, quantum: models[qi].name + '（' + models[qi].grid[bestC[qi]].label + '）', classical: models[cj].name + '（' + models[cj].grid[bestC[cj]].label + '）',
+        qScore: per[qi].scores[f], cScore: per[cj].scores[f], innerQ: innerMean[qi][bestC[qi]], innerC: innerMean[cj][bestC[cj]], q: S.q, explained: S.pre.explained,
+        zzLam: models[4].grid[bestC[4]].lam, rbfZs: models[3].grid[bestC[3]].s, S: f === 0 ? S : null });
+      done++;
+    });
+    const res = models.map((m, mi) => ({ name: m.name, kind: m.kind, scores: per[mi].scores, mean: mean(per[mi].scores), sd: std(per[mi].scores), chosen: per[mi].chosen }));
+    const qS = sel.map(s => s.qScore), cS = sel.map(s => s.cScore); const diff = qS.map((v, i) => v - cS[i]);
+    const testFrac = mean(outer.map(sp => sp.te.length / (sp.te.length + sp.tr.length)));
+    const tt = correctedT(diff, testFrac); const dMean = mean(diff), dSd = std(diff);
+    tt.se = tt.t ? dMean / tt.t : 0; const tq = tQuantile(0.975, tt.df); tt.ci = [dMean - tq * tt.se, dMean + tq * tt.se]; tt.effect = dSd ? dMean / dSd : 0;
+    const freq = arr => { const m = new Map(); arr.forEach(a => m.set(a, (m.get(a) || 0) + 1)); return Array.from(m.entries()).sort((a, b) => b[1] - a[1]); };
+    const qFreq = freq(sel.map(s => s.quantum.split('（')[0])), cFreq = freq(sel.map(s => s.classical.split('（')[0]));
+    const quantum = { name: '內層選出的量子模型（最常選：' + qFreq[0][0] + '，' + qFreq[0][1] + '/' + sel.length + ' 折）', mean: mean(qS), sd: std(qS), scores: qS, picks: qFreq };
+    const classical = { name: '內層選出的古典模型（最常選：' + cFreq[0][0] + '，' + cFreq[0][1] + '/' + sel.length + ' 折）', mean: mean(cS), sd: std(cS), scores: cS, picks: cFreq };
+    // diagnostics on the first outer TRAINING set only, at that fold's selected bandwidths
+    progress('診斷：核函數集中度與幾何差距', 96);
+    const S0 = sel[0].S; const tr0 = S0.ltr; const ng = Math.min(tr0.length, 100);
+    const sub = shuffle(tr0.slice(), rng(seed + 77)).slice(0, ng);
+    const kq = S0.get('zz' + sel[0].zzLam, () => quantumKernel(S0.Z, sel[0].zzLam));
+    const kr = (() => { const D = S0.get('DZ', () => sqDist(S0.Z)); const g = sel[0].rbfZs / S0.Z[0].length; return D.map(row => Float64Array.from(row, v => Math.exp(-g * v))); })();
+    const gcq = geometricDifference(sub.map(i => sub.map(j => kr[i][j])), sub.map(i => sub.map(j => kq[i][j])), 0.01);
+    const vals = []; for (let a = 0; a < tr0.length; a++) for (let b = a + 1; b < tr0.length; b++) vals.push(kq[tr0[a]][tr0[b]]);
+    const concChosen = { lam: sel[0].zzLam, mean: mean(vals), sd: std(vals) };
+    sel.forEach(s => { delete s.S; });
+    const q = sel[0].q, explained = mean(sel.map(s => s.explained));
     const cnt = new Array(nc).fill(0); y.forEach(c => cnt[c]++);
-    const cls = res.filter(m => m.kind === 'classical'); const qzz = res.find(m => m.name === zzName);
-    const qm = res.filter(m => m.kind === 'quantum').sort((a, b) => b.mean - a.mean)[0];
-    const bestC = cls.slice().sort((a, b) => b.mean - a.mean)[0];
-    const diff = qm.scores.map((s, i) => s - bestC.scores[i]); const dMean = mean(diff), dSd = std(diff);
-    const tt = correctedT(diff, 0.2); const nQ = res.filter(m => m.kind === 'quantum').length; const alphaG = 0.05 / nQ;
-    // diagnostics: concentration per bandwidth, geometric difference at the most chosen bandwidth
-    progress('診斷：核函數集中度與幾何差距', 88);
-    const conc = QK.map(k => { const vals = []; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) vals.push(k.K[i][j]); return { lam: k.lam, mean: mean(vals), sd: std(vals) }; });
-    const freq = new Map(); qzz.chosen.forEach(c => { const l = c.split(',')[0]; freq.set(l, (freq.get(l) || 0) + 1); });
-    const lamLabel = Array.from(freq.entries()).sort((a, b) => b[1] - a[1])[0][0];
-    const kq = QK.find(k => k.label === lamLabel);
-    const ng = Math.min(n, 100); const sub = Array.from({ length: ng }, (_, i) => i);
-    const bestRbfZ = rbfZ[2];
-    const gcq = geometricDifference(sub.map(i => sub.map(j => bestRbfZ.K[i][j])), sub.map(i => sub.map(j => kq.K[i][j])), 0.01 * ng);
-    const concChosen = conc.find(c => 'λ' && c.lam === kq.lam);
     const diags = [];
     diags.push({ name: '樣本數', value: n + ' 筆' + (P.sampled ? '（從 ' + P.totalRows + ' 筆中分層抽樣）' : ''), status: n < 60 ? 'warn' : 'ok', explain: n < 60 ? '樣本太少，交叉驗證分數的誤差會很大。' : '足夠做初步比較。' });
-    diags.push({ name: '輸入壓縮', value: X[0].length + ' 個特徵 → ' + q + ' 維（保留 ' + (pc.explained * 100).toFixed(0) + '% 變異）', status: pc.explained < 0.6 ? 'warn' : 'ok', explain: '量子線路的量子位元數有限，所以先用主成分分析壓縮。古典模型同時用完整特徵和壓縮後特徵各測一次。' });
-    diags.push({ name: '核函數集中', value: '選用頻寬下，兩兩相似度平均 ' + concChosen.mean.toFixed(3) + '、標準差 ' + concChosen.sd.toFixed(3), status: concChosen.sd < 0.01 ? 'bad' : concChosen.sd < 0.05 ? 'warn' : 'ok', explain: '若所有資料點在量子特徵空間裡看起來都差不多（標準差接近 0），模型就學不到東西；這是量子核函數放大規模時的已知問題。' });
+    diags.push({ name: '輸入壓縮', value: '量子模型輸入 ' + q + ' 維（各折訓練資料上的主成分分析，平均保留 ' + (explained * 100).toFixed(0) + '% 變異）', status: explained < 0.6 ? 'warn' : 'ok', explain: '量子線路的量子位元數有限，所以先壓縮。主成分只用每一折的訓練資料計算，測試資料不參與。古典模型同時用完整特徵和壓縮後特徵各測一次。' });
+    diags.push({ name: '核函數集中', value: '第 1 折訓練資料、選用頻寬 ' + concChosen.lam + ' 下，兩兩相似度平均 ' + concChosen.mean.toFixed(3) + '、標準差 ' + concChosen.sd.toFixed(3), status: concChosen.sd < 0.01 ? 'bad' : concChosen.sd < 0.05 ? 'warn' : 'ok', explain: '若所有資料點在量子特徵空間裡看起來都差不多（標準差接近 0），模型就學不到東西；這是量子核函數放大規模時的已知問題。' });
     const ratio = gcq / Math.sqrt(ng);
-    diags.push({ name: '幾何差距 g（Huang 等 2021）', value: 'g = ' + gcq.toFixed(2) + '（上限約 √N = ' + Math.sqrt(ng).toFixed(1) + '）', status: ratio < 0.3 ? 'bad' : ratio < 0.6 ? 'warn' : 'ok', explain: 'g 小代表古典 RBF 核函數能學到的東西涵蓋了量子核函數能學的，量子在這份資料上理論上沒有預測優勢；g 大只代表「有可能」，仍要看實際分數。' });
-    diags.push({ name: '統計檢定（Nadeau–Bengio 修正 t 檢定）', value: '量子 − 古典 = ' + (dMean * 100).toFixed(2) + ' 個百分點，t = ' + tt.t.toFixed(2) + '（自由度 ' + tt.df + '），單尾 p：量子較好 ' + tt.pGreater.toFixed(3) + '、古典較好 ' + tt.pLess.toFixed(3), status: tt.pLess < 0.05 ? 'bad' : tt.pGreater < alphaG ? 'ok' : 'warn', explain: '5 折交叉驗證重複 ' + REPS + ' 次，兩個模型用完全相同的切分逐折比較。重複交叉驗證的分數彼此相關，這個檢定有修正，避免把運氣當成差異。量子模型有 ' + nQ + ' 個，挑最好的會占便宜，所以「量子較好」要求 p < ' + alphaG.toFixed(3) + '（Bonferroni 校正）。' });
+    diags.push({ name: '幾何差距 g（Huang 等 2021，經驗規則）', value: 'g = ' + gcq.toFixed(2) + '（上限約 √N = ' + Math.sqrt(ng).toFixed(1) + '，第 1 折訓練資料）', status: ratio < 0.3 ? 'bad' : ratio < 0.6 ? 'warn' : 'ok', explain: 'g 小代表古典 RBF 核函數能學到的東西涵蓋了量子核函數能學的；g 大只代表「有可能」，仍要看實際分數。門檻 0.3／0.6 是經驗規則，不影響燈號。' });
+    diags.push({ name: '主要比較（巢狀交叉驗證，Nadeau–Bengio 修正 t 檢定）', value: '量子 − 古典 = ' + (dMean * 100).toFixed(2) + ' 個百分點（95% 信賴區間 ' + (tt.ci[0] * 100).toFixed(2) + ' ～ ' + (tt.ci[1] * 100).toFixed(2) + '），效應量 ' + tt.effect.toFixed(2) + '，t = ' + tt.t.toFixed(2) + '（自由度 ' + tt.df + '），單尾 p：量子較好 ' + tt.pGreater.toFixed(3) + '、古典較好 ' + tt.pLess.toFixed(3), status: tt.pLess < 0.05 ? 'bad' : tt.pGreater < 0.05 && dMean >= 0.01 ? 'ok' : 'warn', explain: '每一折先在訓練資料內部再做 ' + INNER + ' 折交叉驗證，選出量子與古典各一個模型（含參數），再用整個訓練集重新訓練、在沒看過的測試折上評分一次。只檢定這一組事先定好的比較；各模型的分數只供參考、不做檢定。5 折 × ' + REPS + ' 次的 ' + outer.length + ' 個分數共用訓練資料、彼此相關，所以用修正 t 檢定，不當成獨立樣本。' });
     let level, title; const reasons = [];
-    if (tt.pGreater < alphaG && dMean >= 0.01) { level = 'green'; title = '值得深入測試：量子模型在這份樣本上顯著較好'; reasons.push('最好的量子模型（' + qm.name + '）平均高出最好的古典模型 ' + (dMean * 100).toFixed(1) + ' 個百分點，p = ' + tt.pGreater.toFixed(4) + '。下一步請用更多資料、在 Colab 用 Qiskit 驗證，並考慮真機雜訊。'); }
-    else if (tt.pLess >= 0.05) { level = 'yellow'; title = '和古典差不多：用量子沒有明顯好處'; reasons.push('最好的量子模型（' + qm.name + '）' + (qm.mean * 100).toFixed(1) + '%，最好的古典模型（' + bestC.name + '）' + (bestC.mean * 100).toFixed(1) + '%，差距在統計上不顯著。'); reasons.push('分數一樣時，古典模型更便宜、更快、不需要量子硬體，應優先選古典。'); }
-    else { level = 'red'; title = '不建議用量子：古典模型預測得更準'; reasons.push('最好的古典模型（' + bestC.name + '）平衡準確率 ' + (bestC.mean * 100).toFixed(1) + '%，最好的量子模型（' + qm.name + '）' + (qm.mean * 100).toFixed(1) + '%，低了 ' + (-dMean * 100).toFixed(1) + ' 個百分點（p = ' + tt.pLess.toFixed(4) + '）。'); }
+    if (tt.pGreater < 0.05 && dMean >= 0.01) { level = 'green'; title = '值得深入測試：量子模型在這份樣本上顯著較好'; reasons.push('內層選出的量子模型平均高出內層選出的古典模型 ' + (dMean * 100).toFixed(1) + ' 個百分點（95% 信賴區間 ' + (tt.ci[0] * 100).toFixed(1) + ' ～ ' + (tt.ci[1] * 100).toFixed(1) + '），單尾 p = ' + tt.pGreater.toFixed(4) + '，達到事先定的門檻（p < 0.05 且差距 ≥ 1 個百分點）。下一步請用更多資料、在 Colab 用 Qiskit 驗證，並考慮真機雜訊。'); }
+    else if (tt.pLess >= 0.05) { level = 'yellow'; title = '和古典差不多：用量子沒有明顯好處'; reasons.push('量子 ' + (quantum.mean * 100).toFixed(1) + '%，古典 ' + (classical.mean * 100).toFixed(1) + '%（各折由內層選出），差距 ' + (dMean * 100).toFixed(1) + ' 個百分點，在統計上不顯著。'); reasons.push('分數一樣時，古典模型更便宜、更快、不需要量子硬體，應優先選古典。'); }
+    else { level = 'red'; title = '不建議用量子：古典模型預測得更準'; reasons.push('內層選出的古典模型平衡準確率 ' + (classical.mean * 100).toFixed(1) + '%，量子模型 ' + (quantum.mean * 100).toFixed(1) + '%，低了 ' + (-dMean * 100).toFixed(1) + ' 個百分點（p = ' + tt.pLess.toFixed(4) + '）。'); }
     if (ratio < 0.3) reasons.push('幾何差距很小：從理論上看，這份資料用古典核函數就能學到量子核函數能學的東西。');
     if (concChosen.sd < 0.01) reasons.push('量子核函數已經出現集中現象，再加量子位元只會更糟。');
+    reasons.push('探索性結果：分類驗證流程已改為巢狀交叉驗證（' + E.CLS_PROTOCOL + '），但校正資料少，燈號不代表可靠的偵測力。');
     progress('整理報告', 98);
-    return { task: 'cls', n, classes, classCounts: cnt, q, models: res, bestClassical: bestC.name, quantum: qm, diffMean: dMean, diffSd: dSd, repeats: REPS, test: tt, alphaG, concentration: conc, gcq, diagnostics: diags, verdict: { level, title, reasons }, labelName: P.labelName, recommend: recommendCls(res, cnt) };
+    return { task: 'cls', protocol: E.CLS_PROTOCOL, exploratory: true, n, classes, classCounts: cnt, q, models: res, bestClassical: cFreq[0][0], quantum, classical, selection: sel,
+      diffMean: dMean, diffSd: dSd, diffs: diff, repeats: REPS, innerFolds: INNER, test: tt, alphaG: 0.05, concentration: [concChosen], gcq, diagnostics: diags, verdict: { level, title, reasons }, labelName: P.labelName, recommend: recommendCls(res, cnt) };
   };
 
   // =====================================================================
@@ -992,9 +1084,9 @@
     const bitsSpec = cols.map(p => {
       const vals = t.rows.map(rw => rw[p.index]);
       let fn, desc;
-      if (p.binary) { const lv = Array.from(new Set(vals.filter(v => v !== ''))).sort(); fn = v => v === lv[1] ? 1 : 0; desc = '= ' + lv[1]; }
-      else if (p.numeric) { const md = median(vals.map(Number).filter(isFinite)); fn = v => Number(v) > md ? 1 : 0; desc = '> 中位數 ' + (+md.toPrecision(4)); }
-      else { const cnt = new Map(); vals.forEach(v => cnt.set(v, (cnt.get(v) || 0) + 1)); const mode = Array.from(cnt.entries()).sort((a, b) => b[1] - a[1])[0][0]; fn = v => v === mode ? 1 : 0; desc = '= ' + mode; }
+      if (p.binary) { const lv = Array.from(new Set(vals.filter(v => !isMissing(v)))).sort(); fn = v => v === lv[1] ? 1 : 0; desc = '= ' + lv[1]; }
+      else if (p.numeric) { const numVals = vals.filter(v => !isMissing(v)).map(Number).filter(isFinite); const md = median(numVals); fn = v => (!isMissing(v) && isFinite(Number(v)) && Number(v) > md) ? 1 : 0; desc = '> 中位數 ' + (+md.toPrecision(4)); }
+      else { const nonM = vals.filter(v => !isMissing(v)); const cnt = new Map(); (nonM.length ? nonM : vals).forEach(v => cnt.set(v, (cnt.get(v) || 0) + 1)); const mode = Array.from(cnt.entries()).sort((a, b) => b[1] - a[1])[0][0]; fn = v => v === mode ? 1 : 0; desc = '= ' + mode; }
       const bits = vals.map(fn); const pr = mean(bits); const H = pr <= 0 || pr >= 1 ? 0 : -(pr * Math.log2(pr) + (1 - pr) * Math.log2(1 - pr));
       return { name: p.name, idx: p.index, fn, desc, H };
     }).filter(b => b.H > 0.05);
@@ -1020,9 +1112,11 @@
       const ar = Float64Array.from(vr), ai = Float64Array.from(vi); fwht(ar); fwht(ai); for (let s = 0; s < N; s++) { ar[s] *= u; ai[s] *= u; }
       return { vr, vi, ar, ai };
     };
-    let last = null;
+    let bestLoss = Infinity, bestTh = th.slice();
     for (let st = 0; st < steps; st++) {
       const { vr, vi, ar, ai } = forward(th);
+      let loss = 0; for (let x = 0; x < N; x++) if (c[x]) loss -= c[x] * Math.log(Math.max(ar[x] * ar[x] + ai[x] * ai[x], 1e-15));
+      if (loss < bestLoss) { bestLoss = loss; bestTh = th.slice(); }
       // b_x = c_x conj(a_x)/|a_x|^2 ; h = H b ; grad_k = 2 Im Σ_z f_k(z) v_z h_z  (loss = -Σ c log|a|^2, natural log)
       const br = new Float64Array(N), bi = new Float64Array(N);
       for (let x = 0; x < N; x++) { if (!c[x]) continue; const p = Math.max(ar[x] * ar[x] + ai[x] * ai[x], 1e-15); br[x] = c[x] * ar[x] / p; bi[x] = -c[x] * ai[x] / p; }
@@ -1035,7 +1129,12 @@
         th[k] -= lr * mh / (Math.sqrt(vh) + 1e-8);
       }
       if (progress && st % 50 === 0) progress('訓練量子生成模型（IQP 線路）：第 ' + st + ' / ' + steps + ' 步', 40 + 50 * st / steps);
-      last = ar;
+    }
+    if (steps > 0) {
+      const { ar: far, ai: fai } = forward(th);
+      let finLoss = 0; for (let x = 0; x < N; x++) if (c[x]) finLoss -= c[x] * Math.log(Math.max(far[x] * far[x] + fai[x] * fai[x], 1e-15));
+      if (finLoss < bestLoss) bestTh = th.slice();
+      th = bestTh;
     }
     const { ar, ai } = forward(th);
     const p = new Float64Array(N); for (let s = 0; s < N; s++) p[s] = ar[s] * ar[s] + ai[s] * ai[s];
@@ -1048,7 +1147,7 @@
     const p1 = []; for (let i = 0; i < nb; i++) p1.push((train.reduce((s, x) => s + bit(x, i), 0) + 1) / (n + 2));
     const joint = (i, j) => { const c = [1, 1, 1, 1]; for (const x of train) c[bit(x, i) * 2 + bit(x, j)]++; const t = n + 4; return c.map(v => v / t); };
     const MI = []; for (let i = 0; i < nb; i++) MI.push(new Float64Array(nb));
-    for (let i = 0; i < nb; i++) for (let j = i + 1; j < nb; j++) { const J = joint(i, j); let m = 0; for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) { const pa = a ? p1[i] : 1 - p1[i], pb = b ? p1[j] : 1 - p1[j]; m += J[a * 2 + b] * Math.log(J[a * 2 + b] / (pa * pb)); } MI[i][j] = MI[j][i] = m; }
+    for (let i = 0; i < nb; i++) for (let j = i + 1; j < nb; j++) { const J = joint(i, j); const pa = [J[0] + J[1], J[2] + J[3]], pb = [J[0] + J[2], J[1] + J[3]]; let m = 0; for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) m += J[a * 2 + b] * Math.log(J[a * 2 + b] / (pa[a] * pb[b])); MI[i][j] = MI[j][i] = m; }
     const inT = [0], parent = new Array(nb).fill(-1); const used = new Set([0]);
     while (used.size < nb) { let bi = -1, bj = -1, bv = -1; for (const i of used) for (let j = 0; j < nb; j++) if (!used.has(j) && MI[i][j] > bv) { bv = MI[i][j]; bi = i; bj = j; } parent[bj] = bi; used.add(bj); inT.push(bj); }
     const cond = parent.map((pa, j) => { if (pa < 0) return null; const c = [[1, 1], [1, 1]]; for (const x of train) c[bit(x, pa)][bit(x, j)]++; return c.map(rw => { const t = rw[0] + rw[1]; return [rw[0] / t, rw[1] / t]; }); });
@@ -1118,8 +1217,9 @@
       { let bk = 2, bv = Infinity; for (const K of [2, 4, 8]) { const v = nllBits(bernMix(nb, inner, K, r), val); if (v < bv) { bv = v; bk = K; } }
         add('伯努利混合模型', 'classical', bernMix(nb, train, bk, r), bk * (nb + 1) - 1, bk + ' 群（在訓練資料內挑）'); }
       progress('第 ' + (sd + 1) + '/' + SEEDS + ' 次切分：IQP 量子生成模型', base + 40 / SEEDS);
-      let iq = null; for (const sig of [0.05, 0.4, 0.8, 1.2]) { const cand = trainIQP(nb, train, opts.steps || 800, r, null, sig); if (!iq || nllBits(x => cand.p[x], train) < nllBits(x => iq.p[x], train)) iq = cand; }
-      add('IQP 量子電路生成模型（' + nb + ' 量子位元）', 'quantum', x => iq.p[x], iq.params, '4 組隨機初值，取訓練損失最低的');
+      let bSig = 0.05, bVal = Infinity; for (const sig of [0.05, 0.4, 0.8, 1.2]) { const cand = trainIQP(nb, inner, opts.steps || 800, r, null, sig); const v = nllBits(x => cand.p[x], val); if (v < bVal) { bVal = v; bSig = sig; } }
+      const iq = trainIQP(nb, train, opts.steps || 800, r, null, bSig);
+      add('IQP 量子電路生成模型（' + nb + ' 量子位元）', 'quantum', x => iq.p[x], iq.params, '4 組隨機初值（在訓練資料內驗證挑初值）');
       progress('第 ' + (sd + 1) + '/' + SEEDS + ' 次切分：QCBM', base + 75 / SEEDS);
       const c = new Float64Array(N); train.forEach(x => c[x] += 1 / train.length);
       const he = trainHE(nb, 3, p => p.map((v, x) => c[x] ? -c[x] / Math.max(v, 1e-12) : 0), nb <= 8 ? 250 : 120, r, 0.05);

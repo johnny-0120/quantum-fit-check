@@ -5,3 +5,7 @@ __pycache__/
 .DS_Store
 *.csv
 !samples/*.csv
+!tests/fixtures/*.csv
+!results/**/*.csv
+!results/*.csv
+!samples/real/*.csv

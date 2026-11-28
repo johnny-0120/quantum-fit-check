@@ -1,5 +1,9 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>量子適用性健檢</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Sora:wght@500;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
@@ -22,8 +26,8 @@
   --accent:#78b3dd; --accent-soft:#1a2b3a; --classical:#7fa8cc; --quantum:#e69a52;
   --go:#6bcf98; --go-soft:#14301f; --hold:#e4b357; --hold-soft:#33280f; --stop:#ec8a80; --stop-soft:#3a1c1a; color-scheme:dark}
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15.5px;line-height:1.7}
-.wrap{max-width:960px;margin:0 auto;padding-block:36px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:28px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15.5px;line-height:1.7}
+.wrap{width:100%;max-width:960px;margin:0 auto;padding-block:36px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:28px}
 h1,h2,h3{margin:0;text-wrap:balance}
 h1{font-family:var(--f-display);font-size:clamp(28px,5vw,40px);line-height:1.2;letter-spacing:-.01em}
 h2{font-family:var(--f-display);font-size:21px;line-height:1.35}
@@ -55,7 +59,7 @@ a.btn{display:inline-block;text-decoration:none}
 .samples{display:flex;flex-wrap:wrap;gap:8px}
 textarea{width:100%;min-height:90px;font-family:var(--f-mono);font-size:12.5px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);padding:10px;resize:vertical}
 select,input[type=number]{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);padding:5px 8px;max-width:100%}
-.preview{overflow-x:auto;border:1px solid var(--line);border-radius:6px}
+.preview{max-width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:6px}
 table{border-collapse:collapse;width:100%;font-size:13.5px}
 th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
 th{background:var(--soft);color:var(--muted);font-weight:500;font-size:12.5px}
@@ -87,17 +91,20 @@ label.card .d{font-size:13.5px;color:var(--muted)}
 .red .lamp{color:var(--stop)} .yellow .lamp{color:var(--hold)} .green .lamp{color:var(--go)}
 .verdict h2{font-size:22px}
 .meta-row{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px;color:var(--muted)}
+#report{min-width:0}
+#repBody{display:flex;flex-direction:column;gap:18px;min-width:0}
+#repBody>*{min-width:0}
 .board{display:flex;flex-direction:column;gap:8px}
-.row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 7.5em;gap:12px;align-items:center;font-size:14px}
+.row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(6.5em,auto);gap:12px;align-items:center;font-size:14px}
 .row .nm{display:flex;flex-direction:column;line-height:1.35;min-width:0}
 .row .nm small{color:var(--muted);font-size:12px}
 .row .track{height:16px;background:var(--soft);border-radius:3px;position:relative;overflow:hidden}
 .row .fill{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--classical)}
 .row.quantum .fill{background:var(--quantum)}
 .row.quantum .nm b{color:var(--quantum)}
-.row .val{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:13.5px}
+.row .val{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:13.5px;white-space:nowrap}
 .row.best .val{font-weight:700}
-@media (max-width:560px){.row{grid-template-columns:1fr 6.5em}.row .track{grid-column:1/-1;order:3}}
+@media (max-width:560px){.row{grid-template-columns:minmax(0,1fr) auto}.row .track{grid-column:1/-1;order:3}}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
 .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--classical)}
 .legend span.q::before{background:var(--quantum)}
@@ -109,7 +116,7 @@ label.card .d{font-size:13.5px;color:var(--muted)}
 .diag .bd .x{font-size:13.5px;color:var(--muted)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media (max-width:720px){.grid2{grid-template-columns:1fr}}
-.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:6px}
+.tbl{max-width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:6px}
 details{border:1px solid var(--line);border-radius:6px;padding:10px 14px;background:var(--panel)}
 summary{cursor:pointer;font-weight:500}
 details[open] summary{margin-bottom:8px}
@@ -133,6 +140,8 @@ td.wrap{white-space:normal;min-width:16em}
 footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:6px}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
+</head>
+<body>
 
 <div class="wrap">
 <header>
@@ -163,6 +172,13 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <button class="btn" type="button" data-sample="behavior">電商使用者行為分布</button>
       <button class="btn" type="button" data-sample="schedule">4 張訂單排 3 條產線（含限制）</button>
     </div>
+    <p class="small muted" style="margin:12px 0 6px">真實資料示範（公開研究資料集，出處見 <code>samples/real/SOURCES.md</code>）：</p>
+    <div class="samples">
+      <button class="btn" type="button" data-sample="iris" title="1936 年 Fisher 量了 150 朵鳶尾花的花瓣與花萼">鳶尾花：用花瓣尺寸辨識 3 種花（約 30 秒）</button>
+      <button class="btn" type="button" data-sample="breast_cancer" title="美國威斯康辛大學醫院 569 個腫瘤的細胞核測量">乳癌腫瘤：判斷良性或惡性（約 1.5 分鐘）</button>
+      <button class="btn" type="button" data-sample="wine" title="義大利同一地區 3 個酒莊、178 支葡萄酒的化學分析">葡萄酒：用化學成分猜酒莊（約 1.5 分鐘）</button>
+      <button class="btn" type="button" data-sample="karate_club" title="1970 年代美國一個空手道社因教練和社長不和而分裂">空手道社分裂：34 人分成兩派（數秒）</button>
+    </div>
   </div>
   <div id="dataInfo" class="small muted"></div>
   <div class="preview" id="preview" hidden></div>
@@ -173,7 +189,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
   <div class="hint" id="suggest">放入資料後，系統會先猜你的問題屬於哪一類。</div>
   <div class="tasks" role="radiogroup" aria-label="問題類型">
     <label class="card"><input type="radio" name="task" value="opt" id="t-opt"><span class="t">最佳化：二選一的分組</span><span class="d">一張「誰跟誰有關係、多強」的表。例如任務分兩個時段、伺服器分兩組、訂單兩種處理。</span></label>
-    <label class="card"><input type="radio" name="task" value="cls" id="t-cls"><span class="t">分類預測</span><span class="d">每一列是一筆紀錄，有一欄是要預測的結果。例如是不是機器人、會不會流失。</span></label>
+    <label class="card"><input type="radio" name="task" value="cls" id="t-cls"><span class="t">分類預測 <span class="chip" style="font-size:11.5px">探索性</span></span><span class="d">每一列是一筆紀錄，有一欄是要預測的結果。例如是不是機器人、會不會流失。</span></label>
     <label class="card"><input type="radio" name="task" value="gen" id="t-gen"><span class="t">資料生成／分布學習 <span class="chip" style="font-size:11.5px">實驗性</span></span><span class="d">多個是／否欄位，想學它們一起出現的規律，用來產生模擬資料或偵測異常組合。</span></label>
   </div>
   <div class="cfg" id="cfg"></div>
@@ -255,8 +271,8 @@ mobile,night,added_cart,purchased
   <h2 id="h-fair">怎麼比才算公平</h2>
   <div class="grid2">
     <ul class="small">
-      <li><b>同一份資料、同一個評分方式、重複多次。</b>最佳化的隨機方法各跑 3 次；分類做 5 折交叉驗證並重複 3 次；分布學習做 3 次不同的資料切分。</li><li><b>用統計檢定判斷輸贏。</b>分類用 Nadeau–Bengio 修正 t 檢定，分布學習用逐筆配對檢定；量子模型有好幾個、挑最好的會占便宜，所以綠燈用 Bonferroni 校正後的門檻。</li>
-      <li><b>兩邊都調參數。</b>量子核函數的頻寬、古典 RBF 的寬度、正則化都只在訓練資料裡挑，測試資料不參與。</li>
+      <li><b>同一份資料、同一個評分方式、重複多次。</b>最佳化的隨機方法各跑 3 次；分類做 5 折交叉驗證並重複 3 次；分布學習做 3 次不同的資料切分。</li><li><b>用統計檢定判斷輸贏。</b>分類用巢狀交叉驗證：每一折先在訓練資料內部選出量子與古典各一個模型，再在沒看過的測試折上評分，只檢定這一組事先定好的比較（Nadeau–Bengio 修正 t 檢定，附信賴區間與效應量）；各模型的分數只供參考。分布學習用逐筆配對檢定，量子模型有好幾個，綠燈用 Bonferroni 校正後的門檻。</li>
+      <li><b>兩邊都調參數，測試資料完全不參與。</b>補缺值、類別字典、標準化、主成分分析，以及量子核函數的頻寬、古典 RBF 的寬度、正則化，都只用每一折的訓練資料計算（分類協定 v2，2026-11-21 起；之前的版本在切分前就對全部資料做前處理，已修正）。</li>
       <li><b>古典對手要夠強。</b>不只比貪婪法，也比禁忌搜尋、模擬退火、精確窮舉；分類有邏輯回歸、RBF、k 近鄰、隨機森林、神經網路；生成有 Chow-Liu 樹、混合模型和直方圖。</li>
     </ul>
     <ul class="small">
@@ -284,7 +300,7 @@ mobile,night,added_cart,purchased
   <div class="grid2">
     <ul class="small">
       <li><b>它是篩檢工具。</b>主要功能是在企業投入之前，排除「用量子沒有好處」的情況，並告訴他們該用哪個古典方法。</li>
-      <li><b>紅燈和黃燈是可靠的結論。</b>量子方法在無雜訊、參數也調過的最好情況下都沒贏，換到真機只會更差。</li>
+      <li><b>最佳化的紅燈和黃燈較可靠。</b>量子方法在無雜訊、參數也調過的最好情況下都沒贏，換到真機只會更差。分類的燈號目前是探索性結果，見下方校正實驗。</li>
       <li><b>綠燈只代表值得再測。</b>這裡的量子模擬本身跑在古典電腦上，所以就算綠燈，也不能說有量子優勢。</li>
     </ul>
     <ul class="small">
@@ -297,17 +313,19 @@ mobile,night,added_cart,purchased
 
 <section class="panel" aria-labelledby="h-calib">
   <h2 id="h-calib">門檻怎麼來的：校正實驗</h2>
-  <p class="small">我們把整套流程拿去跑「答案已知」的資料。<b>對照組</b>的資料由古典規則產生，量子不該拿綠燈，用來看誤判率；<b>植入組</b>的標籤或樣本由量子線路產生，用來看工具能不能抓到量子的好處。程式在 <code>tests/calibrate.js</code>，可重跑。</p>
+  <p class="small">我們把整套流程拿去跑「答案已知」的資料。<b>對照組</b>的資料由古典規則產生，量子不該拿綠燈，用來看誤判率；<b>植入組</b>的標籤或樣本由量子線路產生，用來看工具能不能抓到量子的好處。分類用修正後的巢狀交叉驗證（協定 v2）重跑原本 12 份，另加 12 份開發與調參時沒用過的<b>保留資料</b>（新 seed）。程式在 <code>tests/calibrate_v2.js</code>，原始結果在 <code>tests/calibration_v2.json</code>，可重跑。</p>
   <div class="tbl"><table>
     <thead><tr><th>問題</th><th>資料</th><th class="mono">份數</th><th>紅燈</th><th>黃燈</th><th>綠燈</th><th>結論</th></tr></thead>
     <tbody>
-      <tr><td>分類</td><td class="wrap">對照組：CDN 合成日誌、線性規則、同心圓規則</td><td class="mono">8</td><td class="mono">3</td><td class="mono">5</td><td class="mono">0</td><td class="wrap">沒有誤判成綠燈（誤判 0/8）</td></tr>
-      <tr><td>分類</td><td class="wrap">植入組：標籤由 ZZ 量子核函數產生</td><td class="mono">4</td><td class="mono">0</td><td class="mono">0</td><td class="mono">4</td><td class="wrap">4 份都抓到（偵測 4/4）</td></tr>
-      <tr><td>分布學習</td><td class="wrap">對照組：電商行為、馬可夫鏈</td><td class="mono">4</td><td class="mono">4</td><td class="mono">0</td><td class="mono">0</td><td class="wrap">沒有誤判（誤判 0/4）</td></tr>
-      <tr><td>分布學習</td><td class="wrap">植入組：樣本由隨機 IQP 線路產生</td><td class="mono">4</td><td class="mono">4</td><td class="mono">0</td><td class="mono">0</td><td class="wrap">一份都沒抓到（偵測 0/4）：量子模型訓練卡在局部最小值</td></tr>
+      <tr><td>分類</td><td class="wrap">對照組（原本 8 份）：CDN 合成日誌、線性規則、同心圓規則</td><td class="mono">8</td><td class="mono">3</td><td class="mono">5</td><td class="mono">0</td><td class="wrap">沒有誤判成綠燈</td></tr>
+      <tr><td>分類</td><td class="wrap">對照組（保留資料 8 份）</td><td class="mono">8</td><td class="mono">4</td><td class="mono">4</td><td class="mono">0</td><td class="wrap">沒有誤判成綠燈</td></tr>
+      <tr><td>分類</td><td class="wrap">植入組（原本 4 份）：標籤由 ZZ 量子核函數產生</td><td class="mono">4</td><td class="mono">0</td><td class="mono">0</td><td class="mono">4</td><td class="wrap">4 份都抓到</td></tr>
+      <tr><td>分類</td><td class="wrap">植入組（保留資料 4 份）</td><td class="mono">4</td><td class="mono">0</td><td class="mono">2</td><td class="mono">2</td><td class="wrap">抓到 2 份；另 2 份量子高 8–12 個百分點但未達顯著</td></tr>
+      <tr><td>分布學習</td><td class="wrap">對照組：電商行為、馬可夫鏈</td><td class="mono">4</td><td class="mono">3</td><td class="mono">1</td><td class="mono">0</td><td class="wrap">沒有誤判</td></tr>
+      <tr><td>分布學習</td><td class="wrap">植入組：樣本由隨機 IQP 線路產生</td><td class="mono">4</td><td class="mono">4</td><td class="mono">0</td><td class="mono">0</td><td class="wrap">一份都沒抓到：量子模型訓練不起來，方法本輪未修改</td></tr>
     </tbody>
   </table></div>
-  <p class="small muted">樣本數少（每組 4–8 份），只能說明大致趨勢，不能精確估計誤判率。資料體檢裡的門檻（關係強弱差距 10 倍、幾何差距比值 0.3、資料量是組合數的 2 倍）仍是經驗規則：前兩個來自隊上五輪實驗與 Huang 等（2021），沒有經過這個校正實驗，所以只用來解釋結果，不決定燈號。</p>
+  <p class="small muted">每組只有 4–8 份，只能說明大致趨勢，不能精確估計誤判率或偵測力。植入組的標籤正是用量子核函數產生的，對量子模型有利，不代表一般企業資料。舊版（切分前就對全部資料做前處理）的結果保留在 <code>tests/calibration.json</code>，只當歷史紀錄。資料體檢裡的門檻（關係強弱差距 10 倍、幾何差距比值 0.3、資料量是組合數的 2 倍）仍是經驗規則，只用來解釋結果，不決定燈號。</p>
 </section>
 
 <section class="panel" aria-labelledby="h-limit">
@@ -439,11 +457,11 @@ mobile,night,added_cart,purchased
   E.parseCSV = function (text, maxRows) {
     maxRows = maxRows || 20000;
     text = String(text).replace(/^﻿/, '').replace(/\r\n?/g, '\n');
-    const first = text.split('\n', 1)[0] || '';
+    const first = text.split('\n').find(l => l.trim() !== '') || '';
     const cand = [',', '\t', ';', '|'];
     let delim = ','; let best = -1;
     for (const d of cand) { const c = first.split(d).length; if (c > best) { best = c; delim = d; } }
-    const rows = []; let row = [], cell = '', q = false;
+    const rows = []; let row = [], cell = '', q = false, truncated = false;
     for (let i = 0; i < text.length; i++) {
       const ch = text[i];
       if (q) {
@@ -451,21 +469,25 @@ mobile,night,added_cart,purchased
         else cell += ch;
       } else if (ch === '"') q = true;
       else if (ch === delim) { row.push(cell.trim()); cell = ''; }
-      else if (ch === '\n') { row.push(cell.trim()); cell = ''; if (row.some(x => x !== '')) rows.push(row); row = []; if (rows.length > maxRows) break; }
+      else if (ch === '\n') { row.push(cell.trim()); cell = ''; if (row.some(x => x !== '')) rows.push(row); row = []; if (rows.length > maxRows + 1) { truncated = true; break; } }
       else cell += ch;
     }
-    if (cell !== '' || row.length) { row.push(cell.trim()); if (row.some(x => x !== '')) rows.push(row); }
-    if (!rows.length) return { header: [], rows: [] };
+    if (!truncated && (cell !== '' || row.length)) { row.push(cell.trim()); if (row.some(x => x !== '')) rows.push(row); }
+    if (!rows.length) return { header: [], rows: [], truncated: false };
     const isNum = s => s !== '' && isFinite(Number(s));
     let header;
     const r0 = rows[0], r1 = rows[1] || [];
-    const hasHeader = r0.some((s, i) => !isNum(s) && (r1[i] === undefined || isNum(r1[i]) || r1[i] !== s)) && !(r0.every(isNum));
+    const sameMixedShape = r1.length === r0.length && r0.some(isNum) && r0.every((s, i) => isNum(s) === isNum(r1[i]));
+    const hasHeader = !sameMixedShape && !(r0.every(isNum)) && r0.some((s, i) => !isNum(s) && (r1[i] === undefined || isNum(r1[i]) || r1[i] !== s));
     if (hasHeader) header = rows.shift().map((h, i) => h || ('欄位' + (i + 1)));
     else header = r0.map((_, i) => '欄位' + (i + 1));
+    if (rows.length > maxRows) { rows.length = maxRows; truncated = true; }
     const w = header.length;
     const body = rows.filter(r => r.length >= Math.min(2, w)).map(r => { const o = r.slice(0, w); while (o.length < w) o.push(''); return o; });
-    return { header, rows: body, truncated: rows.length > maxRows };
+    return { header, rows: body, truncated };
   };
+
+  const isMissing = v => v === '' || v == null || /^(na|null|nan)$/i.test(String(v).trim());
 
   E.profileColumns = function (t) {
     return t.header.map((h, j) => {
@@ -530,8 +552,9 @@ mobile,night,added_cart,purchased
       const get = s => { if (!id.has(s)) { id.set(s, labels.length); labels.push(s); } return id.get(s); };
       for (const r of t.rows) {
         const a = r[si], b = r[di]; if (a === '' || b === '' || a == null || b == null || a === b) continue;
-        let x = get(a), y = get(b); const val = wi >= 0 ? Number(r[wi]) : 1;
+        const val = wi >= 0 ? (isMissing(r[wi]) ? NaN : Number(r[wi])) : 1;
         if (!isFinite(val) || val === 0) continue;
+        let x = get(a), y = get(b);
         if (x > y) [x, y] = [y, x];
         const k = x + ',' + y; emap.set(k, (emap.get(k) || 0) + val);
       }
@@ -681,15 +704,24 @@ mobile,night,added_cart,purchased
       trace.push({ remaining: active.size, corr: bc, relation: s > 0 ? '同組' : '異組' });
       if (progress && trace.length % 5 === 0) progress('RQAOA 縮減中：剩 ' + active.size + ' 個變數');
     }
-    // brute-force remaining
-    const rest = Array.from(active); const m = rest.length; const pos = new Map(rest.map((v, i) => [v, i]));
-    let bestE = Infinity, bestMask = 0;
-    for (let mask = 0; mask < (1 << m); mask++) {
-      let e = 0; for (let i = 0; i < m; i++) { const zi = (mask >> i) & 1 ? -1 : 1; for (const [w, J] of adj[rest[i]]) { const j = pos.get(w); if (j > i) e += J * zi * (((mask >> j) & 1) ? -1 : 1); } }
-      if (e < bestE) { bestE = e; bestMask = mask; }
-    }
+    // brute-force remaining (or local-search fallback if disconnected / zero-correlation broke loop early with >20 active)
+    const rest = Array.from(active);
+    const restActive = rest.filter(v => adj[v].size > 0);
     const z = new Int8Array(n).fill(1);
-    rest.forEach((v, i) => { z[v] = ((bestMask >> i) & 1) ? -1 : 1; });
+    if (restActive.length > 0 && restActive.length <= 20) {
+      const m = restActive.length; const pos = new Map(restActive.map((v, i) => [v, i]));
+      let bestE = Infinity, bestMask = 0;
+      for (let mask = 0; mask < (1 << m); mask++) {
+        let e = 0; for (let i = 0; i < m; i++) { const zi = (mask >> i) & 1 ? -1 : 1; for (const [w, J] of adj[restActive[i]]) { const j = pos.get(w); if (j > i) e += J * zi * (((mask >> j) & 1) ? -1 : 1); } }
+        if (e < bestE) { bestE = e; bestMask = mask; }
+      }
+      restActive.forEach((v, i) => { z[v] = ((bestMask >> i) & 1) ? -1 : 1; });
+    } else if (restActive.length > 20) {
+      const m = restActive.length; const pos = new Map(restActive.map((v, i) => [v, i]));
+      const subA = Array.from({ length: m }, (_, i) => Array.from(adj[restActive[i]].entries()).map(([w, J]) => [pos.get(w), J]));
+      const subZ = localSearch(m, subA, new Int8Array(m).fill(1));
+      restActive.forEach((v, i) => { z[v] = subZ[i]; });
+    }
     for (let k = stack.length - 1; k >= 0; k--) { const [e, kp, s] = stack[k]; z[e] = s * z[kp]; }
     return { z, value: cutValue(edges, z), steps: stack.length, trace };
   }
@@ -744,14 +776,14 @@ mobile,night,added_cart,purchased
     return { best, bestX };
   }
   function svOptimize(S, p, objective, warm) {
-    const f = x => { const g = x.slice(0, p), b = x.slice(p); const pr = svRun(S, g, b, warm); return objective(pr); };
+    let evals = 0; const f = x => { evals++; const g = x.slice(0, p), b = x.slice(p); const pr = svRun(S, g, b, warm); return objective(pr); };
     let best = null;
     for (let i = 1; i <= 10; i++) for (let k = 1; k <= 8; k++) {
       const x = []; for (let l = 0; l < p; l++) x.push(i * Math.PI / 11 * (l + 1) / p); for (let l = 0; l < p; l++) x.push(k * Math.PI / 9 * (p - l) / p);
       const v = f(x); if (!best || v < best.f) best = { x, f: v };
     }
     const r = nelderMead(f, best.x, { step: 0.12, iters: 60 + 30 * p });
-    return r.f < best.f ? r : best;
+    const out = r.f < best.f ? r : best; out.evals = evals; return out; // evals = objective (expectation) evaluations used to train the circuit
   }
 
   // ---- Goemans–Williamson SDP relaxation via low-rank mixing method (Burer–Monteiro) + random hyperplane rounding ----
@@ -797,12 +829,16 @@ mobile,night,added_cart,purchased
   // Adam + exact parameter-shift gradient of any loss L(p): dL/dθ = Σ_x ∂L/∂p_x · (p_x(θ+π/2) − p_x(θ−π/2))/2
   function trainHE(n, L, dLdp, steps, r, lr) {
     const P = n * (L + 1); const th = []; for (let k = 0; k < P; k++) th.push((k < n ? Math.PI / 2 : 0) + 0.1 * gauss(r));
-    const m = new Float64Array(P), v = new Float64Array(P);
+    const m = new Float64Array(P), v = new Float64Array(P), g = new Float64Array(P);
     for (let st = 0; st < steps; st++) {
       const p0 = heProbs(n, th, L); const gp = dLdp(p0);
       for (let k = 0; k < P; k++) {
         const o = th[k]; th[k] = o + Math.PI / 2; const pp = heProbs(n, th, L); th[k] = o - Math.PI / 2; const pm = heProbs(n, th, L); th[k] = o;
-        let gk = 0; for (let x = 0; x < pp.length; x++) gk += gp[x] * (pp[x] - pm[x]); gk /= 2;
+        let gk = 0; for (let x = 0; x < pp.length; x++) gk += gp[x] * (pp[x] - pm[x]);
+        g[k] = gk / 2;
+      }
+      for (let k = 0; k < P; k++) {
+        const gk = g[k];
         m[k] = 0.9 * m[k] + 0.1 * gk; v[k] = 0.999 * v[k] + 0.001 * gk * gk;
         th[k] -= (lr || 0.05) * (m[k] / (1 - Math.pow(0.9, st + 1))) / (Math.sqrt(v[k] / (1 - Math.pow(0.999, st + 1))) + 1e-8);
       }
@@ -810,6 +846,9 @@ mobile,night,added_cart,purchased
     return { theta: th, p: heProbs(n, th, L), params: P };
   }
   E._heProbs = heProbs;
+  // internals for the budget / warm-start experiments (tests/opt_budget.js)
+  E._opt = { adjList, cutValue, localSearch, randomZ, solveExact, solveGreedyLS, solveSA, solveTabu, solveGW, svSetup, svRun, svExpect, svCVaR, svSample, svOptimize: (S, p, obj, warm) => svOptimize(S, p, obj, warm), decodeQubo: (q, z) => decodeQubo(q, z) };
+  E._trainHE = trainHE;
 
   // ---- Grover adaptive search (Dürr–Høyer / Gilliam et al. 2021), exact amplitude-amplification statistics ----
   function groverAdaptive(S, r) {
@@ -857,17 +896,20 @@ mobile,night,added_cart,purchased
       const lin = [], pairs = new Map(), origLin = [], origPairs = new Map(), groups = new Map();
       const addPair = (M, i, j, v) => { if (i === j) return false; const k = Math.min(i, j) + ',' + Math.max(i, j); M.set(k, (M.get(k) || 0) + v); return true; };
       for (const r of t.rows) {
-        const kind = (r[ki] || '').toLowerCase().trim(); const a = r[ai], b = bi >= 0 ? r[bi] : '', v = vi >= 0 ? Number(r[vi]) : 0;
-        if (kind === 'linear' || kind === 'cost') { const i = vid(a); lin[i] = (lin[i] || 0) + v; origLin[i] = (origLin[i] || 0) + v; }
-        else if (kind === 'pair' || kind === 'conflict') { const i = vid(a), j = vid(b); if (i === j) { lin[i] = (lin[i] || 0) + v; origLin[i] = (origLin[i] || 0) + v; } else { addPair(pairs, i, j, v); addPair(origPairs, i, j, v); } }
-        else if (kind === 'member') { if (!groups.has(a)) groups.set(a, { name: a, k: 1, members: [], penalty: null }); groups.get(a).members.push(vid(b)); }
-        else if (kind === 'choose' || kind === 'exactly') { if (!groups.has(a)) groups.set(a, { name: a, k: 1, members: [], penalty: null }); const g = groups.get(a); g.k = isFinite(Number(b)) && b !== '' ? Number(b) : 1; if (pi >= 0 && r[pi] !== '' && isFinite(Number(r[pi]))) g.penalty = Number(r[pi]); }
+        const kind = (r[ki] || '').toLowerCase().trim(); const a = String(r[ai] || '').trim(), b = bi >= 0 ? String(r[bi] || '').trim() : '';
+        const rawV = vi >= 0 ? r[vi] : ''; let v = 0;
+        if (!isMissing(rawV)) { v = Number(rawV); if (!isFinite(v)) throw new Error('規格表的 value 欄包含非數字：' + rawV); }
+        if ((kind === 'linear' || kind === 'cost') && a) { const i = vid(a); lin[i] = (lin[i] || 0) + v; origLin[i] = (origLin[i] || 0) + v; }
+        else if ((kind === 'pair' || kind === 'conflict') && a && b) { const i = vid(a), j = vid(b); if (i === j) { lin[i] = (lin[i] || 0) + v; origLin[i] = (origLin[i] || 0) + v; } else { addPair(pairs, i, j, v); addPair(origPairs, i, j, v); } }
+        else if (kind === 'member' && a && b) { if (!groups.has(a)) groups.set(a, { name: a, k: 1, members: [], penalty: null }); groups.get(a).members.push(vid(b)); }
+        else if ((kind === 'choose' || kind === 'exactly') && a) { if (!groups.has(a)) groups.set(a, { name: a, k: 1, members: [], penalty: null }); const g = groups.get(a); g.k = isFinite(Number(b)) && !isMissing(b) ? Number(b) : 1; if (pi >= 0 && !isMissing(r[pi]) && isFinite(Number(r[pi]))) g.penalty = Number(r[pi]); }
       }
       const nv = names.length; if (nv < 2) throw new Error('規格表至少要有 2 個變數。');
       // default penalty: twice the largest objective change a single variable can cause
       let sens = 0; for (let i = 0; i < nv; i++) { let s = Math.abs(origLin[i] || 0); for (const [k, v] of origPairs) { const [x, y] = k.split(',').map(Number); if (x === i || y === i) s += Math.abs(v); } sens = Math.max(sens, s); }
       const Pdef = Math.max(1, 2 * sens); let c0 = 0; const glist = [];
       for (const g of groups.values()) {
+        g.members = Array.from(new Set(g.members));
         const P = g.penalty != null ? g.penalty : Pdef; const k = g.k; glist.push({ name: g.name, k, members: g.members, penalty: P });
         for (const i of g.members) lin[i] = (lin[i] || 0) + P * (1 - 2 * k);
         for (let x = 0; x < g.members.length; x++) for (let y = x + 1; y < g.members.length; y++) addPair(pairs, g.members[x], g.members[y], 2 * P);
@@ -906,10 +948,11 @@ mobile,night,added_cart,purchased
     const methods = [];
     // run a method SEEDS times with independent random streams; keep every value, the best answer and the mean time
     const multi = (name, kind, fn, extra) => {
-      const vals = [], times = []; let bestZ = null, bv = -Infinity, last = null;
-      for (let k = 0; k < SEEDS; k++) { const r = rng(seed * 1000 + 17 * k + 1); const t0 = now(); const o = fn(r, k); times.push(now() - t0); vals.push(o.value); last = o; if (o.value > bv) { bv = o.value; bestZ = o.z; } }
-      const mm = Object.assign({ name, kind, value: bv, values: vals, mean: mean(vals), ms: mean(times), z: bestZ }, extra || {}, typeof extra === 'function' ? {} : {});
-      if (last && last.note) mm.note = last.note; if (last && last.expected != null) { mm.expected = last.expected; mm.pOpt = last.pOpt; }
+      const vals = [], times = []; let bestZ = null, bv = -Infinity, bestObj = null;
+      for (let k = 0; k < SEEDS; k++) { const r = rng(seed * 1000 + 17 * k + 1); const t0 = now(); const o = fn(r, k); times.push(now() - t0); vals.push(o.value); if (o.value > bv || !bestObj) { bv = o.value; bestZ = o.z; bestObj = o; } }
+      const mm = Object.assign({ name, kind, value: bv, values: vals, mean: mean(vals), ms: mean(times), z: bestZ }, extra || {});
+      if (bestObj && bestObj.note) mm.note = bestObj.note;
+      if (bestObj && bestObj.expected != null) { mm.expected = bestObj.expected; mm.pOpt = bestObj.pOpt; }
       methods.push(mm); return mm;
     };
     const once = (name, kind, fn, extra) => { const t0 = now(); const o = fn(rng(seed * 1000 + 999)); const mm = Object.assign({ name, kind, value: o.value, values: [o.value], mean: o.value, ms: now() - t0, z: o.z, deterministic: true }, extra || {}); if (o.note) mm.note = o.note; methods.push(mm); return mm; };
@@ -926,7 +969,8 @@ mobile,night,added_cart,purchased
     let gwRelax = null; multi('GW 半定規劃＋隨機超平面', 'classical', r => { const o = solveGW(n, A, edges, r); gwRelax = o.sdp; return o; }, { note: 'Goemans–Williamson 近似演算法' });
 
     progress('量子方法：RQAOA（p=1 精確模擬）', 32);
-    const rq = once('RQAOA（遞迴 QAOA）', 'quantum', () => { const o = rqaoa(n, edges, Math.min(8, n - 1), progress); o.note = '縮減 ' + o.steps + ' 步後窮舉剩下的變數（確定性演算法）'; return o; }, { qubits: n, twoQ: 2 * m });
+    let rqTrace = [];
+    once('RQAOA（遞迴 QAOA）', 'quantum', () => { const o = rqaoa(n, edges, Math.min(8, n - 1), progress); rqTrace = o.trace || []; o.note = '縮減 ' + o.steps + ' 步後窮舉剩下的變數（確定性演算法）'; return o; }, { qubits: n, twoQ: 2 * m });
 
     let sv = null;
     if (n <= 14) {
@@ -958,14 +1002,15 @@ mobile,night,added_cart,purchased
         multi('VQE（硬體高效線路）', 'quantum', r => { const he = trainHE(n, 2, () => S.C, 40, r, 0.08); const s = svSample(S, he.p, shots, r); let ec = 0; for (let x = 0; x < S.N; x++) ec += he.p[x] * S.cut[x]; return { value: s.best, z: zOf(s.bestX), expected: ec, pOpt: pOpt(he.p) }; }, { note: '2 層 RY＋CZ，每組初值訓練 40 步', qubits: n, twoQ: 2 * (n - 1) });
       }
       progress('量子方法：Grover 適應性搜尋', 93);
-      multi('Grover 適應性搜尋', 'quantum', r => { const gs = groverAdaptive(S, r); return { value: gs.value, z: zOf(gs.index), note: '平均約 ' + gs.calls.toLocaleString() + ' 次 Grover 疊代；每次疊代都要在線路裡算一次完整目標函數，實際成本遠高於一次古典評估' }; }, { qubits: n });
+      { const callsList = []; const gm = multi('Grover 適應性搜尋', 'quantum', r => { const gs = groverAdaptive(S, r); callsList.push(gs.calls); return { value: gs.value, z: zOf(gs.index) }; }, { qubits: n });
+        gm.note = '平均約 ' + Math.round(mean(callsList)).toLocaleString() + ' 次 Grover 疊代；每次疊代都要在線路裡算一次完整目標函數，實際成本遠高於一次古典評估'; }
       sv = { n, shots };
     }
     progress('整理報告', 96);
 
     // QUBO decoding: cost (lower is better), constraint check
     const Q = g.qubo; const costOf = cut => Q.const + Q.sumW - 2 * cut;
-    if (Q) for (const mm of methods) { const d = decodeQubo(Q, mm.z); mm.cost = costOf(mm.value); mm.costMean = costOf(mm.mean); mm.feasible = !d.viol.length; mm.viol = d.viol; mm.obj = d.obj; mm.chosen = d.chosen.slice(0, 40); }
+    if (Q) for (const mm of methods) { const d = decodeQubo(Q, mm.z); mm.cost = costOf(mm.value); mm.costMean = costOf(mm.mean); if (mm.expected != null) mm.expectedCost = costOf(mm.expected); mm.feasible = !d.viol.length; mm.viol = d.viol; mm.obj = d.obj; mm.chosen = d.chosen.slice(0, 40); }
     for (const mm of methods) delete mm.z;
     const cls = methods.filter(x => x.kind === 'classical'), qs = methods.filter(x => x.kind === 'quantum');
     const bestC = Math.max(...cls.map(x => x.value)), bestQ = Math.max(...qs.map(x => x.value));
@@ -983,12 +1028,16 @@ mobile,night,added_cart,purchased
     if (Q && Q.groups.length) { const feasC = cls.filter(x => x.feasible).length, feasQ = qs.filter(x => x.feasible).length; diags.push({ name: '限制條件是否滿足', value: '古典 ' + feasC + '/' + cls.length + ' 種方法、量子 ' + feasQ + '/' + qs.length + ' 種方法的最好答案滿足全部 ' + Q.groups.length + ' 條限制', status: feasQ < qs.length ? 'warn' : 'ok', explain: '限制是用懲罰項加進目標函數的，方法不保證一定滿足；整數規劃求解器可以直接處理限制，不需要懲罰項。' }); }
 
     let level, title; const reasons = [];
-    const gap = bestC === 0 ? 0 : (bestC - bestQ) / Math.abs(bestC);
+    // constraints that no method (not even exhaustive search) can satisfy: say so instead of reporting a light on a changed problem
+    const noFeasible = Q && Q.groups.length && !methods.some(x => x.feasible);
+    if (noFeasible) diags.unshift({ name: '限制條件無法同時滿足', value: '包括精確窮舉在內，沒有任何方法找到滿足全部限制的答案', status: 'bad', explain: '限制可能互相衝突（例如同一個變數被要求在兩個群組各選不同數量），或懲罰係數太小。下面的成本是「違反限制」的答案，不能當成可執行方案。請先檢查規格表。' });
+    const cBestC = Q ? costOf(bestC) : bestC, cBestQ = Q ? costOf(bestQ) : bestQ;
+    const gapStr = cBestC === 0 ? '差 ' + (+Math.abs(cBestQ - cBestC).toFixed(2)) : '差 ' + Math.abs((cBestC - cBestQ) / Math.abs(cBestC) * 100).toFixed(1) + '%';
     const fmtV = v => Q ? '成本 ' + (+costOf(v).toFixed(3)) : (+v.toFixed(3));
     if (!Q && ((bip && negFrac === 0) || isForest)) { level = 'red'; title = '不建議用量子：這個結構古典方法可以直接算出最佳解'; }
     else if (bestQ < bestC - 1e-9) {
       level = 'red'; title = '不建議用量子：古典方法找到更好的答案';
-      reasons.push('最好的量子方法（' + bestQm.name + '）' + fmtV(bestQ) + '，最好的古典方法 ' + fmtV(bestC) + '，差 ' + Math.abs(gap * 100).toFixed(1) + '%（雙方各跑 ' + SEEDS + ' 次取最好）。');
+      reasons.push('最好的量子方法（' + bestQm.name + '）' + fmtV(bestQ) + '，最好的古典方法 ' + fmtV(bestC) + '，' + gapStr + '（雙方各跑 ' + SEEDS + ' 次取最好）。');
     } else if (nDec <= 20) {
       level = 'red'; title = '不建議用量子：規模太小，古典窮舉就有保證最佳解';
       reasons.push('量子方法有找到同樣好的答案，但古典' + (exact ? '窮舉只要 ' + exact.ms.toFixed(0) + ' 毫秒就能保證最佳' : '方法很快就找到') + '。');
@@ -999,6 +1048,7 @@ mobile,night,added_cart,purchased
       level = 'yellow'; title = '可以做研究探索：量子方法追平最強古典方法';
       reasons.push('量子方法和最強古典方法找到一樣好的答案（' + fmtV(bestQ) + '）。追平不代表有優勢，因為這裡的量子模擬本身就跑在古典電腦上。');
     }
+    if (noFeasible) { reasons.unshift('沒有任何方法找到滿足全部限制的答案：限制可能互相衝突。以下比較只針對違反限制的答案，請先修正規格表再判讀。'); title = '先檢查限制條件：' + title; }
     reasons.push('最快拿到最好答案的古典方法是「' + fastestC.name + '」，每次 ' + fastestC.ms.toFixed(0) + ' 毫秒。');
     if (wRatio > 10) reasons.push('關係強弱差距 ' + wRatio.toFixed(0) + ' 倍，量子方法容易被少數強關係帶偏。');
     if (sv) reasons.push('說明：量子態完整模擬只能做到 14 個變數，而這個規模古典窮舉一定能解，所以小規模時這個檢查只能判斷「不需要量子」，不能證明量子有優勢。');
@@ -1007,7 +1057,7 @@ mobile,night,added_cart,purchased
     return {
       task: 'opt', n, m, sampled: smp.sampled, originalN: smp.originalN, seeds: SEEDS, qubo: Q ? { nv: Q.nv, groups: Q.groups.map(g2 => ({ name: g2.name, k: g2.k, size: g2.members.length, penalty: g2.penalty })), mode: Q.mode } : null,
       best, bestClassical: bestC, bestQuantum: bestQ, methods, diagnostics: diags, sv, gwRelax,
-      recommend: rec, verdict: { level, title, reasons }, rqTrace: rq ? [] : []
+      recommend: rec, verdict: { level, title, reasons }, rqTrace, noFeasible: !!noFeasible
     };
   };
 
@@ -1015,57 +1065,89 @@ mobile,night,added_cart,purchased
   // =====================================================================
   // CLASSIFICATION
   // =====================================================================
+  // Classification protocol v2 (2026-11-21). prepareCls only parses rows and labels; nothing is learned from the
+  // feature values here. Every data-derived step (column typing, category dictionary, missing-value fill,
+  // standardisation, PCA and its re-scaling) is fitted by fitPre() on the training rows of one split and
+  // applied unchanged to that split's held-out rows by transformPre().
+  E.CLS_PROTOCOL = 'cls-v2-nested-2026-11-21';
   E.prepareCls = function (t, labelIdx, opts) {
     opts = opts || {}; const maxN = opts.maxN || 240; const r = rng(opts.seed || 11);
-    const prof = E.profileColumns(t);
-    const feats = []; // {name, kind:'num'|'cat', idx, levels}
-    prof.forEach(p => {
-      if (p.index === labelIdx) return;
-      if (p.numeric && p.unique > 1) feats.push({ name: p.name, kind: 'num', idx: p.index });
-      else if (!p.numeric && p.unique >= 2 && p.unique <= 10) {
-        const cnt = new Map(); t.rows.forEach(rw => cnt.set(rw[p.index], (cnt.get(rw[p.index]) || 0) + 1));
-        const levels = Array.from(cnt.keys()).sort((a, b) => cnt.get(b) - cnt.get(a)).slice(0, 8);
-        feats.push({ name: p.name, kind: 'cat', idx: p.index, levels });
-      }
-    });
-    if (!feats.length) throw new Error('找不到可用的特徵欄位（需要數值欄，或種類 10 種以內的文字欄）。');
-    let rows = t.rows.filter(rw => rw[labelIdx] !== '' && rw[labelIdx] != null);
+    let rows = t.rows.filter(rw => !isMissing(rw[labelIdx]));
+    if (rows.length < 10) throw new Error('有效樣本太少（目前 ' + rows.length + ' 筆），5 折交叉驗證至少需要 10 筆資料。');
     const classes = Array.from(new Set(rows.map(rw => rw[labelIdx]))).sort();
     if (classes.length < 2) throw new Error('預測目標欄只有一種值，無法做分類。');
     if (classes.length > 6) throw new Error('預測目標欄有 ' + classes.length + ' 種值；請選種類 6 種以內的欄位。');
-    // stratified subsample
+    // stratified subsample: uses labels only to decide which rows enter the study, no feature statistics
     const by = new Map(classes.map(c => [c, []])); rows.forEach(rw => by.get(rw[labelIdx]).push(rw));
     let sampled = false;
     if (rows.length > maxN) {
       sampled = true; const out = [];
-      for (const c of classes) { const arr = shuffle(by.get(c).slice(), r); const k = Math.max(5, Math.round(maxN * arr.length / rows.length)); out.push(...arr.slice(0, k)); }
-      rows = shuffle(out, r).slice(0, maxN + classes.length * 5);
+      const minPer = classes.length * 5 <= maxN ? 5 : 2;
+      for (const c of classes) { const arr = shuffle(by.get(c).slice(), r); const k = Math.min(arr.length, Math.max(minPer, Math.round(maxN * arr.length / rows.length))); out.push(...arr.slice(0, k)); }
+      rows = shuffle(out, r).slice(0, maxN);
     }
-    const means = feats.map(f => f.kind === 'num' ? mean(rows.map(rw => Number(rw[f.idx])).filter(v => isFinite(v) && rw_ok(v))) : 0);
-    function rw_ok() { return true; }
-    const names = [];
-    feats.forEach(f => { if (f.kind === 'num') names.push(f.name); else f.levels.forEach(l => names.push(f.name + '=' + l)); });
-    const X = rows.map(rw => { const v = []; feats.forEach((f, fi) => { if (f.kind === 'num') { const x = Number(rw[f.idx]); v.push(rw[f.idx] !== '' && isFinite(x) ? x : means[fi]); } else f.levels.forEach(l => v.push(rw[f.idx] === l ? 1 : 0)); }); return v; });
-    const y = rows.map(rw => classes.indexOf(rw[labelIdx]));
-    // standardize
-    const d = names.length;
-    for (let j = 0; j < d; j++) { const col = X.map(x => x[j]); const m = mean(col), s = std(col) || 1; X.forEach(x => { x[j] = (x[j] - m) / s; }); }
-    return { X, y, classes, names, sampled, totalRows: t.rows.length, labelName: t.header[labelIdx] };
+    const cols = t.header.map((h, j) => ({ name: h, idx: j })).filter(c => c.idx !== labelIdx);
+    const P = { raw: rows.map(rw => cols.map(c => rw[c.idx])), cols, y: rows.map(rw => classes.indexOf(rw[labelIdx])), classes,
+      sampled, totalRows: t.rows.length, labelName: t.header[labelIdx], protocol: E.CLS_PROTOCOL };
+    fitPre(P, P.y.map((_, i) => i), 1); // schema check only (throws if no usable column); the fitted values are discarded
+    return P;
   };
 
-  function pca(X, q) {
-    const n = X.length, d = X[0].length;
-    if (d <= q) return { Z: X.map(x => x.slice()), explained: 1, q: d };
-    const Cm = []; for (let i = 0; i < d; i++) Cm.push(new Float64Array(d));
-    for (const x of X) for (let i = 0; i < d; i++) for (let j = i; j < d; j++) Cm[i][j] += x[i] * x[j] / n;
-    for (let i = 0; i < d; i++) for (let j = 0; j < i; j++) Cm[i][j] = Cm[j][i];
-    const { vals, vecs } = jacobiEigen(Cm);
-    const idx = vals.map((v, i) => i).sort((a, b) => vals[b] - vals[a]).slice(0, q);
-    const tot = vals.reduce((s, v) => s + Math.max(v, 0), 0);
-    const Z = X.map(x => idx.map(k => { let s = 0; for (let i = 0; i < d; i++) s += x[i] * vecs[i][k]; return s; }));
-    for (let j = 0; j < q; j++) { const col = Z.map(z => z[j]); const m = mean(col), s = std(col) || 1; Z.forEach(z => { z[j] = (z[j] - m) / s; }); }
-    return { Z, explained: idx.reduce((s, k) => s + Math.max(vals[k], 0), 0) / (tot || 1), q };
+  // fit on training rows `tr` only. Rules: a column is numeric when >95% of its non-missing training values are numbers
+  // (other values count as missing); numeric columns that are constant or entirely missing in the training rows are dropped;
+  // text columns with 2..10 training levels become one-hot over their 8 most frequent training levels (ties: alphabetical);
+  // a level never seen in training, or a missing value, encodes as all-zero before standardisation.
+  function fitPre(P, tr, q) {
+    const feats = [];
+    P.cols.forEach((c, j) => {
+      const vals = tr.map(i => P.raw[i][j]).filter(v => !isMissing(v));
+      if (!vals.length) return;
+      const nums = vals.map(Number).filter(v => isFinite(v));
+      if (nums.length / vals.length > 0.95) {
+        if (nums.every(v => v === nums[0])) return;
+        feats.push({ name: c.name, j, kind: 'num', fill: mean(nums) });
+      } else {
+        const cnt = new Map(); vals.forEach(v => cnt.set(v, (cnt.get(v) || 0) + 1));
+        if (cnt.size < 2 || cnt.size > 10) return;
+        const levels = Array.from(cnt.keys()).sort((a, b) => cnt.get(b) - cnt.get(a) || (a < b ? -1 : a > b ? 1 : 0)).slice(0, 8);
+        feats.push({ name: c.name, j, kind: 'cat', levels });
+      }
+    });
+    if (!feats.length) throw new Error('找不到可用的特徵欄位（需要數值欄，或種類 10 種以內的文字欄）。');
+    const names = []; feats.forEach(f => { if (f.kind === 'num') names.push(f.name); else f.levels.forEach(l => names.push(f.name + '=' + l)); });
+    const pre = { feats, names, q: 0 };
+    const E0 = tr.map(i => encodeRow(pre, P.raw[i])); const d = names.length;
+    pre.mu = []; pre.sd = [];
+    for (let k = 0; k < d; k++) { const col = E0.map(x => x[k]); pre.mu.push(mean(col)); pre.sd.push(std(col) || 1); }
+    const Xtr = E0.map(x => x.map((v, k) => (v - pre.mu[k]) / pre.sd[k]));
+    if (d <= q) { pre.W = null; pre.q = d; pre.explained = 1; }
+    else {
+      const n = Xtr.length, Cm = []; for (let i = 0; i < d; i++) Cm.push(new Float64Array(d));
+      for (const x of Xtr) for (let i = 0; i < d; i++) for (let j = i; j < d; j++) Cm[i][j] += x[i] * x[j] / n;
+      for (let i = 0; i < d; i++) for (let j = 0; j < i; j++) Cm[i][j] = Cm[j][i];
+      const { vals, vecs } = jacobiEigen(Cm);
+      const idx = vals.map((v, i) => i).sort((a, b) => vals[b] - vals[a]).slice(0, q);
+      const tot = vals.reduce((s, v) => s + Math.max(v, 0), 0);
+      pre.W = idx.map(k => vecs.map(row => row[k])); pre.q = q;
+      pre.explained = idx.reduce((s, k) => s + Math.max(vals[k], 0), 0) / (tot || 1);
+    }
+    const Ztr = Xtr.map(x => projectRow(pre, x));
+    pre.zmu = []; pre.zsd = [];
+    for (let k = 0; k < pre.q; k++) { const col = Ztr.map(z => z[k]); pre.zmu.push(mean(col)); pre.zsd.push(std(col) || 1); }
+    return pre;
   }
+  function encodeRow(pre, raw) {
+    const v = [];
+    pre.feats.forEach(f => { const x = raw[f.j]; if (f.kind === 'num') { const z = isMissing(x) ? NaN : Number(x); v.push(isFinite(z) ? z : f.fill); } else f.levels.forEach(l => v.push(x === l ? 1 : 0)); });
+    return v;
+  }
+  function projectRow(pre, x) { return pre.W ? pre.W.map(w => { let s = 0; for (let i = 0; i < w.length; i++) s += w[i] * x[i]; return s; }) : x.slice(); }
+  function transformPre(pre, P, idx) {
+    const X = idx.map(i => encodeRow(pre, P.raw[i]).map((v, k) => (v - pre.mu[k]) / pre.sd[k]));
+    const Z = X.map(x => projectRow(pre, x).map((v, k) => (v - pre.zmu[k]) / pre.zsd[k]));
+    return { X, Z };
+  }
+  E._cls = { fitPre, transformPre };
 
   // ZZ feature map (Havlíček et al. 2019), 2 repetitions: |φ(x)> = U(x) H U(x) H |0>
   function zzState(x, lam) {
@@ -1151,7 +1233,7 @@ mobile,night,added_cart,purchased
       for (const i of tr) { const x = X[i]; const { h, p } = fwd(x); const dh = new Float64Array(H);
         for (let c = 0; c < nc; c++) { const g = p[c] - (y[i] === c ? 1 : 0); const Gc = G[H + c]; for (let j = 0; j < H; j++) { Gc[j] += g * h[j]; dh[j] += g * W2[c][j]; } Gc[H] += g; }
         for (let k = 0; k < H; k++) { const g = dh[k] * (1 - h[k] * h[k]); const Gk = G[k]; for (let j = 0; j < d; j++) Gk[j] += g * x[j]; Gk[d] += g; } }
-      params.forEach((p, a) => { for (let j = 0; j < p.length; j++) { const g = G[a][j] / tr.length + lam * p[j]; M[a][j] = 0.9 * M[a][j] + 0.1 * g; V[a][j] = 0.999 * V[a][j] + 0.001 * g * g; p[j] -= 0.02 * (M[a][j] / (1 - Math.pow(0.9, ep + 1))) / (Math.sqrt(V[a][j] / (1 - Math.pow(0.999, ep + 1))) + 1e-8); } });
+      params.forEach((p, a) => { for (let j = 0; j < p.length; j++) { const g = G[a][j] / tr.length + (j < p.length - 1 ? lam * p[j] : 0); M[a][j] = 0.9 * M[a][j] + 0.1 * g; V[a][j] = 0.999 * V[a][j] + 0.001 * g * g; p[j] -= 0.02 * (M[a][j] / (1 - Math.pow(0.9, ep + 1))) / (Math.sqrt(V[a][j] / (1 - Math.pow(0.999, ep + 1))) + 1e-8); } });
     }
     return te.map(i => { const { p } = fwd(X[i]); let b = 0; for (let c = 1; c < nc; c++) if (p[c] > p[b]) b = c; return b; });
   }
@@ -1206,27 +1288,6 @@ mobile,night,added_cart,purchased
     return { primary: nm, why, alts, tools: [tool], steps };
   }
 
-  // model = {name, kind, grid:[{K or D, param} | {fp, label}], type:'krr'|'knn'|'fp'}
-  function cvModel(model, y, nc, folds, r) {
-    const scores = [], chosen = [];
-    const fitPred = (cand, tr, te) => model.type === 'krr' ? krrFitPredict(cand.M, y, nc, tr, te, cand.alpha) : model.type === 'knn' ? knnPredict(cand.M, y, nc, tr, te, cand.k) : cand.fp(tr, te);
-    for (let f = 0; f < folds.length; f++) {
-      const te = folds[f], tr = folds.filter((_, g) => g !== f).flat();
-      // inner hold-out for tuning
-      const yTr = tr.map(i => y[i]); const inner = stratFolds(yTr, 4, r); const iva = inner[0].map(i => tr[i]); const itr = inner.slice(1).flat().map(i => tr[i]);
-      let best = null;
-      if (model.grid.length === 1) best = { cand: model.grid[0] };
-      else for (const cand of model.grid) {
-        const s = balancedAcc(fitPred(cand, itr, iva), y, iva, nc);
-        if (!best || s > best.s + 1e-9) best = { s, cand };
-      }
-      const c = best.cand;
-      const pred = fitPred(c, tr, te);
-      scores.push(balancedAcc(pred, y, te, nc)); chosen.push(c.label);
-    }
-    return { scores, chosen };
-  }
-
   function geometricDifference(KC, KQ, lamReg) {
     const n = KC.length; const tr = M => M.reduce((s, r, i) => s + r[i], 0);
     const sc = n / tr(KC), sq = n / tr(KQ);
@@ -1252,71 +1313,120 @@ mobile,night,added_cart,purchased
     return ky / Math.sqrt(kk * yy || 1);
   }
 
-  E.analyzeCls = function (P, progress, opts) {
-    opts = opts || {}; progress = progress || (() => {}); const r = rng(opts.seed || 23);
-    const { X, y, classes } = P; const n = X.length, nc = classes.length;
-    const qMax = opts.qubits || 6; const pc = pca(X, qMax); const Z = pc.Z; const q = pc.q;
-    const REPS = opts.repeats || 3; const foldSets = Array.from({ length: REPS }, () => stratFolds(y, 5, r));
+  // ---- classification evaluation, protocol v2 ----
+  // Outer: 5-fold stratified CV × repeats; every model sees the same outer splits.
+  // Inner: inside each outer training set, stratified `innerFolds`-fold CV picks (a) each model's hyper-parameters and
+  // (b) which quantum model and which classical model represent their side. Preprocessing is refitted on every inner and
+  // outer training set. The selected pair is refitted on the whole outer training set and scored once on the outer test fold.
+  // Primary (and only) hypothesis test: selected-quantum vs selected-classical, paired over outer folds,
+  // Nadeau–Bengio corrected resampled t (folds share training rows, so they are not independent samples).
+  // Per-model outer scores are descriptive only and are not tested.
+  function splitContext(P, tr, te, qMax, onFit) {
+    if (onFit) onFit(tr.slice(), te.slice());
+    const pre = fitPre(P, tr, qMax); const all = tr.concat(te); const { X, Z } = transformPre(pre, P, all);
+    const ntr = tr.length; const ltr = Array.from({ length: ntr }, (_, i) => i), lte = Array.from({ length: te.length }, (_, i) => ntr + i);
+    return { pre, X, Z, q: pre.q, y: all.map(i => P.y[i]), ltr, lte, cache: new Map(),
+      get(key, fn) { if (!this.cache.has(key)) this.cache.set(key, fn()); return this.cache.get(key); } };
+  }
+  function seedOf(...a) { let h = 2166136261; for (const v of a) { h ^= (v + 0x9e3779b9) | 0; h = Math.imul(h, 16777619); } return h >>> 0; }
+
+  function clsModels(nc) {
     const alphas = [0.01, 0.1, 1];
-    const models = [];
-    progress('準備古典模型', 10);
-    const Dfull = sqDist(X), Dz = sqDist(Z);
-    const mkKRR = (name, kind, Ks) => ({ name, kind, type: 'krr', grid: Ks.flatMap(k => alphas.map(a => ({ M: k.K, alpha: a, label: k.label + ', α=' + a }))) });
-    const rbfFrom = (D, d) => [0.03, 0.1, 0.3, 1, 3].map(s => { const g = s / d; const K = D.map(row => Float64Array.from(row, v => Math.exp(-g * v))); return { K, label: 'γ=' + g.toPrecision(2), g }; });
-    const linK = X2 => { const K = linKernel(X2); return [{ K, label: '線性' }]; };
-    models.push(mkKRR('線性模型（全部特徵）', 'classical', linK(X)));
-    const rbfFull = rbfFrom(Dfull, X[0].length);
-    models.push(mkKRR('RBF 核函數（全部特徵）', 'classical', rbfFull));
-    models.push({ name: 'k 近鄰（全部特徵）', kind: 'classical', type: 'knn', grid: [3, 5, 9, 15].map(k => ({ M: Dfull, k, label: 'k=' + k })) });
-    const rbfZ = rbfFrom(Dz, q);
-    models.push(mkKRR('RBF 核函數（同樣 ' + q + ' 維輸入）', 'classical', rbfZ));
-    progress('計算量子核函數（' + q + ' 量子位元 ZZ 特徵映射）', 30);
-    const lams = [0.05, 0.1, 0.2, 0.4, 0.8];
-    const QK = lams.map((l, i) => { progress('量子核函數：頻寬 ' + l, 30 + i * 8); return { K: quantumKernel(Z, l), label: '頻寬=' + l, lam: l }; });
-    const zzName = '量子核函數（ZZ 特徵映射，' + q + ' 量子位元）';
-    models.push(mkKRR(zzName, 'quantum', QK));
-    progress('量子方法：投影量子核函數', 62);
-    const PK = [0.1, 0.4].flatMap(l => { const F = projectedFeatures(Z, l); const D = sqDist(F); return [0.3, 1, 3].map(s => { const g = s / (3 * q); return { K: D.map(row => Float64Array.from(row, v => Math.exp(-g * v))), label: '頻寬=' + l + ', γ=' + g.toPrecision(2) }; }); });
-    models.push(mkKRR('投影量子核函數（' + q + ' 量子位元）', 'quantum', PK));
-    // VQC encoding bandwidth is chosen per fold from training data only (centred kernel–target alignment, Cortes et al. 2012)
-    const vqcLams = [0.05, 0.1, 0.2, 0.4]; const vqcStates = new Map(vqcLams.map(l => [l, Z.map(z => zzState(z, l))]));
-    if (nc <= q) models.push({ name: '變分量子分類器 VQC（' + q + ' 量子位元）', kind: 'quantum', type: 'fp', grid: [{ label: '2 層', fp: (tr, te) => { let bl = vqcLams[0], ba = -Infinity; for (const l of vqcLams) { const a = centeredAlignment(QK.find(k => k.lam === l).K, y, tr); if (a > ba) { ba = a; bl = l; } } return vqcFP(vqcStates.get(bl), y, nc, q, tr, te, r); } }] });
-    models.push({ name: '邏輯回歸（全部特徵）', kind: 'classical', type: 'fp', grid: [0.001, 0.01, 0.1].map(l => ({ label: 'λ=' + l, fp: (tr, te) => lrFP(X, y, nc, tr, te, l) })) });
-    models.push({ name: '隨機森林（全部特徵）', kind: 'classical', type: 'fp', grid: [{ label: '40 棵樹', fp: (tr, te) => rfFP(X, y, nc, tr, te, r) }] });
-    models.push({ name: '神經網路（全部特徵）', kind: 'classical', type: 'fp', grid: [1e-4, 1e-2].map(l => ({ label: 'λ=' + l, fp: (tr, te) => mlpFP(X, y, nc, tr, te, l, r) })) });
-    const res = models.map((md, i) => { progress('交叉驗證（5 折 × ' + REPS + ' 次）：' + md.name, 66 + 22 * i / models.length); const scores = [], chosen = []; for (const folds of foldSets) { const cv = cvModel(md, y, nc, folds, r); scores.push(...cv.scores); chosen.push(...cv.chosen); } return { name: md.name, kind: md.kind, scores, mean: mean(scores), sd: std(scores), chosen }; });
-    // majority baseline
+    const krr = (Kfn) => (S, c) => krrFitPredict(Kfn(S, c), S.y, nc, S.ltr, S.lte, c.alpha);
+    const rbfK = (S, which, s) => S.get('rbf' + which + s, () => { const M = which === 'X' ? S.X : S.Z; const D = S.get('D' + which, () => sqDist(M)); const g = s / M[0].length; return D.map(row => Float64Array.from(row, v => Math.exp(-g * v))); });
+    const zzK = (S, l) => S.get('zz' + l, () => quantumKernel(S.Z, l));
+    const pjK = (S, l, s) => S.get('pj' + l + '_' + s, () => { const D = S.get('pjD' + l, () => sqDist(projectedFeatures(S.Z, l))); const g = s / (3 * S.q); return D.map(row => Float64Array.from(row, v => Math.exp(-g * v))); });
+    const grid = (pars) => pars.reduce((acc, [k, vs]) => acc.flatMap(o => vs.map(v => Object.assign({}, o, { [k]: v }))), [{}]);
+    const lab = c => Object.entries(c).map(([k, v]) => k + '=' + v).join(', ');
+    const M = [];
+    M.push({ name: '線性模型（全部特徵）', kind: 'classical', grid: grid([['alpha', alphas]]), fp: krr(S => S.get('lin', () => linKernel(S.X))) });
+    M.push({ name: 'RBF 核函數（全部特徵）', kind: 'classical', grid: grid([['s', [0.03, 0.1, 0.3, 1, 3]], ['alpha', alphas]]), fp: krr((S, c) => rbfK(S, 'X', c.s)) });
+    M.push({ name: 'k 近鄰（全部特徵）', kind: 'classical', grid: grid([['k', [3, 5, 9, 15]]]), fp: (S, c) => knnPredict(S.get('DX', () => sqDist(S.X)), S.y, nc, S.ltr, S.lte, c.k) });
+    M.push({ name: 'RBF 核函數（同樣量子位元數的輸入）', kind: 'classical', grid: grid([['s', [0.03, 0.1, 0.3, 1, 3]], ['alpha', alphas]]), fp: krr((S, c) => rbfK(S, 'Z', c.s)) });
+    M.push({ name: '量子核函數（ZZ 特徵映射）', kind: 'quantum', grid: grid([['lam', [0.05, 0.1, 0.2, 0.4, 0.8]], ['alpha', alphas]]), fp: krr((S, c) => zzK(S, c.lam)) });
+    M.push({ name: '投影量子核函數', kind: 'quantum', grid: grid([['lam', [0.1, 0.4]], ['s', [0.3, 1, 3]], ['alpha', alphas]]), fp: krr((S, c) => pjK(S, c.lam, c.s)) });
+    // VQC: encoding bandwidth picked inside the training rows by centred kernel–target alignment (Cortes et al. 2012)
+    M.push({ name: '變分量子分類器 VQC', kind: 'quantum', grid: [{}], fp: (S, c, r) => {
+      if (nc > S.q) { const cnt = new Array(nc).fill(0); S.ltr.forEach(i => cnt[S.y[i]]++); const top = cnt.indexOf(Math.max(...cnt)); return S.lte.map(() => top); }
+      const lams = [0.05, 0.1, 0.2, 0.4]; let bl = lams[0], ba = -Infinity;
+      for (const l of lams) { const a = centeredAlignment(zzK(S, l), S.y, S.ltr); if (a > ba) { ba = a; bl = l; } }
+      return vqcFP(S.get('st' + bl, () => S.Z.map(z => zzState(z, bl))), S.y, nc, S.q, S.ltr, S.lte, r); } });
+    M.push({ name: '邏輯回歸（全部特徵）', kind: 'classical', grid: grid([['lambda', [0.001, 0.01, 0.1]]]), fp: (S, c) => lrFP(S.X, S.y, nc, S.ltr, S.lte, c.lambda) });
+    M.push({ name: '隨機森林（全部特徵）', kind: 'classical', grid: [{}], fp: (S, c, r) => rfFP(S.X, S.y, nc, S.ltr, S.lte, r) });
+    M.push({ name: '神經網路（全部特徵）', kind: 'classical', grid: grid([['lambda', [1e-4, 1e-2]]]), fp: (S, c, r) => mlpFP(S.X, S.y, nc, S.ltr, S.lte, c.lambda, r) });
+    M.forEach(m => m.grid.forEach(c => { c.label = lab(c) || '預設'; }));
+    return M;
+  }
+  function tQuantile(p, df) { let lo = 0, hi = 50; for (let i = 0; i < 80; i++) { const mid = (lo + hi) / 2; if (tUpper(mid, df) > 1 - p) lo = mid; else hi = mid; } return (lo + hi) / 2; }
+
+  E.analyzeCls = function (P, progress, opts) {
+    opts = opts || {}; progress = progress || (() => {}); const seed = opts.seed || 23; const r = rng(seed);
+    const { y, classes } = P; const n = y.length, nc = classes.length;
+    const qMax = opts.qubits || 6, REPS = opts.repeats || 3, INNER = opts.innerFolds || 3, K = 5;
+    const outer = opts.splits || [].concat(...Array.from({ length: REPS }, () => { const f = stratFolds(y, K, r); return f.map((te, k) => ({ tr: f.filter((_, g) => g !== k).flat().sort((a, b) => a - b), te: te.slice().sort((a, b) => a - b) })); }));
+    const models = clsModels(nc); const ntot = outer.length * (INNER + 1); let done = 0;
+    const per = models.map(() => ({ scores: [], chosen: [] })); const sel = [];
+    const scoreOf = (S, m, c, mi, ci, tag) => { const pred = m.fp(S, c, rng(seedOf(seed, tag, mi, ci))); return balancedAcc(pred, S.y, S.lte, nc); };
+    outer.forEach((sp, f) => {
+      // inner CV on the outer training rows only (labels of the outer test fold are never read here)
+      const yTr = sp.tr.map(i => y[i]); const inner = stratFolds(yTr, INNER, rng(seedOf(seed, 991, f)));
+      const innerMean = models.map(m => m.grid.map(() => 0));
+      inner.forEach((ite, k) => {
+        progress('交叉驗證：外層第 ' + (f + 1) + '/' + outer.length + ' 折，內層第 ' + (k + 1) + '/' + INNER + ' 折', 5 + 90 * done / ntot);
+        const iteSet = new Set(ite); const itr = sp.tr.filter((_, a) => !iteSet.has(a)); const iva = ite.map(a => sp.tr[a]);
+        const S = splitContext(P, itr, iva, qMax, opts.onFit);
+        models.forEach((m, mi) => m.grid.forEach((c, ci) => { innerMean[mi][ci] += scoreOf(S, m, c, mi, ci, f * 100 + k + 1) / INNER; }));
+        done++;
+      });
+      const bestC = models.map((m, mi) => { let b = 0; innerMean[mi].forEach((v, ci) => { if (v > innerMean[mi][b] + 1e-12) b = ci; }); return b; });
+      const pickSide = kind => { let b = -1; models.forEach((m, mi) => { if (m.kind === kind && (b < 0 || innerMean[mi][bestC[mi]] > innerMean[b][bestC[b]] + 1e-12)) b = mi; }); return b; };
+      const qi = pickSide('quantum'), cj = pickSide('classical');
+      progress('交叉驗證：外層第 ' + (f + 1) + '/' + outer.length + ' 折（用整個訓練集重新訓練）', 5 + 90 * done / ntot);
+      const S = splitContext(P, sp.tr, sp.te, qMax, opts.onFit);
+      models.forEach((m, mi) => { per[mi].scores.push(scoreOf(S, m, m.grid[bestC[mi]], mi, bestC[mi], f * 100)); per[mi].chosen.push(m.grid[bestC[mi]].label); });
+      sel.push({ fold: f, quantum: models[qi].name + '（' + models[qi].grid[bestC[qi]].label + '）', classical: models[cj].name + '（' + models[cj].grid[bestC[cj]].label + '）',
+        qScore: per[qi].scores[f], cScore: per[cj].scores[f], innerQ: innerMean[qi][bestC[qi]], innerC: innerMean[cj][bestC[cj]], q: S.q, explained: S.pre.explained,
+        zzLam: models[4].grid[bestC[4]].lam, rbfZs: models[3].grid[bestC[3]].s, S: f === 0 ? S : null });
+      done++;
+    });
+    const res = models.map((m, mi) => ({ name: m.name, kind: m.kind, scores: per[mi].scores, mean: mean(per[mi].scores), sd: std(per[mi].scores), chosen: per[mi].chosen }));
+    const qS = sel.map(s => s.qScore), cS = sel.map(s => s.cScore); const diff = qS.map((v, i) => v - cS[i]);
+    const testFrac = mean(outer.map(sp => sp.te.length / (sp.te.length + sp.tr.length)));
+    const tt = correctedT(diff, testFrac); const dMean = mean(diff), dSd = std(diff);
+    tt.se = tt.t ? dMean / tt.t : 0; const tq = tQuantile(0.975, tt.df); tt.ci = [dMean - tq * tt.se, dMean + tq * tt.se]; tt.effect = dSd ? dMean / dSd : 0;
+    const freq = arr => { const m = new Map(); arr.forEach(a => m.set(a, (m.get(a) || 0) + 1)); return Array.from(m.entries()).sort((a, b) => b[1] - a[1]); };
+    const qFreq = freq(sel.map(s => s.quantum.split('（')[0])), cFreq = freq(sel.map(s => s.classical.split('（')[0]));
+    const quantum = { name: '內層選出的量子模型（最常選：' + qFreq[0][0] + '，' + qFreq[0][1] + '/' + sel.length + ' 折）', mean: mean(qS), sd: std(qS), scores: qS, picks: qFreq };
+    const classical = { name: '內層選出的古典模型（最常選：' + cFreq[0][0] + '，' + cFreq[0][1] + '/' + sel.length + ' 折）', mean: mean(cS), sd: std(cS), scores: cS, picks: cFreq };
+    // diagnostics on the first outer TRAINING set only, at that fold's selected bandwidths
+    progress('診斷：核函數集中度與幾何差距', 96);
+    const S0 = sel[0].S; const tr0 = S0.ltr; const ng = Math.min(tr0.length, 100);
+    const sub = shuffle(tr0.slice(), rng(seed + 77)).slice(0, ng);
+    const kq = S0.get('zz' + sel[0].zzLam, () => quantumKernel(S0.Z, sel[0].zzLam));
+    const kr = (() => { const D = S0.get('DZ', () => sqDist(S0.Z)); const g = sel[0].rbfZs / S0.Z[0].length; return D.map(row => Float64Array.from(row, v => Math.exp(-g * v))); })();
+    const gcq = geometricDifference(sub.map(i => sub.map(j => kr[i][j])), sub.map(i => sub.map(j => kq[i][j])), 0.01);
+    const vals = []; for (let a = 0; a < tr0.length; a++) for (let b = a + 1; b < tr0.length; b++) vals.push(kq[tr0[a]][tr0[b]]);
+    const concChosen = { lam: sel[0].zzLam, mean: mean(vals), sd: std(vals) };
+    sel.forEach(s => { delete s.S; });
+    const q = sel[0].q, explained = mean(sel.map(s => s.explained));
     const cnt = new Array(nc).fill(0); y.forEach(c => cnt[c]++);
-    const cls = res.filter(m => m.kind === 'classical'); const qzz = res.find(m => m.name === zzName);
-    const qm = res.filter(m => m.kind === 'quantum').sort((a, b) => b.mean - a.mean)[0];
-    const bestC = cls.slice().sort((a, b) => b.mean - a.mean)[0];
-    const diff = qm.scores.map((s, i) => s - bestC.scores[i]); const dMean = mean(diff), dSd = std(diff);
-    const tt = correctedT(diff, 0.2); const nQ = res.filter(m => m.kind === 'quantum').length; const alphaG = 0.05 / nQ;
-    // diagnostics: concentration per bandwidth, geometric difference at the most chosen bandwidth
-    progress('診斷：核函數集中度與幾何差距', 88);
-    const conc = QK.map(k => { const vals = []; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) vals.push(k.K[i][j]); return { lam: k.lam, mean: mean(vals), sd: std(vals) }; });
-    const freq = new Map(); qzz.chosen.forEach(c => { const l = c.split(',')[0]; freq.set(l, (freq.get(l) || 0) + 1); });
-    const lamLabel = Array.from(freq.entries()).sort((a, b) => b[1] - a[1])[0][0];
-    const kq = QK.find(k => k.label === lamLabel);
-    const ng = Math.min(n, 100); const sub = Array.from({ length: ng }, (_, i) => i);
-    const bestRbfZ = rbfZ[2];
-    const gcq = geometricDifference(sub.map(i => sub.map(j => bestRbfZ.K[i][j])), sub.map(i => sub.map(j => kq.K[i][j])), 0.01 * ng);
-    const concChosen = conc.find(c => 'λ' && c.lam === kq.lam);
     const diags = [];
     diags.push({ name: '樣本數', value: n + ' 筆' + (P.sampled ? '（從 ' + P.totalRows + ' 筆中分層抽樣）' : ''), status: n < 60 ? 'warn' : 'ok', explain: n < 60 ? '樣本太少，交叉驗證分數的誤差會很大。' : '足夠做初步比較。' });
-    diags.push({ name: '輸入壓縮', value: X[0].length + ' 個特徵 → ' + q + ' 維（保留 ' + (pc.explained * 100).toFixed(0) + '% 變異）', status: pc.explained < 0.6 ? 'warn' : 'ok', explain: '量子線路的量子位元數有限，所以先用主成分分析壓縮。古典模型同時用完整特徵和壓縮後特徵各測一次。' });
-    diags.push({ name: '核函數集中', value: '選用頻寬下，兩兩相似度平均 ' + concChosen.mean.toFixed(3) + '、標準差 ' + concChosen.sd.toFixed(3), status: concChosen.sd < 0.01 ? 'bad' : concChosen.sd < 0.05 ? 'warn' : 'ok', explain: '若所有資料點在量子特徵空間裡看起來都差不多（標準差接近 0），模型就學不到東西；這是量子核函數放大規模時的已知問題。' });
+    diags.push({ name: '輸入壓縮', value: '量子模型輸入 ' + q + ' 維（各折訓練資料上的主成分分析，平均保留 ' + (explained * 100).toFixed(0) + '% 變異）', status: explained < 0.6 ? 'warn' : 'ok', explain: '量子線路的量子位元數有限，所以先壓縮。主成分只用每一折的訓練資料計算，測試資料不參與。古典模型同時用完整特徵和壓縮後特徵各測一次。' });
+    diags.push({ name: '核函數集中', value: '第 1 折訓練資料、選用頻寬 ' + concChosen.lam + ' 下，兩兩相似度平均 ' + concChosen.mean.toFixed(3) + '、標準差 ' + concChosen.sd.toFixed(3), status: concChosen.sd < 0.01 ? 'bad' : concChosen.sd < 0.05 ? 'warn' : 'ok', explain: '若所有資料點在量子特徵空間裡看起來都差不多（標準差接近 0），模型就學不到東西；這是量子核函數放大規模時的已知問題。' });
     const ratio = gcq / Math.sqrt(ng);
-    diags.push({ name: '幾何差距 g（Huang 等 2021）', value: 'g = ' + gcq.toFixed(2) + '（上限約 √N = ' + Math.sqrt(ng).toFixed(1) + '）', status: ratio < 0.3 ? 'bad' : ratio < 0.6 ? 'warn' : 'ok', explain: 'g 小代表古典 RBF 核函數能學到的東西涵蓋了量子核函數能學的，量子在這份資料上理論上沒有預測優勢；g 大只代表「有可能」，仍要看實際分數。' });
-    diags.push({ name: '統計檢定（Nadeau–Bengio 修正 t 檢定）', value: '量子 − 古典 = ' + (dMean * 100).toFixed(2) + ' 個百分點，t = ' + tt.t.toFixed(2) + '（自由度 ' + tt.df + '），單尾 p：量子較好 ' + tt.pGreater.toFixed(3) + '、古典較好 ' + tt.pLess.toFixed(3), status: tt.pLess < 0.05 ? 'bad' : tt.pGreater < alphaG ? 'ok' : 'warn', explain: '5 折交叉驗證重複 ' + REPS + ' 次，兩個模型用完全相同的切分逐折比較。重複交叉驗證的分數彼此相關，這個檢定有修正，避免把運氣當成差異。量子模型有 ' + nQ + ' 個，挑最好的會占便宜，所以「量子較好」要求 p < ' + alphaG.toFixed(3) + '（Bonferroni 校正）。' });
+    diags.push({ name: '幾何差距 g（Huang 等 2021，經驗規則）', value: 'g = ' + gcq.toFixed(2) + '（上限約 √N = ' + Math.sqrt(ng).toFixed(1) + '，第 1 折訓練資料）', status: ratio < 0.3 ? 'bad' : ratio < 0.6 ? 'warn' : 'ok', explain: 'g 小代表古典 RBF 核函數能學到的東西涵蓋了量子核函數能學的；g 大只代表「有可能」，仍要看實際分數。門檻 0.3／0.6 是經驗規則，不影響燈號。' });
+    diags.push({ name: '主要比較（巢狀交叉驗證，Nadeau–Bengio 修正 t 檢定）', value: '量子 − 古典 = ' + (dMean * 100).toFixed(2) + ' 個百分點（95% 信賴區間 ' + (tt.ci[0] * 100).toFixed(2) + ' ～ ' + (tt.ci[1] * 100).toFixed(2) + '），效應量 ' + tt.effect.toFixed(2) + '，t = ' + tt.t.toFixed(2) + '（自由度 ' + tt.df + '），單尾 p：量子較好 ' + tt.pGreater.toFixed(3) + '、古典較好 ' + tt.pLess.toFixed(3), status: tt.pLess < 0.05 ? 'bad' : tt.pGreater < 0.05 && dMean >= 0.01 ? 'ok' : 'warn', explain: '每一折先在訓練資料內部再做 ' + INNER + ' 折交叉驗證，選出量子與古典各一個模型（含參數），再用整個訓練集重新訓練、在沒看過的測試折上評分一次。只檢定這一組事先定好的比較；各模型的分數只供參考、不做檢定。5 折 × ' + REPS + ' 次的 ' + outer.length + ' 個分數共用訓練資料、彼此相關，所以用修正 t 檢定，不當成獨立樣本。' });
     let level, title; const reasons = [];
-    if (tt.pGreater < alphaG && dMean >= 0.01) { level = 'green'; title = '值得深入測試：量子模型在這份樣本上顯著較好'; reasons.push('最好的量子模型（' + qm.name + '）平均高出最好的古典模型 ' + (dMean * 100).toFixed(1) + ' 個百分點，p = ' + tt.pGreater.toFixed(4) + '。下一步請用更多資料、在 Colab 用 Qiskit 驗證，並考慮真機雜訊。'); }
-    else if (tt.pLess >= 0.05) { level = 'yellow'; title = '和古典差不多：用量子沒有明顯好處'; reasons.push('最好的量子模型（' + qm.name + '）' + (qm.mean * 100).toFixed(1) + '%，最好的古典模型（' + bestC.name + '）' + (bestC.mean * 100).toFixed(1) + '%，差距在統計上不顯著。'); reasons.push('分數一樣時，古典模型更便宜、更快、不需要量子硬體，應優先選古典。'); }
-    else { level = 'red'; title = '不建議用量子：古典模型預測得更準'; reasons.push('最好的古典模型（' + bestC.name + '）平衡準確率 ' + (bestC.mean * 100).toFixed(1) + '%，最好的量子模型（' + qm.name + '）' + (qm.mean * 100).toFixed(1) + '%，低了 ' + (-dMean * 100).toFixed(1) + ' 個百分點（p = ' + tt.pLess.toFixed(4) + '）。'); }
+    if (tt.pGreater < 0.05 && dMean >= 0.01) { level = 'green'; title = '值得深入測試：量子模型在這份樣本上顯著較好'; reasons.push('內層選出的量子模型平均高出內層選出的古典模型 ' + (dMean * 100).toFixed(1) + ' 個百分點（95% 信賴區間 ' + (tt.ci[0] * 100).toFixed(1) + ' ～ ' + (tt.ci[1] * 100).toFixed(1) + '），單尾 p = ' + tt.pGreater.toFixed(4) + '，達到事先定的門檻（p < 0.05 且差距 ≥ 1 個百分點）。下一步請用更多資料、在 Colab 用 Qiskit 驗證，並考慮真機雜訊。'); }
+    else if (tt.pLess >= 0.05) { level = 'yellow'; title = '和古典差不多：用量子沒有明顯好處'; reasons.push('量子 ' + (quantum.mean * 100).toFixed(1) + '%，古典 ' + (classical.mean * 100).toFixed(1) + '%（各折由內層選出），差距 ' + (dMean * 100).toFixed(1) + ' 個百分點，在統計上不顯著。'); reasons.push('分數一樣時，古典模型更便宜、更快、不需要量子硬體，應優先選古典。'); }
+    else { level = 'red'; title = '不建議用量子：古典模型預測得更準'; reasons.push('內層選出的古典模型平衡準確率 ' + (classical.mean * 100).toFixed(1) + '%，量子模型 ' + (quantum.mean * 100).toFixed(1) + '%，低了 ' + (-dMean * 100).toFixed(1) + ' 個百分點（p = ' + tt.pLess.toFixed(4) + '）。'); }
     if (ratio < 0.3) reasons.push('幾何差距很小：從理論上看，這份資料用古典核函數就能學到量子核函數能學的東西。');
     if (concChosen.sd < 0.01) reasons.push('量子核函數已經出現集中現象，再加量子位元只會更糟。');
+    reasons.push('探索性結果：分類驗證流程已改為巢狀交叉驗證（' + E.CLS_PROTOCOL + '），但校正資料少，燈號不代表可靠的偵測力。');
     progress('整理報告', 98);
-    return { task: 'cls', n, classes, classCounts: cnt, q, models: res, bestClassical: bestC.name, quantum: qm, diffMean: dMean, diffSd: dSd, repeats: REPS, test: tt, alphaG, concentration: conc, gcq, diagnostics: diags, verdict: { level, title, reasons }, labelName: P.labelName, recommend: recommendCls(res, cnt) };
+    return { task: 'cls', protocol: E.CLS_PROTOCOL, exploratory: true, n, classes, classCounts: cnt, q, models: res, bestClassical: cFreq[0][0], quantum, classical, selection: sel,
+      diffMean: dMean, diffSd: dSd, diffs: diff, repeats: REPS, innerFolds: INNER, test: tt, alphaG: 0.05, concentration: [concChosen], gcq, diagnostics: diags, verdict: { level, title, reasons }, labelName: P.labelName, recommend: recommendCls(res, cnt) };
   };
 
   // =====================================================================
@@ -1329,9 +1439,9 @@ mobile,night,added_cart,purchased
     const bitsSpec = cols.map(p => {
       const vals = t.rows.map(rw => rw[p.index]);
       let fn, desc;
-      if (p.binary) { const lv = Array.from(new Set(vals.filter(v => v !== ''))).sort(); fn = v => v === lv[1] ? 1 : 0; desc = '= ' + lv[1]; }
-      else if (p.numeric) { const md = median(vals.map(Number).filter(isFinite)); fn = v => Number(v) > md ? 1 : 0; desc = '> 中位數 ' + (+md.toPrecision(4)); }
-      else { const cnt = new Map(); vals.forEach(v => cnt.set(v, (cnt.get(v) || 0) + 1)); const mode = Array.from(cnt.entries()).sort((a, b) => b[1] - a[1])[0][0]; fn = v => v === mode ? 1 : 0; desc = '= ' + mode; }
+      if (p.binary) { const lv = Array.from(new Set(vals.filter(v => !isMissing(v)))).sort(); fn = v => v === lv[1] ? 1 : 0; desc = '= ' + lv[1]; }
+      else if (p.numeric) { const numVals = vals.filter(v => !isMissing(v)).map(Number).filter(isFinite); const md = median(numVals); fn = v => (!isMissing(v) && isFinite(Number(v)) && Number(v) > md) ? 1 : 0; desc = '> 中位數 ' + (+md.toPrecision(4)); }
+      else { const nonM = vals.filter(v => !isMissing(v)); const cnt = new Map(); (nonM.length ? nonM : vals).forEach(v => cnt.set(v, (cnt.get(v) || 0) + 1)); const mode = Array.from(cnt.entries()).sort((a, b) => b[1] - a[1])[0][0]; fn = v => v === mode ? 1 : 0; desc = '= ' + mode; }
       const bits = vals.map(fn); const pr = mean(bits); const H = pr <= 0 || pr >= 1 ? 0 : -(pr * Math.log2(pr) + (1 - pr) * Math.log2(1 - pr));
       return { name: p.name, idx: p.index, fn, desc, H };
     }).filter(b => b.H > 0.05);
@@ -1357,9 +1467,11 @@ mobile,night,added_cart,purchased
       const ar = Float64Array.from(vr), ai = Float64Array.from(vi); fwht(ar); fwht(ai); for (let s = 0; s < N; s++) { ar[s] *= u; ai[s] *= u; }
       return { vr, vi, ar, ai };
     };
-    let last = null;
+    let bestLoss = Infinity, bestTh = th.slice();
     for (let st = 0; st < steps; st++) {
       const { vr, vi, ar, ai } = forward(th);
+      let loss = 0; for (let x = 0; x < N; x++) if (c[x]) loss -= c[x] * Math.log(Math.max(ar[x] * ar[x] + ai[x] * ai[x], 1e-15));
+      if (loss < bestLoss) { bestLoss = loss; bestTh = th.slice(); }
       // b_x = c_x conj(a_x)/|a_x|^2 ; h = H b ; grad_k = 2 Im Σ_z f_k(z) v_z h_z  (loss = -Σ c log|a|^2, natural log)
       const br = new Float64Array(N), bi = new Float64Array(N);
       for (let x = 0; x < N; x++) { if (!c[x]) continue; const p = Math.max(ar[x] * ar[x] + ai[x] * ai[x], 1e-15); br[x] = c[x] * ar[x] / p; bi[x] = -c[x] * ai[x] / p; }
@@ -1372,7 +1484,12 @@ mobile,night,added_cart,purchased
         th[k] -= lr * mh / (Math.sqrt(vh) + 1e-8);
       }
       if (progress && st % 50 === 0) progress('訓練量子生成模型（IQP 線路）：第 ' + st + ' / ' + steps + ' 步', 40 + 50 * st / steps);
-      last = ar;
+    }
+    if (steps > 0) {
+      const { ar: far, ai: fai } = forward(th);
+      let finLoss = 0; for (let x = 0; x < N; x++) if (c[x]) finLoss -= c[x] * Math.log(Math.max(far[x] * far[x] + fai[x] * fai[x], 1e-15));
+      if (finLoss < bestLoss) bestTh = th.slice();
+      th = bestTh;
     }
     const { ar, ai } = forward(th);
     const p = new Float64Array(N); for (let s = 0; s < N; s++) p[s] = ar[s] * ar[s] + ai[s] * ai[s];
@@ -1385,7 +1502,7 @@ mobile,night,added_cart,purchased
     const p1 = []; for (let i = 0; i < nb; i++) p1.push((train.reduce((s, x) => s + bit(x, i), 0) + 1) / (n + 2));
     const joint = (i, j) => { const c = [1, 1, 1, 1]; for (const x of train) c[bit(x, i) * 2 + bit(x, j)]++; const t = n + 4; return c.map(v => v / t); };
     const MI = []; for (let i = 0; i < nb; i++) MI.push(new Float64Array(nb));
-    for (let i = 0; i < nb; i++) for (let j = i + 1; j < nb; j++) { const J = joint(i, j); let m = 0; for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) { const pa = a ? p1[i] : 1 - p1[i], pb = b ? p1[j] : 1 - p1[j]; m += J[a * 2 + b] * Math.log(J[a * 2 + b] / (pa * pb)); } MI[i][j] = MI[j][i] = m; }
+    for (let i = 0; i < nb; i++) for (let j = i + 1; j < nb; j++) { const J = joint(i, j); const pa = [J[0] + J[1], J[2] + J[3]], pb = [J[0] + J[2], J[1] + J[3]]; let m = 0; for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) m += J[a * 2 + b] * Math.log(J[a * 2 + b] / (pa[a] * pb[b])); MI[i][j] = MI[j][i] = m; }
     const inT = [0], parent = new Array(nb).fill(-1); const used = new Set([0]);
     while (used.size < nb) { let bi = -1, bj = -1, bv = -1; for (const i of used) for (let j = 0; j < nb; j++) if (!used.has(j) && MI[i][j] > bv) { bv = MI[i][j]; bi = i; bj = j; } parent[bj] = bi; used.add(bj); inT.push(bj); }
     const cond = parent.map((pa, j) => { if (pa < 0) return null; const c = [[1, 1], [1, 1]]; for (const x of train) c[bit(x, pa)][bit(x, j)]++; return c.map(rw => { const t = rw[0] + rw[1]; return [rw[0] / t, rw[1] / t]; }); });
@@ -1455,8 +1572,9 @@ mobile,night,added_cart,purchased
       { let bk = 2, bv = Infinity; for (const K of [2, 4, 8]) { const v = nllBits(bernMix(nb, inner, K, r), val); if (v < bv) { bv = v; bk = K; } }
         add('伯努利混合模型', 'classical', bernMix(nb, train, bk, r), bk * (nb + 1) - 1, bk + ' 群（在訓練資料內挑）'); }
       progress('第 ' + (sd + 1) + '/' + SEEDS + ' 次切分：IQP 量子生成模型', base + 40 / SEEDS);
-      let iq = null; for (const sig of [0.05, 0.4, 0.8, 1.2]) { const cand = trainIQP(nb, train, opts.steps || 800, r, null, sig); if (!iq || nllBits(x => cand.p[x], train) < nllBits(x => iq.p[x], train)) iq = cand; }
-      add('IQP 量子電路生成模型（' + nb + ' 量子位元）', 'quantum', x => iq.p[x], iq.params, '4 組隨機初值，取訓練損失最低的');
+      let bSig = 0.05, bVal = Infinity; for (const sig of [0.05, 0.4, 0.8, 1.2]) { const cand = trainIQP(nb, inner, opts.steps || 800, r, null, sig); const v = nllBits(x => cand.p[x], val); if (v < bVal) { bVal = v; bSig = sig; } }
+      const iq = trainIQP(nb, train, opts.steps || 800, r, null, bSig);
+      add('IQP 量子電路生成模型（' + nb + ' 量子位元）', 'quantum', x => iq.p[x], iq.params, '4 組隨機初值（在訓練資料內驗證挑初值）');
       progress('第 ' + (sd + 1) + '/' + SEEDS + ' 次切分：QCBM', base + 75 / SEEDS);
       const c = new Float64Array(N); train.forEach(x => c[x] += 1 / train.length);
       const he = trainHE(nb, 3, p => p.map((v, x) => c[x] ? -c[x] / Math.max(v, 1e-12) : 0), nb <= 8 ? 250 : 120, r, 0.05);
@@ -1552,7 +1670,7 @@ mobile,night,added_cart,purchased
   const E = window.QFC;
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  let table = null, source = '', worker = null, running = false, lastResult = null, suggestedMode = null;
+  let table = null, source = '', worker = null, workerUrl = null, running = false, runSeq = 0, lastResult = null, lastSource = '', suggestedMode = null;
 
   // worker from the engine source
   const glue = `
@@ -1567,14 +1685,23 @@ self.onmessage = function(ev){
     self.postMessage({type:'done', res});
   } catch (e) { self.postMessage({type:'error', msg: e.message || String(e)}); }
 };`;
+  function disposeWorker(){
+    if (worker) { worker.terminate(); worker = null; }
+    if (workerUrl) { URL.revokeObjectURL(workerUrl); workerUrl = null; }
+  }
   function makeWorker(){
-    try { const src = $('qfc-engine').textContent + '\n' + glue; return new Worker(URL.createObjectURL(new Blob([src], {type:'text/javascript'}))); }
-    catch(e){ return null; }
+    try {
+      disposeWorker();
+      const src = $('qfc-engine').textContent + '\n' + glue;
+      workerUrl = URL.createObjectURL(new Blob([src], {type:'text/javascript'}));
+      return new Worker(workerUrl);
+    } catch(e){ disposeWorker(); return null; }
   }
 
   function setData(text, label){
     const t = E.parseCSV(text);
     if (!t.rows.length || t.header.length < 2) { showErr('讀不到資料：請確認是 CSV 格式，而且至少有兩欄。'); return false; }
+    if (running) cancelRun(true);
     table = t; source = label; hideErr();
     $('dataInfo').textContent = '已載入「' + label + '」：' + t.rows.length.toLocaleString() + ' 筆 × ' + t.header.length + ' 欄' + (t.truncated ? '（只讀前 20,000 筆）' : '');
     const pv = $('preview'); pv.hidden = false;
@@ -1582,7 +1709,7 @@ self.onmessage = function(ev){
     const sg = E.suggestTask(t); suggestedMode = sg.mode || null;
     $('suggest').textContent = '系統判斷：' + sg.why;
     setTask(sg.task);
-    $('runBtn').disabled = false; $('progMsg').textContent = '準備好了';
+    $('runBtn').disabled = false; $('progMsg').textContent = '準備好了'; $('estMsg').textContent = ''; $('progBar').style.width = '0%';
     return true;
   }
   function setTask(task){ $('t-' + task).checked = true; renderCfg(); }
@@ -1610,44 +1737,77 @@ self.onmessage = function(ev){
   }
   function readCfg(){
     const task = currentTask();
-    if (task === 'opt') { const wv = Number($('c-w').value); return { mode: $('c-mode').value === 'spec' || $('c-mode').value === 'qubo' ? $('c-mode').value : $('c-mode').value, src: Number($('c-src').value), dst: Number($('c-dst').value), weight: wv < 0 ? -1 : wv }; }
+    if (task === 'opt') { const wv = Number($('c-w').value); return { mode: $('c-mode').value, src: Number($('c-src').value), dst: Number($('c-dst').value), weight: wv < 0 ? -1 : wv }; }
     if (task === 'cls') return { label: Number($('c-label').value) };
-    return { cols: Array.from(document.querySelectorAll('.c-col:checked')).map(x => Number(x.value)).slice(0,10) };
+    const cols = Array.from(document.querySelectorAll('.c-col:checked')).map(x => Number(x.value));
+    if (cols.length < 3) throw new Error('請至少勾選 3 個欄位才能做分布學習。');
+    return { cols };
   }
   function showErr(m){ const e = $('err'); e.innerHTML = esc(m) + ' <span class="small">看不懂或覺得是程式的問題？<a href="https://github.com/johnny-0120/quantum-fit-check/issues/new" target="_blank" rel="noopener">回報問題</a>（請不要附上機密資料）。</span>'; e.hidden = false; }
   function hideErr(){ $('err').hidden = true; }
   function prog(msg, pct){ $('progMsg').textContent = msg; if (pct != null) $('progBar').style.width = Math.max(2, Math.min(100, pct)) + '%'; }
 
   let timer = null, t0run = 0;
+  function specVarCount(){
+    const hdr = table.header.map(h => h.toLowerCase().trim());
+    const ki = hdr.indexOf('kind'), ai = hdr.indexOf('a'), bi = hdr.indexOf('b');
+    if (ki < 0 || ai < 0) return Math.max(3, Math.round(table.rows.length / 3));
+    const vars = new Set();
+    for (const r of table.rows) {
+      const k = (r[ki] || '').toLowerCase().trim(), a = (r[ai] || '').trim(), b = bi >= 0 ? (r[bi] || '').trim() : '';
+      if ((k === 'linear' || k === 'cost') && a) vars.add(a);
+      else if (k === 'pair' || k === 'conflict') { if (a) vars.add(a); if (b) vars.add(b); }
+      else if (k === 'member' && b) vars.add(b);
+    }
+    return Math.max(3, vars.size + 1);
+  }
   function estimate(task, cfg){
     const n = table.rows.length;
     if (task === 'cls') { const k = Math.min(n, 240); return Math.round(8 + 25 * k / 240); }
     if (task === 'gen') { const b = Math.min(10, (cfg.cols || []).length || table.header.length); return Math.round(3 + 6 * Math.pow(2, b) / 1024); }
-    const v = cfg.mode === 'spec' || cfg.mode === 'qubo' ? Math.max(table.rows.length / 3, 3) : (cfg.mode === 'matrix' ? table.header.length : new Set(table.rows.map(r => r[cfg.src]).concat(table.rows.map(r => r[cfg.dst]))).size);
+    const v = cfg.mode === 'spec' ? specVarCount() : cfg.mode === 'qubo' ? table.header.length + 1 : (cfg.mode === 'matrix' ? table.header.length : new Set(table.rows.map(r => r[cfg.src]).concat(table.rows.map(r => r[cfg.dst]))).size);
     return v <= 14 ? 15 : Math.round(3 + v / 30);
   }
   function stopTimer(){ clearInterval(timer); timer = null; $('cancelBtn').hidden = true; }
-  function cancelRun(){ if (!running) return; if (worker) { worker.terminate(); worker = null; } running = false; stopTimer(); $('runBtn').disabled = false; prog('已取消', 0); }
+  function cancelRun(silent){
+    if (!running) return;
+    runSeq++;
+    disposeWorker();
+    running = false; stopTimer(); $('runBtn').disabled = false; $('estMsg').textContent = '';
+    if (!silent) prog('已取消', 0);
+  }
   function run(){
     if (!table || running) return;
     const task = currentTask(); let cfg; try { cfg = readCfg(); } catch(e) { showErr('設定讀取失敗：' + e.message); return; }
-    if (task === 'opt' && cfg.weight === -1) cfg.weight = -1;
+    const mySeq = ++runSeq; const runSource = source; let gotProgress = false;
     hideErr(); running = true; $('runBtn').disabled = true; prog('開始計算…', 3);
     const est = estimate(task, cfg); t0run = Date.now(); $('cancelBtn').hidden = false; $('estMsg').textContent = '預計約 ' + est + ' 秒（依電腦速度不同）';
     timer = setInterval(() => { $('estMsg').textContent = '已經過 ' + Math.round((Date.now() - t0run) / 1000) + ' 秒，預計約 ' + est + ' 秒（依電腦速度不同）'; }, 1000);
     const finish = (res, err) => {
-      if (!running) return;
+      if (!running || mySeq !== runSeq) return;
       running = false; $('runBtn').disabled = false; stopTimer(); $('estMsg').textContent = '用了 ' + Math.round((Date.now() - t0run) / 1000) + ' 秒';
       if (err) { showErr(err); prog('沒有完成', 0); return; }
-      prog('完成', 100); lastResult = res; renderReport(res);
+      prog('完成', 100); lastResult = res; lastSource = runSource; renderReport(res, runSource);
+    };
+    const runSync = () => {
+      setTimeout(() => {
+        if (!running || mySeq !== runSeq) return;
+        try {
+          let res;
+          if (task === 'opt') { const g = (cfg.mode === 'spec' || cfg.mode === 'qubo') ? E.buildQubo(table, cfg) : E.buildGraph(table, cfg); res = E.analyzeOpt(g, prog); }
+          else if (task === 'cls') res = E.analyzeCls(E.prepareCls(table, cfg.label), prog);
+          else res = E.analyzeGen(E.prepareGen(table, cfg.cols), prog);
+          finish(res);
+        } catch(e) { finish(null, e.message || String(e)); }
+      }, 30);
     };
     if (!worker) worker = makeWorker();
     if (worker) {
-      worker.onmessage = ev => { const d = ev.data; if (d.type === 'progress') prog(d.msg, d.pct); else if (d.type === 'done') finish(d.res); else finish(null, d.msg); };
-      worker.onerror = e => { worker = null; finish(null, '計算時發生錯誤：' + (e.message || '未知錯誤')); };
+      worker.onmessage = ev => { if (mySeq !== runSeq) return; const d = ev.data; if (d.type === 'progress') { gotProgress = true; prog(d.msg, d.pct); } else if (d.type === 'done') finish(d.res); else finish(null, d.msg); };
+      worker.onerror = e => { if (mySeq !== runSeq) return; disposeWorker(); if (!gotProgress) { runSync(); return; } finish(null, '計算時發生錯誤：' + (e.message || '未知錯誤')); };
       worker.postMessage({ task, t: table, cfg });
     } else {
-      setTimeout(() => { try { let res; if (task === 'opt') { const g = (cfg.mode === 'spec' || cfg.mode === 'qubo') ? E.buildQubo(table, cfg) : E.buildGraph(table, cfg); res = E.analyzeOpt(g, prog); } else if (task === 'cls') res = E.analyzeCls(E.prepareCls(table, cfg.label), prog); else res = E.analyzeGen(E.prepareGen(table, cfg.cols), prog); finish(res); } catch(e) { finish(null, e.message); } }, 30);
+      runSync();
     }
   }
 
@@ -1656,35 +1816,43 @@ self.onmessage = function(ev){
   function bars(items, higherBetter, fmt){
     const vals = items.map(x => x.v); const best = higherBetter ? Math.max(...vals) : Math.min(...vals);
     let lo = Math.min(...vals), hi = Math.max(...vals);
-    if (higherBetter) { lo = Math.min(lo, 0); } else { lo = Math.min(lo, 0); }
-    const span = (hi - lo) || 1;
+    let base = lo, span = hi - lo;
+    if (span < 1e-12) { base = lo - 1; span = 1; }
+    else if (!higherBetter && lo >= 0 && hi > 0 && lo / hi > 0.5) { base = Math.max(0, lo - 0.25 * span); span = hi - base; }
+    else { base = Math.min(lo, 0); span = (hi - base) || 1; }
     return '<div class="board">' + items.map(x => {
-      const w = Math.max(3, (x.v - lo) / span * 100);
+      const w = Math.abs(hi - lo) < 1e-12 ? (higherBetter ? 100 : 50) : Math.max(3, (x.v - base) / span * 100);
       const isBest = Math.abs(x.v - best) < 1e-9;
       return '<div class="row ' + x.kind + (isBest ? ' best' : '') + '"><span class="nm"><b>' + esc(x.name) + '</b>' + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + '</span><span class="track" aria-hidden="true"><span class="fill" style="width:' + w.toFixed(1) + '%"></span></span><span class="val">' + fmt(x.v) + (isBest ? ' ★' : '') + '</span></div>';
     }).join('') + '</div><div class="legend"><span>古典方法</span><span class="q">量子方法（模擬）</span><span>★ 最好</span></div>';
   }
   function diagHTML(ds){ const L = {ok:'正常', warn:'注意', bad:'不利量子'}; return '<div class="diag">' + ds.map(d => '<span class="st ' + d.status + '">' + L[d.status] + '</span><div class="bd"><b>' + esc(d.name) + '</b><span class="v">' + esc(d.value) + '</span><span class="x">' + esc(d.explain) + '</span></div>').join('') + '</div>'; }
 
-  function renderReport(res){
-    $('repSrc').textContent = '資料：' + source;
+  function renderReport(res, srcName){
+    const src = srcName || lastSource || source;
+    $('repSrc').textContent = '資料：' + src;
     const v = res.verdict; let html = '';
     html += '<div class="verdict ' + v.level + '"><span class="lamp">' + LV[v.level] + '</span><h2>' + esc(v.title) + '</h2><ul>' + v.reasons.map(r => '<li>' + esc(r) + '</li>').join('') + '</ul></div>';
     if (res.task === 'opt') {
-      html += '<div class="meta-row"><span>' + (res.qubo ? res.qubo.nv + ' 個 0/1 變數（加 1 個參考位元）' : res.n + ' 個變數') + '</span><span>' + res.m + ' 條關係</span><span>每種隨機方法獨立跑 ' + res.seeds + ' 次</span>' + (res.qubo && res.qubo.groups.length ? '<span>' + res.qubo.groups.length + ' 條「剛好選 k 個」限制（懲罰係數 ' + res.qubo.groups[0].penalty + '）</span>' : '') + (res.sampled ? '<span>從 ' + res.originalN + ' 個節點抽樣</span>' : '') + (res.sv ? '<span>量子態完整模擬 ' + res.sv.n + ' 量子位元，每種方法 ' + res.sv.shots + ' 次量測</span>' : '<span>超過 14 個變數，QAOA／CVaR／Warm-start 未執行</span>') + '</div>';
+      const pens = res.qubo && res.qubo.groups.length ? Array.from(new Set(res.qubo.groups.map(g2 => g2.penalty))).join('／') : '';
+      html += '<div class="meta-row"><span>' + (res.qubo ? res.qubo.nv + ' 個 0/1 變數（加 1 個參考位元）' : res.n + ' 個變數') + '</span><span>' + res.m + ' 條關係</span><span>每種隨機方法獨立跑 ' + res.seeds + ' 次</span>' + (res.qubo && res.qubo.groups.length ? '<span>' + res.qubo.groups.length + ' 條「剛好選 k 個」限制（懲罰係數 ' + esc(pens) + '）</span>' : '') + (res.sampled ? '<span>從 ' + res.originalN + ' 個節點抽樣</span>' : '') + (res.sv ? '<span>量子態完整模擬 ' + res.sv.n + ' 量子位元，每種方法 ' + res.sv.shots + ' 次量測</span>' : '<span>超過 14 個量子位元，QAOA／CVaR／Warm-start 未執行</span>') + '</div>';
       const runs = m => m.deterministic ? '確定性，跑 1 次' : res.seeds + ' 次中最好；平均 ' + (+(res.qubo ? m.costMean : m.mean).toFixed(2));
-      if (res.qubo) html += '<div class="panel"><h3>每種方法找到的最低成本（越低越好）</h3>' + bars(res.methods.map(m => ({ name: m.name, kind: m.kind, v: m.cost, sub: (m.feasible ? '滿足全部限制' : '違反 ' + m.viol.length + ' 條限制') + '；' + runs(m) + '；每次 ' + fmtMs(m.ms) })), false, x => (+x.toFixed(3)).toLocaleString()) + '<p class="small muted">最好答案選了：' + esc((res.methods.find(m => m.kind === 'classical' && m.feasible) || res.methods[0]).chosen.join('、')) + '</p></div>';
+      if (res.qubo) {
+        const bestM = res.methods.filter(m => m.feasible).sort((a, b) => a.cost - b.cost)[0] || res.methods.slice().sort((a, b) => a.cost - b.cost)[0];
+        html += '<div class="panel"><h3>每種方法找到的最低成本（越低越好）</h3>' + bars(res.methods.map(m => ({ name: m.name, kind: m.kind, v: m.cost, sub: (m.feasible ? '滿足全部限制' : '違反 ' + m.viol.length + ' 條限制') + '；' + runs(m) + '；每次 ' + fmtMs(m.ms) })), false, x => (+x.toFixed(3)).toLocaleString()) + '<p class="small muted">最好答案選了：' + esc(bestM.chosen.length ? bestM.chosen.join('、') : '（未選取任何變數）') + '</p></div>';
+      }
       else html += '<div class="panel"><h3>每種方法找到的最好答案（跨組強度總和，越大越好）</h3>' + bars(res.methods.map(m => ({ name: m.name, kind: m.kind, v: m.value, sub: runs(m) + '；' + (m.note ? m.note + '；' : '') + '每次 ' + fmtMs(m.ms) })), true, x => (+x.toFixed(3)).toLocaleString()) + '</div>';
       html += '<p class="small muted">量子方法的時間是「在古典電腦上模擬」的時間，不代表量子硬體的速度，不能拿來比快慢。</p>';
       const qsv = res.methods.filter(m => m.expected != null);
       if (qsv.length) {
-        html += '<div class="panel"><h3>量子方法的細節</h3><p class="small muted">「最好的一次」只看 1024 次量測中最好的；「平均」和「抽到最佳解的機率」才看得出線路本身好不好。</p><div class="tbl"><table><thead><tr><th>方法</th><th>最好的一次</th><th>平均答案</th><th>抽到最佳解的機率</th><th>雙位元閘數</th></tr></thead><tbody>' +
-          qsv.map(m => '<tr><td>' + esc(m.name) + '</td><td class="mono">' + (+m.value.toFixed(3)) + '</td><td class="mono">' + m.expected.toFixed(2) + '</td><td class="mono">' + (m.pOpt * 100).toFixed(2) + '%</td><td class="mono">' + m.twoQ + '</td></tr>').join('') + '</tbody></table></div></div>';
+        html += '<div class="panel"><h3>量子方法的細節</h3><p class="small muted">「最好的一次」只看 1024 次量測中最好的；「平均」和「抽到最佳解的機率」才看得出線路本身好不好。</p><div class="tbl"><table><thead><tr><th>方法</th><th>' + (res.qubo ? '最低成本（最好的一次）' : '最好的一次') + '</th><th>' + (res.qubo ? '平均成本' : '平均答案') + '</th><th>抽到最佳解的機率</th><th>雙位元閘數</th></tr></thead><tbody>' +
+          qsv.map(m => '<tr><td>' + esc(m.name) + '</td><td class="mono">' + (+(res.qubo ? m.cost : m.value).toFixed(3)) + '</td><td class="mono">' + (res.qubo ? (m.expectedCost != null ? m.expectedCost.toFixed(2) : '—') : m.expected.toFixed(2)) + '</td><td class="mono">' + (m.pOpt * 100).toFixed(2) + '%</td><td class="mono">' + m.twoQ + '</td></tr>').join('') + '</tbody></table></div></div>';
       }
     } else if (res.task === 'cls') {
       html += '<div class="meta-row"><span>預測「' + esc(res.labelName) + '」</span><span>' + res.n + ' 筆</span><span>類別分布：' + res.classes.map((c,i) => esc(c) + ' ' + res.classCounts[i]).join('、') + '</span><span>量子核函數 ' + res.q + ' 量子位元</span></div>';
-      html += '<div class="panel"><h3>平衡準確率（5 折交叉驗證 × ' + res.repeats + ' 次，越高越好）</h3>' + bars(res.models.map(m => ({ name: m.name, kind: m.kind, v: m.mean, sub: '± ' + (m.sd * 100).toFixed(1) + ' 個百分點' })), true, x => (x * 100).toFixed(1) + '%') + '</div>';
-      html += '<div class="panel"><h3>量子核函數的頻寬掃描</h3><p class="small muted">頻寬越大，資料點在量子空間裡越「互不相似」；標準差掉到接近 0 就是核函數集中，模型會學不到東西。</p><div class="tbl"><table><thead><tr><th>頻寬</th><th>平均相似度</th><th>相似度標準差</th></tr></thead><tbody>' + res.concentration.map(c => '<tr><td class="mono">' + c.lam + '</td><td class="mono">' + c.mean.toFixed(3) + '</td><td class="mono">' + c.sd.toFixed(3) + '</td></tr>').join('') + '</tbody></table></div></div>';
+      html += '<div class="panel"><h3>主要比較：各折內層選出的量子 vs 古典</h3><p class="small">量子 ' + (res.quantum.mean * 100).toFixed(1) + '%，古典 ' + (res.classical.mean * 100).toFixed(1) + '%；差 ' + (res.diffMean * 100).toFixed(2) + ' 個百分點（95% 信賴區間 ' + (res.test.ci[0] * 100).toFixed(2) + ' ～ ' + (res.test.ci[1] * 100).toFixed(2) + '），效應量 ' + res.test.effect.toFixed(2) + '。量子最常選：' + esc(res.quantum.picks.map(p => p[0] + ' ' + p[1] + ' 折').join('、')) + '；古典最常選：' + esc(res.classical.picks.map(p => p[0] + ' ' + p[1] + ' 折').join('、')) + '。</p><p class="small muted">驗證協定 ' + esc(res.protocol) + '。燈號只看這一組比較；下面各模型的分數只供參考，沒有做檢定。</p></div>';
+      html += '<div class="panel"><h3>各模型平衡準確率（參考用；5 折交叉驗證 × ' + res.repeats + ' 次，每折參數由內層 ' + res.innerFolds + ' 折選出，越高越好）</h3>' + bars(res.models.map(m => ({ name: m.name, kind: m.kind, v: m.mean, sub: '± ' + (m.sd * 100).toFixed(1) + ' 個百分點' })), true, x => (x * 100).toFixed(1) + '%') + '</div>';
+      html += '<div class="panel"><h3>量子核函數集中度（第 1 折訓練資料、選用頻寬）</h3><p class="small muted">頻寬越大，資料點在量子空間裡越「互不相似」；標準差掉到接近 0 就是核函數集中，模型會學不到東西。</p><div class="tbl"><table><thead><tr><th>頻寬</th><th>平均相似度</th><th>相似度標準差</th></tr></thead><tbody>' + res.concentration.map(c => '<tr><td class="mono">' + c.lam + '</td><td class="mono">' + c.mean.toFixed(3) + '</td><td class="mono">' + c.sd.toFixed(3) + '</td></tr>').join('') + '</tbody></table></div></div>';
     } else {
       html += '<p class="hint">這個模組還是實驗性的：校正實驗中，即使資料本身由量子線路產生，量子生成模型也沒有贏過古典模型，因為訓練會卡在局部最小值。所以它目前只能幫你確認「古典就夠了」，還不能偵測量子的好處。</p>';
       html += '<div class="meta-row"><span>' + res.nb + ' 個是／否欄位</span><span>訓練 ' + res.nTrain + ' 筆、測試 ' + res.nTest + ' 筆</span></div>';
@@ -1698,17 +1866,26 @@ self.onmessage = function(ev){
         '<div><b class="small">' + (rc.alts.length ? '其他也不錯的選擇' : '') + '</b><ul class="small">' + rc.alts.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></div></div>' +
         '<div><b class="small">下一步</b><ol class="small">' + rc.steps.map(t => '<li>' + esc(t) + '</li>').join('') + '</ol></div></div>';
     }
+    if (res.qubo && /空手道社/.test(src) && REAL.karate_club_truth) {
+      const truth = REAL.karate_club_truth.trim().split('\n').slice(1).map(l => l.split(','));
+      const rows = res.methods.filter(m => m.feasible).sort((a, b) => a.cost - b.cost).slice(0, 3).map(m => { const A = new Set(m.chosen); const hiA = A.has(truth[0][0]); let ok = 0; truth.forEach(([nm, c]) => { if ((A.has(nm) === hiA) === c.startsWith('教練')) ok++; }); return '<tr><td>' + esc(m.name) + '</td><td class="mono">' + (+m.cost.toFixed(1)) + '</td><td class="mono">' + ok + '／34</td></tr>'; }).join('');
+      html += '<div class="panel"><h3>和歷史上的實際分裂比對</h3><p class="small">把找到的兩派和 1970 年代空手道社實際分裂（跟教練 Mr. Hi 走，或跟社長 John A. 走）逐人比對。被拆開的友誼越少（成本越低），越接近實際情形。</p><div class="tbl"><table><thead><tr><th>方法</th><th>被拆開的友誼強度</th><th>和實際分裂一致的人數</th></tr></thead><tbody>' + rows + '</tbody></table></div><p class="small muted">依 Zachary（1977）的紀錄，兩派各 17 人；這裡也規定平均分成 17 比 17。</p></div>';
+    }
     html += '<div class="panel"><h3>資料體檢</h3>' + diagHTML(res.diagnostics) + '</div>';
-    html += '<div class="run"><button class="btn" type="button" id="copyRep">複製文字報告</button><span class="small muted" id="copyMsg"></span></div>';
+    html += '<div class="run"><button class="btn" type="button" id="copyRep">複製文字報告</button><button class="btn" type="button" id="dlMd">下載報告（Markdown）</button><button class="btn" type="button" id="dlJson">下載原始結果（JSON）</button><span class="small muted" id="copyMsg"></span></div>';
     html += '<textarea id="repText" readonly hidden></textarea>';
     $('repBody').className = ''; $('repBody').innerHTML = html;
-    $('copyRep').onclick = () => { const txt = textReport(res); const ta = $('repText'); ta.value = txt; navigator.clipboard && navigator.clipboard.writeText(txt).then(() => { $('copyMsg').textContent = '已複製'; }, () => { ta.hidden = false; ta.select(); $('copyMsg').textContent = '請手動複製下方文字'; }); if (!navigator.clipboard) { ta.hidden = false; ta.select(); } };
+    const dl = (name, text, type) => { const a = document.createElement('a'); const u = URL.createObjectURL(new Blob([text], { type })); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); };
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    $('dlMd').onclick = () => dl('quantum-fit-check-report-' + stamp + '.md', textReport(res, src), 'text/markdown;charset=utf-8');
+    $('dlJson').onclick = () => dl('quantum-fit-check-result-' + stamp + '.json', JSON.stringify({ source: src, generated: new Date().toISOString(), result: res }, null, 1), 'application/json');
+    $('copyRep').onclick = () => { const txt = textReport(res, src); const ta = $('repText'); ta.value = txt; navigator.clipboard && navigator.clipboard.writeText(txt).then(() => { $('copyMsg').textContent = '已複製'; }, () => { ta.hidden = false; ta.select(); $('copyMsg').textContent = '請手動複製下方文字'; }); if (!navigator.clipboard) { ta.hidden = false; ta.select(); $('copyMsg').textContent = '請手動複製下方文字'; } };
   }
-  function textReport(res){
+  function textReport(res, srcName){
     const L = { red: '紅燈', yellow: '黃燈', green: '綠燈' }; const v = res.verdict; const out = [];
-    out.push('# 量子適用性健檢報告', '資料：' + source, '結論：' + L[v.level] + '｜' + v.title, ...v.reasons.map(r => '- ' + r), '');
+    out.push('# 量子適用性健檢報告', '資料：' + (srcName || lastSource || source), '結論：' + L[v.level] + '｜' + v.title, ...v.reasons.map(r => '- ' + r), '');
     if (res.task === 'opt') { out.push('| 方法 | 類型 | 最好答案 | 時間 |', '|---|---|---|---|'); res.methods.forEach(m => out.push('| ' + m.name + ' | ' + (m.kind === 'quantum' ? '量子(模擬)' : '古典') + ' | ' + (res.qubo ? '成本 ' + (+m.cost.toFixed(3)) + (m.feasible ? '' : '（違反限制）') : (+m.value.toFixed(3))) + ' | ' + fmtMs(m.ms) + ' |')); }
-    else if (res.task === 'cls') { out.push('| 模型 | 類型 | 平衡準確率 |', '|---|---|---|'); res.models.forEach(m => out.push('| ' + m.name + ' | ' + (m.kind === 'quantum' ? '量子(模擬)' : '古典') + ' | ' + (m.mean * 100).toFixed(1) + '% ± ' + (m.sd * 100).toFixed(1) + ' |')); }
+    else if (res.task === 'cls') { out.push('驗證協定：' + res.protocol + '（探索性）', '主要比較（各折內層選出）：量子 ' + (res.quantum.mean * 100).toFixed(1) + '% vs 古典 ' + (res.classical.mean * 100).toFixed(1) + '%，差 ' + (res.diffMean * 100).toFixed(2) + ' 個百分點，95% 信賴區間 ' + (res.test.ci[0] * 100).toFixed(2) + ' ～ ' + (res.test.ci[1] * 100).toFixed(2) + '，t = ' + res.test.t.toFixed(2) + '，p(量子較好) = ' + res.test.pGreater.toFixed(3) + '，p(古典較好) = ' + res.test.pLess.toFixed(3), '逐折差值：' + res.diffs.map(d => (d * 100).toFixed(1)).join(', '), '', '各模型（參考用，未檢定）：', '| 模型 | 類型 | 平衡準確率 |', '|---|---|---|'); res.models.forEach(m => out.push('| ' + m.name + ' | ' + (m.kind === 'quantum' ? '量子(模擬)' : '古典') + ' | ' + (m.mean * 100).toFixed(1) + '% ± ' + (m.sd * 100).toFixed(1) + ' |')); }
     else { out.push('| 模型 | 類型 | 測試 bits/筆 |', '|---|---|---|'); res.models.forEach(m => out.push('| ' + m.name + ' | ' + (m.kind === 'quantum' ? '量子(模擬)' : '古典') + ' | ' + m.test.toFixed(3) + ' |')); }
     if (res.recommend) { out.push('', '## 建議的古典方法：' + res.recommend.primary, res.recommend.why, ...res.recommend.tools.map(t => '- 工具：' + t), ...res.recommend.steps.map(t => '- 下一步：' + t)); }
     out.push('', '## 資料體檢'); res.diagnostics.forEach(d => out.push('- [' + d.status + '] ' + d.name + '：' + d.value));
@@ -1717,11 +1894,20 @@ self.onmessage = function(ev){
   }
 
   // events
-  const SAMPLE = { cloudflare: ['CDN 請求日誌（合成）', () => E.samples.cloudflare(), 'cls'], jobs: ['14 個批次工作（合成）', () => E.samples.jobs(), 'opt'], paint: ['汽車噴漆換色 40 款車（合成）', () => E.samples.paint(), 'opt'], behavior: ['電商使用者行為（合成）', () => E.samples.behavior(), 'gen'], schedule: ['4 張訂單 × 3 條產線（合成）', () => E.samples.schedule(), 'opt'] };
-  document.querySelectorAll('[data-sample]').forEach(b => b.addEventListener('click', () => { const s = SAMPLE[b.dataset.sample]; if (setData(s[1](), s[0])) { setTask(s[2]); if (b.dataset.sample === 'paint') $('suggest').textContent = '噴漆換色已轉成等價的 Ising 形式：每款車一個變數（先紅或先藍），強度是相鄰車身的關係。跨組強度越大，換色次數越少。'; run(); } }));
+  const REAL = {"breast_cancer":"細胞核半徑,細胞核紋理,細胞核周長,細胞核面積,細胞核平滑度,細胞核緊密度,細胞核凹度,細胞核凹點數,細胞核對稱性,細胞核碎形維度,診斷\n17.99,10.38,122.8,1001,0.1184,0.2776,0.3001,0.1471,0.2419,0.07871,惡性\n20.57,17.77,132.9,1326,0.08474,0.07864,0.0869,0.07017,0.1812,0.05667,惡性\n19.69,21.25,130,1203,0.1096,0.1599,0.1974,0.1279,0.2069,0.05999,惡性\n11.42,20.38,77.58,386.1,0.1425,0.2839,0.2414,0.1052,0.2597,0.09744,惡性\n20.29,14.34,135.1,1297,0.1003,0.1328,0.198,0.1043,0.1809,0.05883,惡性\n12.45,15.7,82.57,477.1,0.1278,0.17,0.1578,0.08089,0.2087,0.07613,惡性\n18.25,19.98,119.6,1040,0.09463,0.109,0.1127,0.074,0.1794,0.05742,惡性\n13.71,20.83,90.2,577.9,0.1189,0.1645,0.09366,0.05985,0.2196,0.07451,惡性\n13,21.82,87.5,519.8,0.1273,0.1932,0.1859,0.09353,0.235,0.07389,惡性\n12.46,24.04,83.97,475.9,0.1186,0.2396,0.2273,0.08543,0.203,0.08243,惡性\n16.02,23.24,102.7,797.8,0.08206,0.06669,0.03299,0.03323,0.1528,0.05697,惡性\n15.78,17.89,103.6,781,0.0971,0.1292,0.09954,0.06606,0.1842,0.06082,惡性\n19.17,24.8,132.4,1123,0.0974,0.2458,0.2065,0.1118,0.2397,0.078,惡性\n15.85,23.95,103.7,782.7,0.08401,0.1002,0.09938,0.05364,0.1847,0.05338,惡性\n13.73,22.61,93.6,578.3,0.1131,0.2293,0.2128,0.08025,0.2069,0.07682,惡性\n14.54,27.54,96.73,658.8,0.1139,0.1595,0.1639,0.07364,0.2303,0.07077,惡性\n14.68,20.13,94.74,684.5,0.09867,0.072,0.07395,0.05259,0.1586,0.05922,惡性\n16.13,20.68,108.1,798.8,0.117,0.2022,0.1722,0.1028,0.2164,0.07356,惡性\n19.81,22.15,130,1260,0.09831,0.1027,0.1479,0.09498,0.1582,0.05395,惡性\n13.54,14.36,87.46,566.3,0.09779,0.08129,0.06664,0.04781,0.1885,0.05766,良性\n13.08,15.71,85.63,520,0.1075,0.127,0.04568,0.0311,0.1967,0.06811,良性\n9.504,12.44,60.34,273.9,0.1024,0.06492,0.02956,0.02076,0.1815,0.06905,良性\n15.34,14.26,102.5,704.4,0.1073,0.2135,0.2077,0.09756,0.2521,0.07032,惡性\n21.16,23.04,137.2,1404,0.09428,0.1022,0.1097,0.08632,0.1769,0.05278,惡性\n16.65,21.38,110,904.6,0.1121,0.1457,0.1525,0.0917,0.1995,0.0633,惡性\n17.14,16.4,116,912.7,0.1186,0.2276,0.2229,0.1401,0.304,0.07413,惡性\n14.58,21.53,97.41,644.8,0.1054,0.1868,0.1425,0.08783,0.2252,0.06924,惡性\n18.61,20.25,122.1,1094,0.0944,0.1066,0.149,0.07731,0.1697,0.05699,惡性\n15.3,25.27,102.4,732.4,0.1082,0.1697,0.1683,0.08751,0.1926,0.0654,惡性\n17.57,15.05,115,955.1,0.09847,0.1157,0.09875,0.07953,0.1739,0.06149,惡性\n18.63,25.11,124.8,1088,0.1064,0.1887,0.2319,0.1244,0.2183,0.06197,惡性\n11.84,18.7,77.93,440.6,0.1109,0.1516,0.1218,0.05182,0.2301,0.07799,惡性\n17.02,23.98,112.8,899.3,0.1197,0.1496,0.2417,0.1203,0.2248,0.06382,惡性\n19.27,26.47,127.9,1162,0.09401,0.1719,0.1657,0.07593,0.1853,0.06261,惡性\n16.13,17.88,107,807.2,0.104,0.1559,0.1354,0.07752,0.1998,0.06515,惡性\n16.74,21.59,110.1,869.5,0.0961,0.1336,0.1348,0.06018,0.1896,0.05656,惡性\n14.25,21.72,93.63,633,0.09823,0.1098,0.1319,0.05598,0.1885,0.06125,惡性\n13.03,18.42,82.61,523.8,0.08983,0.03766,0.02562,0.02923,0.1467,0.05863,良性\n14.99,25.2,95.54,698.8,0.09387,0.05131,0.02398,0.02899,0.1565,0.05504,惡性\n13.48,20.82,88.4,559.2,0.1016,0.1255,0.1063,0.05439,0.172,0.06419,惡性\n13.44,21.58,86.18,563,0.08162,0.06031,0.0311,0.02031,0.1784,0.05587,惡性\n10.95,21.35,71.9,371.1,0.1227,0.1218,0.1044,0.05669,0.1895,0.0687,惡性\n19.07,24.81,128.3,1104,0.09081,0.219,0.2107,0.09961,0.231,0.06343,惡性\n13.28,20.28,87.32,545.2,0.1041,0.1436,0.09847,0.06158,0.1974,0.06782,惡性\n13.17,21.81,85.42,531.5,0.09714,0.1047,0.08259,0.05252,0.1746,0.06177,惡性\n18.65,17.6,123.7,1076,0.1099,0.1686,0.1974,0.1009,0.1907,0.06049,惡性\n8.196,16.84,51.71,201.9,0.086,0.05943,0.01588,0.005917,0.1769,0.06503,良性\n13.17,18.66,85.98,534.6,0.1158,0.1231,0.1226,0.0734,0.2128,0.06777,惡性\n12.05,14.63,78.04,449.3,0.1031,0.09092,0.06592,0.02749,0.1675,0.06043,良性\n13.49,22.3,86.91,561,0.08752,0.07698,0.04751,0.03384,0.1809,0.05718,良性\n11.76,21.6,74.72,427.9,0.08637,0.04966,0.01657,0.01115,0.1495,0.05888,良性\n13.64,16.34,87.21,571.8,0.07685,0.06059,0.01857,0.01723,0.1353,0.05953,良性\n11.94,18.24,75.71,437.6,0.08261,0.04751,0.01972,0.01349,0.1868,0.0611,良性\n18.22,18.7,120.3,1033,0.1148,0.1485,0.1772,0.106,0.2092,0.0631,惡性\n15.1,22.02,97.26,712.8,0.09056,0.07081,0.05253,0.03334,0.1616,0.05684,惡性\n11.52,18.75,73.34,409,0.09524,0.05473,0.03036,0.02278,0.192,0.05907,良性\n19.21,18.57,125.5,1152,0.1053,0.1267,0.1323,0.08994,0.1917,0.05961,惡性\n14.71,21.59,95.55,656.9,0.1137,0.1365,0.1293,0.08123,0.2027,0.06758,惡性\n13.05,19.31,82.61,527.2,0.0806,0.03789,0.000692,0.004167,0.1819,0.05501,良性\n8.618,11.79,54.34,224.5,0.09752,0.05272,0.02061,0.007799,0.1683,0.07187,良性\n10.17,14.88,64.55,311.9,0.1134,0.08061,0.01084,0.0129,0.2743,0.0696,良性\n8.598,20.98,54.66,221.8,0.1243,0.08963,0.03,0.009259,0.1828,0.06757,良性\n14.25,22.15,96.42,645.7,0.1049,0.2008,0.2135,0.08653,0.1949,0.07292,惡性\n9.173,13.86,59.2,260.9,0.07721,0.08751,0.05988,0.0218,0.2341,0.06963,良性\n12.68,23.84,82.69,499,0.1122,0.1262,0.1128,0.06873,0.1905,0.0659,惡性\n14.78,23.94,97.4,668.3,0.1172,0.1479,0.1267,0.09029,0.1953,0.06654,惡性\n9.465,21.01,60.11,269.4,0.1044,0.07773,0.02172,0.01504,0.1717,0.06899,良性\n11.31,19.04,71.8,394.1,0.08139,0.04701,0.03709,0.0223,0.1516,0.05667,良性\n9.029,17.33,58.79,250.5,0.1066,0.1413,0.313,0.04375,0.2111,0.08046,良性\n12.78,16.49,81.37,502.5,0.09831,0.05234,0.03653,0.02864,0.159,0.05653,良性\n18.94,21.31,123.6,1130,0.09009,0.1029,0.108,0.07951,0.1582,0.05461,惡性\n8.888,14.64,58.79,244,0.09783,0.1531,0.08606,0.02872,0.1902,0.0898,良性\n17.2,24.52,114.2,929.4,0.1071,0.183,0.1692,0.07944,0.1927,0.06487,惡性\n13.8,15.79,90.43,584.1,0.1007,0.128,0.07789,0.05069,0.1662,0.06566,惡性\n12.31,16.52,79.19,470.9,0.09172,0.06829,0.03372,0.02272,0.172,0.05914,良性\n16.07,19.65,104.1,817.7,0.09168,0.08424,0.09769,0.06638,0.1798,0.05391,惡性\n13.53,10.94,87.91,559.2,0.1291,0.1047,0.06877,0.06556,0.2403,0.06641,良性\n18.05,16.15,120.2,1006,0.1065,0.2146,0.1684,0.108,0.2152,0.06673,惡性\n20.18,23.97,143.7,1245,0.1286,0.3454,0.3754,0.1604,0.2906,0.08142,惡性\n12.86,18,83.19,506.3,0.09934,0.09546,0.03889,0.02315,0.1718,0.05997,良性\n11.45,20.97,73.81,401.5,0.1102,0.09362,0.04591,0.02233,0.1842,0.07005,良性\n13.34,15.86,86.49,520,0.1078,0.1535,0.1169,0.06987,0.1942,0.06902,良性\n25.22,24.91,171.5,1878,0.1063,0.2665,0.3339,0.1845,0.1829,0.06782,惡性\n19.1,26.29,129.1,1132,0.1215,0.1791,0.1937,0.1469,0.1634,0.07224,惡性\n12,15.65,76.95,443.3,0.09723,0.07165,0.04151,0.01863,0.2079,0.05968,良性\n18.46,18.52,121.1,1075,0.09874,0.1053,0.1335,0.08795,0.2132,0.06022,惡性\n14.48,21.46,94.25,648.2,0.09444,0.09947,0.1204,0.04938,0.2075,0.05636,惡性\n19.02,24.59,122,1076,0.09029,0.1206,0.1468,0.08271,0.1953,0.05629,惡性\n12.36,21.8,79.78,466.1,0.08772,0.09445,0.06015,0.03745,0.193,0.06404,良性\n14.64,15.24,95.77,651.9,0.1132,0.1339,0.09966,0.07064,0.2116,0.06346,良性\n14.62,24.02,94.57,662.7,0.08974,0.08606,0.03102,0.02957,0.1685,0.05866,良性\n15.37,22.76,100.2,728.2,0.092,0.1036,0.1122,0.07483,0.1717,0.06097,惡性\n13.27,14.76,84.74,551.7,0.07355,0.05055,0.03261,0.02648,0.1386,0.05318,良性\n13.45,18.3,86.6,555.1,0.1022,0.08165,0.03974,0.0278,0.1638,0.0571,良性\n15.06,19.83,100.3,705.6,0.1039,0.1553,0.17,0.08815,0.1855,0.06284,惡性\n20.26,23.03,132.4,1264,0.09078,0.1313,0.1465,0.08683,0.2095,0.05649,惡性\n12.18,17.84,77.79,451.1,0.1045,0.07057,0.0249,0.02941,0.19,0.06635,良性\n9.787,19.94,62.11,294.5,0.1024,0.05301,0.006829,0.007937,0.135,0.0689,良性\n11.6,12.84,74.34,412.6,0.08983,0.07525,0.04196,0.0335,0.162,0.06582,良性\n14.42,19.77,94.48,642.5,0.09752,0.1141,0.09388,0.05839,0.1879,0.0639,惡性\n13.61,24.98,88.05,582.7,0.09488,0.08511,0.08625,0.04489,0.1609,0.05871,惡性\n6.981,13.43,43.79,143.5,0.117,0.07568,0,0,0.193,0.07818,良性\n12.18,20.52,77.22,458.7,0.08013,0.04038,0.02383,0.0177,0.1739,0.05677,良性\n9.876,19.4,63.95,298.3,0.1005,0.09697,0.06154,0.03029,0.1945,0.06322,良性\n10.49,19.29,67.41,336.1,0.09989,0.08578,0.02995,0.01201,0.2217,0.06481,良性\n13.11,15.56,87.21,530.2,0.1398,0.1765,0.2071,0.09601,0.1925,0.07692,惡性\n11.64,18.33,75.17,412.5,0.1142,0.1017,0.0707,0.03485,0.1801,0.0652,良性\n12.36,18.54,79.01,466.7,0.08477,0.06815,0.02643,0.01921,0.1602,0.06066,良性\n22.27,19.67,152.8,1509,0.1326,0.2768,0.4264,0.1823,0.2556,0.07039,惡性\n11.34,21.26,72.48,396.5,0.08759,0.06575,0.05133,0.01899,0.1487,0.06529,良性\n9.777,16.99,62.5,290.2,0.1037,0.08404,0.04334,0.01778,0.1584,0.07065,良性\n12.63,20.76,82.15,480.4,0.09933,0.1209,0.1065,0.06021,0.1735,0.0707,良性\n14.26,19.65,97.83,629.9,0.07837,0.2233,0.3003,0.07798,0.1704,0.07769,良性\n10.51,20.19,68.64,334.2,0.1122,0.1303,0.06476,0.03068,0.1922,0.07782,良性\n8.726,15.83,55.84,230.9,0.115,0.08201,0.04132,0.01924,0.1649,0.07633,良性\n11.93,21.53,76.53,438.6,0.09768,0.07849,0.03328,0.02008,0.1688,0.06194,良性\n8.95,15.76,58.74,245.2,0.09462,0.1243,0.09263,0.02308,0.1305,0.07163,良性\n14.87,16.67,98.64,682.5,0.1162,0.1649,0.169,0.08923,0.2157,0.06768,惡性\n15.78,22.91,105.7,782.6,0.1155,0.1752,0.2133,0.09479,0.2096,0.07331,惡性\n17.95,20.01,114.2,982,0.08402,0.06722,0.07293,0.05596,0.2129,0.05025,惡性\n11.41,10.82,73.34,403.3,0.09373,0.06685,0.03512,0.02623,0.1667,0.06113,良性\n18.66,17.12,121.4,1077,0.1054,0.11,0.1457,0.08665,0.1966,0.06213,惡性\n24.25,20.2,166.2,1761,0.1447,0.2867,0.4268,0.2012,0.2655,0.06877,惡性\n14.5,10.89,94.28,640.7,0.1101,0.1099,0.08842,0.05778,0.1856,0.06402,良性\n13.37,16.39,86.1,553.5,0.07115,0.07325,0.08092,0.028,0.1422,0.05823,良性\n13.85,17.21,88.44,588.7,0.08785,0.06136,0.0142,0.01141,0.1614,0.0589,良性\n13.61,24.69,87.76,572.6,0.09258,0.07862,0.05285,0.03085,0.1761,0.0613,惡性\n19,18.91,123.4,1138,0.08217,0.08028,0.09271,0.05627,0.1946,0.05044,惡性\n15.1,16.39,99.58,674.5,0.115,0.1807,0.1138,0.08534,0.2001,0.06467,良性\n19.79,25.12,130.4,1192,0.1015,0.1589,0.2545,0.1149,0.2202,0.06113,惡性\n12.19,13.29,79.08,455.8,0.1066,0.09509,0.02855,0.02882,0.188,0.06471,良性\n15.46,19.48,101.7,748.9,0.1092,0.1223,0.1466,0.08087,0.1931,0.05796,惡性\n16.16,21.54,106.2,809.8,0.1008,0.1284,0.1043,0.05613,0.216,0.05891,惡性\n15.71,13.93,102,761.7,0.09462,0.09462,0.07135,0.05933,0.1816,0.05723,良性\n18.45,21.91,120.2,1075,0.0943,0.09709,0.1153,0.06847,0.1692,0.05727,惡性\n12.77,22.47,81.72,506.3,0.09055,0.05761,0.04711,0.02704,0.1585,0.06065,惡性\n11.71,16.67,74.72,423.6,0.1051,0.06095,0.03592,0.026,0.1339,0.05945,良性\n11.43,15.39,73.06,399.8,0.09639,0.06889,0.03503,0.02875,0.1734,0.05865,良性\n14.95,17.57,96.85,678.1,0.1167,0.1305,0.1539,0.08624,0.1957,0.06216,惡性\n11.28,13.39,73,384.8,0.1164,0.1136,0.04635,0.04796,0.1771,0.06072,良性\n9.738,11.97,61.24,288.5,0.0925,0.04102,0,0,0.1903,0.06422,良性\n16.11,18.05,105.1,813,0.09721,0.1137,0.09447,0.05943,0.1861,0.06248,惡性\n11.43,17.31,73.66,398,0.1092,0.09486,0.02031,0.01861,0.1645,0.06562,良性\n12.9,15.92,83.74,512.2,0.08677,0.09509,0.04894,0.03088,0.1778,0.06235,良性\n10.75,14.97,68.26,355.3,0.07793,0.05139,0.02251,0.007875,0.1399,0.05688,良性\n11.9,14.65,78.11,432.8,0.1152,0.1296,0.0371,0.03003,0.1995,0.07839,良性\n11.8,16.58,78.99,432,0.1091,0.17,0.1659,0.07415,0.2678,0.07371,惡性\n14.95,18.77,97.84,689.5,0.08138,0.1167,0.0905,0.03562,0.1744,0.06493,良性\n14.44,15.18,93.97,640.1,0.0997,0.1021,0.08487,0.05532,0.1724,0.06081,良性\n13.74,17.91,88.12,585,0.07944,0.06376,0.02881,0.01329,0.1473,0.0558,良性\n13,20.78,83.51,519.4,0.1135,0.07589,0.03136,0.02645,0.254,0.06087,良性\n8.219,20.7,53.27,203.9,0.09405,0.1305,0.1321,0.02168,0.2222,0.08261,良性\n9.731,15.34,63.78,300.2,0.1072,0.1599,0.4108,0.07857,0.2548,0.09296,良性\n11.15,13.08,70.87,381.9,0.09754,0.05113,0.01982,0.01786,0.183,0.06105,良性\n13.15,15.34,85.31,538.9,0.09384,0.08498,0.09293,0.03483,0.1822,0.06207,良性\n12.25,17.94,78.27,460.3,0.08654,0.06679,0.03885,0.02331,0.197,0.06228,良性\n17.68,20.74,117.4,963.7,0.1115,0.1665,0.1855,0.1054,0.1971,0.06166,惡性\n16.84,19.46,108.4,880.2,0.07445,0.07223,0.0515,0.02771,0.1844,0.05268,良性\n12.06,12.74,76.84,448.6,0.09311,0.05241,0.01972,0.01963,0.159,0.05907,良性\n10.9,12.96,68.69,366.8,0.07515,0.03718,0.00309,0.006588,0.1442,0.05743,良性\n11.75,20.18,76.1,419.8,0.1089,0.1141,0.06843,0.03738,0.1993,0.06453,良性\n19.19,15.94,126.3,1157,0.08694,0.1185,0.1193,0.09667,0.1741,0.05176,惡性\n19.59,18.15,130.7,1214,0.112,0.1666,0.2508,0.1286,0.2027,0.06082,惡性\n12.34,22.22,79.85,464.5,0.1012,0.1015,0.0537,0.02822,0.1551,0.06761,良性\n23.27,22.04,152.1,1686,0.08439,0.1145,0.1324,0.09702,0.1801,0.05553,惡性\n14.97,19.76,95.5,690.2,0.08421,0.05352,0.01947,0.01939,0.1515,0.05266,良性\n10.8,9.71,68.77,357.6,0.09594,0.05736,0.02531,0.01698,0.1381,0.064,良性\n16.78,18.8,109.3,886.3,0.08865,0.09182,0.08422,0.06576,0.1893,0.05534,惡性\n17.47,24.68,116.1,984.6,0.1049,0.1603,0.2159,0.1043,0.1538,0.06365,惡性\n14.97,16.95,96.22,685.9,0.09855,0.07885,0.02602,0.03781,0.178,0.0565,良性\n12.32,12.39,78.85,464.1,0.1028,0.06981,0.03987,0.037,0.1959,0.05955,良性\n13.43,19.63,85.84,565.4,0.09048,0.06288,0.05858,0.03438,0.1598,0.05671,惡性\n15.46,11.89,102.5,736.9,0.1257,0.1555,0.2032,0.1097,0.1966,0.07069,惡性\n11.08,14.71,70.21,372.7,0.1006,0.05743,0.02363,0.02583,0.1566,0.06669,良性\n10.66,15.15,67.49,349.6,0.08792,0.04302,0,0,0.1928,0.05975,良性\n8.671,14.45,54.42,227.2,0.09138,0.04276,0,0,0.1722,0.06724,良性\n9.904,18.06,64.6,302.4,0.09699,0.1294,0.1307,0.03716,0.1669,0.08116,良性\n16.46,20.11,109.3,832.9,0.09831,0.1556,0.1793,0.08866,0.1794,0.06323,惡性\n13.01,22.22,82.01,526.4,0.06251,0.01938,0.001595,0.001852,0.1395,0.05234,良性\n12.81,13.06,81.29,508.8,0.08739,0.03774,0.009193,0.0133,0.1466,0.06133,良性\n27.22,21.87,182.1,2250,0.1094,0.1914,0.2871,0.1878,0.18,0.0577,惡性\n21.09,26.57,142.7,1311,0.1141,0.2832,0.2487,0.1496,0.2395,0.07398,惡性\n15.7,20.31,101.2,766.6,0.09597,0.08799,0.06593,0.05189,0.1618,0.05549,惡性\n11.41,14.92,73.53,402,0.09059,0.08155,0.06181,0.02361,0.1167,0.06217,良性\n15.28,22.41,98.92,710.6,0.09057,0.1052,0.05375,0.03263,0.1727,0.06317,惡性\n10.08,15.11,63.76,317.5,0.09267,0.04695,0.001597,0.002404,0.1703,0.06048,良性\n18.31,18.58,118.6,1041,0.08588,0.08468,0.08169,0.05814,0.1621,0.05425,惡性\n11.71,17.19,74.68,420.3,0.09774,0.06141,0.03809,0.03239,0.1516,0.06095,良性\n11.81,17.39,75.27,428.9,0.1007,0.05562,0.02353,0.01553,0.1718,0.0578,良性\n12.3,15.9,78.83,463.7,0.0808,0.07253,0.03844,0.01654,0.1667,0.05474,良性\n14.22,23.12,94.37,609.9,0.1075,0.2413,0.1981,0.06618,0.2384,0.07542,惡性\n12.77,21.41,82.02,507.4,0.08749,0.06601,0.03112,0.02864,0.1694,0.06287,良性\n9.72,18.22,60.73,288.1,0.0695,0.02344,0,0,0.1653,0.06447,良性\n12.34,26.86,81.15,477.4,0.1034,0.1353,0.1085,0.04562,0.1943,0.06937,惡性\n14.86,23.21,100.4,671.4,0.1044,0.198,0.1697,0.08878,0.1737,0.06672,惡性\n12.91,16.33,82.53,516.4,0.07941,0.05366,0.03873,0.02377,0.1829,0.05667,良性\n13.77,22.29,90.63,588.9,0.12,0.1267,0.1385,0.06526,0.1834,0.06877,惡性\n18.08,21.84,117.4,1024,0.07371,0.08642,0.1103,0.05778,0.177,0.0534,惡性\n19.18,22.49,127.5,1148,0.08523,0.1428,0.1114,0.06772,0.1767,0.05529,惡性\n14.45,20.22,94.49,642.7,0.09872,0.1206,0.118,0.0598,0.195,0.06466,惡性\n12.23,19.56,78.54,461,0.09586,0.08087,0.04187,0.04107,0.1979,0.06013,良性\n17.54,19.32,115.1,951.6,0.08968,0.1198,0.1036,0.07488,0.1506,0.05491,惡性\n23.29,26.67,158.9,1685,0.1141,0.2084,0.3523,0.162,0.22,0.06229,惡性\n13.81,23.75,91.56,597.8,0.1323,0.1768,0.1558,0.09176,0.2251,0.07421,惡性\n12.47,18.6,81.09,481.9,0.09965,0.1058,0.08005,0.03821,0.1925,0.06373,良性\n15.12,16.68,98.78,716.6,0.08876,0.09588,0.0755,0.04079,0.1594,0.05986,惡性\n9.876,17.27,62.92,295.4,0.1089,0.07232,0.01756,0.01952,0.1934,0.06285,良性\n17.01,20.26,109.7,904.3,0.08772,0.07304,0.0695,0.0539,0.2026,0.05223,惡性\n13.11,22.54,87.02,529.4,0.1002,0.1483,0.08705,0.05102,0.185,0.0731,良性\n15.27,12.91,98.17,725.5,0.08182,0.0623,0.05892,0.03157,0.1359,0.05526,良性\n20.58,22.14,134.7,1290,0.0909,0.1348,0.164,0.09561,0.1765,0.05024,惡性\n11.84,18.94,75.51,428,0.08871,0.069,0.02669,0.01393,0.1533,0.06057,良性\n28.11,18.47,188.5,2499,0.1142,0.1516,0.3201,0.1595,0.1648,0.05525,惡性\n17.42,25.56,114.5,948,0.1006,0.1146,0.1682,0.06597,0.1308,0.05866,惡性\n14.19,23.81,92.87,610.7,0.09463,0.1306,0.1115,0.06462,0.2235,0.06433,惡性\n13.86,16.93,90.96,578.9,0.1026,0.1517,0.09901,0.05602,0.2106,0.06916,惡性\n11.89,18.35,77.32,432.2,0.09363,0.1154,0.06636,0.03142,0.1967,0.06314,良性\n10.2,17.48,65.05,321.2,0.08054,0.05907,0.05774,0.01071,0.1964,0.06315,良性\n19.8,21.56,129.7,1230,0.09383,0.1306,0.1272,0.08691,0.2094,0.05581,惡性\n19.53,32.47,128,1223,0.0842,0.113,0.1145,0.06637,0.1428,0.05313,惡性\n13.65,13.16,87.88,568.9,0.09646,0.08711,0.03888,0.02563,0.136,0.06344,良性\n13.56,13.9,88.59,561.3,0.1051,0.1192,0.0786,0.04451,0.1962,0.06303,良性\n10.18,17.53,65.12,313.1,0.1061,0.08502,0.01768,0.01915,0.191,0.06908,良性\n15.75,20.25,102.6,761.3,0.1025,0.1204,0.1147,0.06462,0.1935,0.06303,惡性\n13.27,17.02,84.55,546.4,0.08445,0.04994,0.03554,0.02456,0.1496,0.05674,良性\n14.34,13.47,92.51,641.2,0.09906,0.07624,0.05724,0.04603,0.2075,0.05448,良性\n10.44,15.46,66.62,329.6,0.1053,0.07722,0.006643,0.01216,0.1788,0.0645,良性\n15,15.51,97.45,684.5,0.08371,0.1096,0.06505,0.0378,0.1881,0.05907,良性\n12.62,23.97,81.35,496.4,0.07903,0.07529,0.05438,0.02036,0.1514,0.06019,良性\n12.83,22.33,85.26,503.2,0.1088,0.1799,0.1695,0.06861,0.2123,0.07254,惡性\n17.05,19.08,113.4,895,0.1141,0.1572,0.191,0.109,0.2131,0.06325,惡性\n11.32,27.08,71.76,395.7,0.06883,0.03813,0.01633,0.003125,0.1869,0.05628,良性\n11.22,33.81,70.79,386.8,0.0778,0.03574,0.004967,0.006434,0.1845,0.05828,良性\n20.51,27.81,134.4,1319,0.09159,0.1074,0.1554,0.0834,0.1448,0.05592,惡性\n9.567,15.91,60.21,279.6,0.08464,0.04087,0.01652,0.01667,0.1551,0.06403,良性\n14.03,21.25,89.79,603.4,0.0907,0.06945,0.01462,0.01896,0.1517,0.05835,良性\n23.21,26.97,153.5,1670,0.09509,0.1682,0.195,0.1237,0.1909,0.06309,惡性\n20.48,21.46,132.5,1306,0.08355,0.08348,0.09042,0.06022,0.1467,0.05177,惡性\n14.22,27.85,92.55,623.9,0.08223,0.1039,0.1103,0.04408,0.1342,0.06129,良性\n17.46,39.28,113.4,920.6,0.09812,0.1298,0.1417,0.08811,0.1809,0.05966,惡性\n13.64,15.6,87.38,575.3,0.09423,0.0663,0.04705,0.03731,0.1717,0.0566,良性\n12.42,15.04,78.61,476.5,0.07926,0.03393,0.01053,0.01108,0.1546,0.05754,良性\n11.3,18.19,73.93,389.4,0.09592,0.1325,0.1548,0.02854,0.2054,0.07669,良性\n13.75,23.77,88.54,590,0.08043,0.06807,0.04697,0.02344,0.1773,0.05429,良性\n19.4,23.5,129.1,1155,0.1027,0.1558,0.2049,0.08886,0.1978,0.06,惡性\n10.48,19.86,66.72,337.7,0.107,0.05971,0.04831,0.0307,0.1737,0.0644,良性\n13.2,17.43,84.13,541.6,0.07215,0.04524,0.04336,0.01105,0.1487,0.05635,良性\n12.89,14.11,84.95,512.2,0.0876,0.1346,0.1374,0.0398,0.1596,0.06409,良性\n10.65,25.22,68.01,347,0.09657,0.07234,0.02379,0.01615,0.1897,0.06329,良性\n11.52,14.93,73.87,406.3,0.1013,0.07808,0.04328,0.02929,0.1883,0.06168,良性\n20.94,23.56,138.9,1364,0.1007,0.1606,0.2712,0.131,0.2205,0.05898,惡性\n11.5,18.45,73.28,407.4,0.09345,0.05991,0.02638,0.02069,0.1834,0.05934,良性\n19.73,19.82,130.7,1206,0.1062,0.1849,0.2417,0.0974,0.1733,0.06697,惡性\n17.3,17.08,113,928.2,0.1008,0.1041,0.1266,0.08353,0.1813,0.05613,惡性\n19.45,19.33,126.5,1169,0.1035,0.1188,0.1379,0.08591,0.1776,0.05647,惡性\n13.96,17.05,91.43,602.4,0.1096,0.1279,0.09789,0.05246,0.1908,0.0613,惡性\n19.55,28.77,133.6,1207,0.0926,0.2063,0.1784,0.1144,0.1893,0.06232,惡性\n15.32,17.27,103.2,713.3,0.1335,0.2284,0.2448,0.1242,0.2398,0.07596,惡性\n15.66,23.2,110.2,773.5,0.1109,0.3114,0.3176,0.1377,0.2495,0.08104,惡性\n15.53,33.56,103.7,744.9,0.1063,0.1639,0.1751,0.08399,0.2091,0.0665,惡性\n20.31,27.06,132.9,1288,0.1,0.1088,0.1519,0.09333,0.1814,0.05572,惡性\n17.35,23.06,111,933.1,0.08662,0.0629,0.02891,0.02837,0.1564,0.05307,惡性\n17.29,22.13,114.4,947.8,0.08999,0.1273,0.09697,0.07507,0.2108,0.05464,惡性\n15.61,19.38,100,758.6,0.0784,0.05616,0.04209,0.02847,0.1547,0.05443,惡性\n17.19,22.07,111.6,928.3,0.09726,0.08995,0.09061,0.06527,0.1867,0.0558,惡性\n20.73,31.12,135.7,1419,0.09469,0.1143,0.1367,0.08646,0.1769,0.05674,惡性\n10.6,18.95,69.28,346.4,0.09688,0.1147,0.06387,0.02642,0.1922,0.06491,良性\n13.59,21.84,87.16,561,0.07956,0.08259,0.04072,0.02142,0.1635,0.05859,良性\n12.87,16.21,82.38,512.2,0.09425,0.06219,0.039,0.01615,0.201,0.05769,良性\n10.71,20.39,69.5,344.9,0.1082,0.1289,0.08448,0.02867,0.1668,0.06862,良性\n14.29,16.82,90.3,632.6,0.06429,0.02675,0.00725,0.00625,0.1508,0.05376,良性\n11.29,13.04,72.23,388,0.09834,0.07608,0.03265,0.02755,0.1769,0.0627,良性\n21.75,20.99,147.3,1491,0.09401,0.1961,0.2195,0.1088,0.1721,0.06194,惡性\n9.742,15.67,61.5,289.9,0.09037,0.04689,0.01103,0.01407,0.2081,0.06312,良性\n17.93,24.48,115.2,998.9,0.08855,0.07027,0.05699,0.04744,0.1538,0.0551,惡性\n11.89,17.36,76.2,435.6,0.1225,0.0721,0.05929,0.07404,0.2015,0.05875,良性\n11.33,14.16,71.79,396.6,0.09379,0.03872,0.001487,0.003333,0.1954,0.05821,良性\n18.81,19.98,120.9,1102,0.08923,0.05884,0.0802,0.05843,0.155,0.04996,惡性\n13.59,17.84,86.24,572.3,0.07948,0.04052,0.01997,0.01238,0.1573,0.0552,良性\n13.85,15.18,88.99,587.4,0.09516,0.07688,0.04479,0.03711,0.211,0.05853,良性\n19.16,26.6,126.2,1138,0.102,0.1453,0.1921,0.09664,0.1902,0.0622,惡性\n11.74,14.02,74.24,427.3,0.07813,0.0434,0.02245,0.02763,0.2101,0.06113,良性\n19.4,18.18,127.2,1145,0.1037,0.1442,0.1626,0.09464,0.1893,0.05892,惡性\n16.24,18.77,108.8,805.1,0.1066,0.1802,0.1948,0.09052,0.1876,0.06684,惡性\n12.89,15.7,84.08,516.6,0.07818,0.0958,0.1115,0.0339,0.1432,0.05935,良性\n12.58,18.4,79.83,489,0.08393,0.04216,0.00186,0.002924,0.1697,0.05855,良性\n11.94,20.76,77.87,441,0.08605,0.1011,0.06574,0.03791,0.1588,0.06766,良性\n12.89,13.12,81.89,515.9,0.06955,0.03729,0.0226,0.01171,0.1337,0.05581,良性\n11.26,19.96,73.72,394.1,0.0802,0.1181,0.09274,0.05588,0.2595,0.06233,良性\n11.37,18.89,72.17,396,0.08713,0.05008,0.02399,0.02173,0.2013,0.05955,良性\n14.41,19.73,96.03,651,0.08757,0.1676,0.1362,0.06602,0.1714,0.07192,良性\n14.96,19.1,97.03,687.3,0.08992,0.09823,0.0594,0.04819,0.1879,0.05852,良性\n12.95,16.02,83.14,513.7,0.1005,0.07943,0.06155,0.0337,0.173,0.0647,良性\n11.85,17.46,75.54,432.7,0.08372,0.05642,0.02688,0.0228,0.1875,0.05715,良性\n12.72,13.78,81.78,492.1,0.09667,0.08393,0.01288,0.01924,0.1638,0.061,良性\n13.77,13.27,88.06,582.7,0.09198,0.06221,0.01063,0.01917,0.1592,0.05912,良性\n10.91,12.35,69.14,363.7,0.08518,0.04721,0.01236,0.01369,0.1449,0.06031,良性\n11.76,18.14,75,431.1,0.09968,0.05914,0.02685,0.03515,0.1619,0.06287,惡性\n14.26,18.17,91.22,633.1,0.06576,0.0522,0.02475,0.01374,0.1635,0.05586,良性\n10.51,23.09,66.85,334.2,0.1015,0.06797,0.02495,0.01875,0.1695,0.06556,良性\n19.53,18.9,129.5,1217,0.115,0.1642,0.2197,0.1062,0.1792,0.06552,惡性\n12.46,19.89,80.43,471.3,0.08451,0.1014,0.0683,0.03099,0.1781,0.06249,良性\n20.09,23.86,134.7,1247,0.108,0.1838,0.2283,0.128,0.2249,0.07469,惡性\n10.49,18.61,66.86,334.3,0.1068,0.06678,0.02297,0.0178,0.1482,0.066,良性\n11.46,18.16,73.59,403.1,0.08853,0.07694,0.03344,0.01502,0.1411,0.06243,良性\n11.6,24.49,74.23,417.2,0.07474,0.05688,0.01974,0.01313,0.1935,0.05878,良性\n13.2,15.82,84.07,537.3,0.08511,0.05251,0.001461,0.003261,0.1632,0.05894,良性\n9,14.4,56.36,246.3,0.07005,0.03116,0.003681,0.003472,0.1788,0.06833,良性\n13.5,12.71,85.69,566.2,0.07376,0.03614,0.002758,0.004419,0.1365,0.05335,良性\n13.05,13.84,82.71,530.6,0.08352,0.03735,0.004559,0.008829,0.1453,0.05518,良性\n11.7,19.11,74.33,418.7,0.08814,0.05253,0.01583,0.01148,0.1936,0.06128,良性\n14.61,15.69,92.68,664.9,0.07618,0.03515,0.01447,0.01877,0.1632,0.05255,良性\n12.76,13.37,82.29,504.1,0.08794,0.07948,0.04052,0.02548,0.1601,0.0614,良性\n11.54,10.72,73.73,409.1,0.08597,0.05969,0.01367,0.008907,0.1833,0.061,良性\n8.597,18.6,54.09,221.2,0.1074,0.05847,0,0,0.2163,0.07359,良性\n12.49,16.85,79.19,481.6,0.08511,0.03834,0.004473,0.006423,0.1215,0.05673,良性\n12.18,14.08,77.25,461.4,0.07734,0.03212,0.01123,0.005051,0.1673,0.05649,良性\n18.22,18.87,118.7,1027,0.09746,0.1117,0.113,0.0795,0.1807,0.05664,惡性\n9.042,18.9,60.07,244.5,0.09968,0.1972,0.1975,0.04908,0.233,0.08743,良性\n12.43,17,78.6,477.3,0.07557,0.03454,0.01342,0.01699,0.1472,0.05561,良性\n10.25,16.18,66.52,324.2,0.1061,0.1111,0.06726,0.03965,0.1743,0.07279,良性\n20.16,19.66,131.1,1274,0.0802,0.08564,0.1155,0.07726,0.1928,0.05096,惡性\n12.86,13.32,82.82,504.8,0.1134,0.08834,0.038,0.034,0.1543,0.06476,良性\n20.34,21.51,135.9,1264,0.117,0.1875,0.2565,0.1504,0.2569,0.0667,惡性\n12.2,15.21,78.01,457.9,0.08673,0.06545,0.01994,0.01692,0.1638,0.06129,良性\n12.67,17.3,81.25,489.9,0.1028,0.07664,0.03193,0.02107,0.1707,0.05984,良性\n14.11,12.88,90.03,616.5,0.09309,0.05306,0.01765,0.02733,0.1373,0.057,良性\n12.03,17.93,76.09,446,0.07683,0.03892,0.001546,0.005592,0.1382,0.0607,良性\n16.27,20.71,106.9,813.7,0.1169,0.1319,0.1478,0.08488,0.1948,0.06277,惡性\n16.26,21.88,107.5,826.8,0.1165,0.1283,0.1799,0.07981,0.1869,0.06532,惡性\n16.03,15.51,105.8,793.2,0.09491,0.1371,0.1204,0.07041,0.1782,0.05976,惡性\n12.98,19.35,84.52,514,0.09579,0.1125,0.07107,0.0295,0.1761,0.0654,良性\n11.22,19.86,71.94,387.3,0.1054,0.06779,0.005006,0.007583,0.194,0.06028,良性\n11.25,14.78,71.38,390,0.08306,0.04458,0.0009737,0.002941,0.1773,0.06081,良性\n12.3,19.02,77.88,464.4,0.08313,0.04202,0.007756,0.008535,0.1539,0.05945,良性\n17.06,21,111.8,918.6,0.1119,0.1056,0.1508,0.09934,0.1727,0.06071,惡性\n12.99,14.23,84.08,514.3,0.09462,0.09965,0.03738,0.02098,0.1652,0.07238,良性\n18.77,21.43,122.9,1092,0.09116,0.1402,0.106,0.0609,0.1953,0.06083,惡性\n10.05,17.53,64.41,310.8,0.1007,0.07326,0.02511,0.01775,0.189,0.06331,良性\n23.51,24.27,155.1,1747,0.1069,0.1283,0.2308,0.141,0.1797,0.05506,惡性\n14.42,16.54,94.15,641.2,0.09751,0.1139,0.08007,0.04223,0.1912,0.06412,良性\n9.606,16.84,61.64,280.5,0.08481,0.09228,0.08422,0.02292,0.2036,0.07125,良性\n11.06,14.96,71.49,373.9,0.1033,0.09097,0.05397,0.03341,0.1776,0.06907,良性\n19.68,21.68,129.9,1194,0.09797,0.1339,0.1863,0.1103,0.2082,0.05715,惡性\n11.71,15.45,75.03,420.3,0.115,0.07281,0.04006,0.0325,0.2009,0.06506,良性\n10.26,14.71,66.2,321.6,0.09882,0.09159,0.03581,0.02037,0.1633,0.07005,良性\n12.06,18.9,76.66,445.3,0.08386,0.05794,0.00751,0.008488,0.1555,0.06048,良性\n14.76,14.74,94.87,668.7,0.08875,0.0778,0.04608,0.03528,0.1521,0.05912,良性\n11.47,16.03,73.02,402.7,0.09076,0.05886,0.02587,0.02322,0.1634,0.06372,良性\n11.95,14.96,77.23,426.7,0.1158,0.1206,0.01171,0.01787,0.2459,0.06581,良性\n11.66,17.07,73.7,421,0.07561,0.0363,0.008306,0.01162,0.1671,0.05731,良性\n15.75,19.22,107.1,758.6,0.1243,0.2364,0.2914,0.1242,0.2375,0.07603,惡性\n25.73,17.46,174.2,2010,0.1149,0.2363,0.3368,0.1913,0.1956,0.06121,惡性\n15.08,25.74,98,716.6,0.1024,0.09769,0.1235,0.06553,0.1647,0.06464,惡性\n11.14,14.07,71.24,384.6,0.07274,0.06064,0.04505,0.01471,0.169,0.06083,良性\n12.56,19.07,81.92,485.8,0.0876,0.1038,0.103,0.04391,0.1533,0.06184,良性\n13.05,18.59,85.09,512,0.1082,0.1304,0.09603,0.05603,0.2035,0.06501,良性\n13.87,16.21,88.52,593.7,0.08743,0.05492,0.01502,0.02088,0.1424,0.05883,良性\n8.878,15.49,56.74,241,0.08293,0.07698,0.04721,0.02381,0.193,0.06621,良性\n9.436,18.32,59.82,278.6,0.1009,0.05956,0.0271,0.01406,0.1506,0.06959,良性\n12.54,18.07,79.42,491.9,0.07436,0.0265,0.001194,0.005449,0.1528,0.05185,良性\n13.3,21.57,85.24,546.1,0.08582,0.06373,0.03344,0.02424,0.1815,0.05696,良性\n12.76,18.84,81.87,496.6,0.09676,0.07952,0.02688,0.01781,0.1759,0.06183,良性\n16.5,18.29,106.6,838.1,0.09686,0.08468,0.05862,0.04835,0.1495,0.05593,良性\n13.4,16.95,85.48,552.4,0.07937,0.05696,0.02181,0.01473,0.165,0.05701,良性\n20.44,21.78,133.8,1293,0.0915,0.1131,0.09799,0.07785,0.1618,0.05557,惡性\n20.2,26.83,133.7,1234,0.09905,0.1669,0.1641,0.1265,0.1875,0.0602,惡性\n12.21,18.02,78.31,458.4,0.09231,0.07175,0.04392,0.02027,0.1695,0.05916,良性\n21.71,17.25,140.9,1546,0.09384,0.08562,0.1168,0.08465,0.1717,0.05054,惡性\n22.01,21.9,147.2,1482,0.1063,0.1954,0.2448,0.1501,0.1824,0.0614,惡性\n16.35,23.29,109,840.4,0.09742,0.1497,0.1811,0.08773,0.2175,0.06218,惡性\n15.19,13.21,97.65,711.8,0.07963,0.06934,0.03393,0.02657,0.1721,0.05544,良性\n21.37,15.1,141.3,1386,0.1001,0.1515,0.1932,0.1255,0.1973,0.06183,惡性\n20.64,17.35,134.8,1335,0.09446,0.1076,0.1527,0.08941,0.1571,0.05478,惡性\n13.69,16.07,87.84,579.1,0.08302,0.06374,0.02556,0.02031,0.1872,0.05669,良性\n16.17,16.07,106.3,788.5,0.0988,0.1438,0.06651,0.05397,0.199,0.06572,良性\n10.57,20.22,70.15,338.3,0.09073,0.166,0.228,0.05941,0.2188,0.0845,良性\n13.46,28.21,85.89,562.1,0.07517,0.04726,0.01271,0.01117,0.1421,0.05763,良性\n13.66,15.15,88.27,580.6,0.08268,0.07548,0.04249,0.02471,0.1792,0.05897,良性\n11.08,18.83,73.3,361.6,0.1216,0.2154,0.1689,0.06367,0.2196,0.0795,惡性\n11.27,12.96,73.16,386.3,0.1237,0.1111,0.079,0.0555,0.2018,0.06914,良性\n11.04,14.93,70.67,372.7,0.07987,0.07079,0.03546,0.02074,0.2003,0.06246,良性\n12.05,22.72,78.75,447.8,0.06935,0.1073,0.07943,0.02978,0.1203,0.06659,良性\n12.39,17.48,80.64,462.9,0.1042,0.1297,0.05892,0.0288,0.1779,0.06588,良性\n13.28,13.72,85.79,541.8,0.08363,0.08575,0.05077,0.02864,0.1617,0.05594,良性\n14.6,23.29,93.97,664.7,0.08682,0.06636,0.0839,0.05271,0.1627,0.05416,惡性\n12.21,14.09,78.78,462,0.08108,0.07823,0.06839,0.02534,0.1646,0.06154,良性\n13.88,16.16,88.37,596.6,0.07026,0.04831,0.02045,0.008507,0.1607,0.05474,良性\n11.27,15.5,73.38,392,0.08365,0.1114,0.1007,0.02757,0.181,0.07252,良性\n19.55,23.21,128.9,1174,0.101,0.1318,0.1856,0.1021,0.1989,0.05884,惡性\n10.26,12.22,65.75,321.6,0.09996,0.07542,0.01923,0.01968,0.18,0.06569,良性\n8.734,16.84,55.27,234.3,0.1039,0.07428,0,0,0.1985,0.07098,良性\n15.49,19.97,102.4,744.7,0.116,0.1562,0.1891,0.09113,0.1929,0.06744,惡性\n21.61,22.28,144.4,1407,0.1167,0.2087,0.281,0.1562,0.2162,0.06606,惡性\n12.1,17.72,78.07,446.2,0.1029,0.09758,0.04783,0.03326,0.1937,0.06161,良性\n14.06,17.18,89.75,609.1,0.08045,0.05361,0.02681,0.03251,0.1641,0.05764,良性\n13.51,18.89,88.1,558.1,0.1059,0.1147,0.0858,0.05381,0.1806,0.06079,良性\n12.8,17.46,83.05,508.3,0.08044,0.08895,0.0739,0.04083,0.1574,0.0575,良性\n11.06,14.83,70.31,378.2,0.07741,0.04768,0.02712,0.007246,0.1535,0.06214,良性\n11.8,17.26,75.26,431.9,0.09087,0.06232,0.02853,0.01638,0.1847,0.06019,良性\n17.91,21.02,124.4,994,0.123,0.2576,0.3189,0.1198,0.2113,0.07115,惡性\n11.93,10.91,76.14,442.7,0.08872,0.05242,0.02606,0.01796,0.1601,0.05541,良性\n12.96,18.29,84.18,525.2,0.07351,0.07899,0.04057,0.01883,0.1874,0.05899,良性\n12.94,16.17,83.18,507.6,0.09879,0.08836,0.03296,0.0239,0.1735,0.062,良性\n12.34,14.95,78.29,469.1,0.08682,0.04571,0.02109,0.02054,0.1571,0.05708,良性\n10.94,18.59,70.39,370,0.1004,0.0746,0.04944,0.02932,0.1486,0.06615,良性\n16.14,14.86,104.3,800,0.09495,0.08501,0.055,0.04528,0.1735,0.05875,良性\n12.85,21.37,82.63,514.5,0.07551,0.08316,0.06126,0.01867,0.158,0.06114,良性\n17.99,20.66,117.8,991.7,0.1036,0.1304,0.1201,0.08824,0.1992,0.06069,惡性\n12.27,17.92,78.41,466.1,0.08685,0.06526,0.03211,0.02653,0.1966,0.05597,良性\n11.36,17.57,72.49,399.8,0.08858,0.05313,0.02783,0.021,0.1601,0.05913,良性\n11.04,16.83,70.92,373.2,0.1077,0.07804,0.03046,0.0248,0.1714,0.0634,良性\n9.397,21.68,59.75,268.8,0.07969,0.06053,0.03735,0.005128,0.1274,0.06724,良性\n14.99,22.11,97.53,693.7,0.08515,0.1025,0.06859,0.03876,0.1944,0.05913,良性\n15.13,29.81,96.71,719.5,0.0832,0.04605,0.04686,0.02739,0.1852,0.05294,惡性\n11.89,21.17,76.39,433.8,0.09773,0.0812,0.02555,0.02179,0.2019,0.0629,良性\n9.405,21.7,59.6,271.2,0.1044,0.06159,0.02047,0.01257,0.2025,0.06601,良性\n15.5,21.08,102.9,803.1,0.112,0.1571,0.1522,0.08481,0.2085,0.06864,惡性\n12.7,12.17,80.88,495,0.08785,0.05794,0.0236,0.02402,0.1583,0.06275,良性\n11.16,21.41,70.95,380.3,0.1018,0.05978,0.008955,0.01076,0.1615,0.06144,良性\n11.57,19.04,74.2,409.7,0.08546,0.07722,0.05485,0.01428,0.2031,0.06267,良性\n14.69,13.98,98.22,656.1,0.1031,0.1836,0.145,0.063,0.2086,0.07406,良性\n11.61,16.02,75.46,408.2,0.1088,0.1168,0.07097,0.04497,0.1886,0.0632,良性\n13.66,19.13,89.46,575.3,0.09057,0.1147,0.09657,0.04812,0.1848,0.06181,良性\n9.742,19.12,61.93,289.7,0.1075,0.08333,0.008934,0.01967,0.2538,0.07029,良性\n10.03,21.28,63.19,307.3,0.08117,0.03912,0.00247,0.005159,0.163,0.06439,良性\n10.48,14.98,67.49,333.6,0.09816,0.1013,0.06335,0.02218,0.1925,0.06915,良性\n10.8,21.98,68.79,359.9,0.08801,0.05743,0.03614,0.01404,0.2016,0.05977,良性\n11.13,16.62,70.47,381.1,0.08151,0.03834,0.01369,0.0137,0.1511,0.06148,良性\n12.72,17.67,80.98,501.3,0.07896,0.04522,0.01402,0.01835,0.1459,0.05544,良性\n14.9,22.53,102.1,685,0.09947,0.2225,0.2733,0.09711,0.2041,0.06898,惡性\n12.4,17.68,81.47,467.8,0.1054,0.1316,0.07741,0.02799,0.1811,0.07102,良性\n20.18,19.54,133.8,1250,0.1133,0.1489,0.2133,0.1259,0.1724,0.06053,惡性\n18.82,21.97,123.7,1110,0.1018,0.1389,0.1594,0.08744,0.1943,0.06132,惡性\n14.86,16.94,94.89,673.7,0.08924,0.07074,0.03346,0.02877,0.1573,0.05703,良性\n13.98,19.62,91.12,599.5,0.106,0.1133,0.1126,0.06463,0.1669,0.06544,惡性\n12.87,19.54,82.67,509.2,0.09136,0.07883,0.01797,0.0209,0.1861,0.06347,良性\n14.04,15.98,89.78,611.2,0.08458,0.05895,0.03534,0.02944,0.1714,0.05898,良性\n13.85,19.6,88.68,592.6,0.08684,0.0633,0.01342,0.02293,0.1555,0.05673,良性\n14.02,15.66,89.59,606.5,0.07966,0.05581,0.02087,0.02652,0.1589,0.05586,良性\n10.97,17.2,71.73,371.5,0.08915,0.1113,0.09457,0.03613,0.1489,0.0664,良性\n17.27,25.42,112.4,928.8,0.08331,0.1109,0.1204,0.05736,0.1467,0.05407,惡性\n13.78,15.79,88.37,585.9,0.08817,0.06718,0.01055,0.009937,0.1405,0.05848,良性\n10.57,18.32,66.82,340.9,0.08142,0.04462,0.01993,0.01111,0.2372,0.05768,良性\n18.03,16.85,117.5,990,0.08947,0.1232,0.109,0.06254,0.172,0.0578,惡性\n11.99,24.89,77.61,441.3,0.103,0.09218,0.05441,0.04274,0.182,0.0685,良性\n17.75,28.03,117.3,981.6,0.09997,0.1314,0.1698,0.08293,0.1713,0.05916,惡性\n14.8,17.66,95.88,674.8,0.09179,0.0889,0.04069,0.0226,0.1893,0.05886,良性\n14.53,19.34,94.25,659.7,0.08388,0.078,0.08817,0.02925,0.1473,0.05746,良性\n21.1,20.52,138.1,1384,0.09684,0.1175,0.1572,0.1155,0.1554,0.05661,惡性\n11.87,21.54,76.83,432,0.06613,0.1064,0.08777,0.02386,0.1349,0.06612,良性\n19.59,25,127.7,1191,0.1032,0.09871,0.1655,0.09063,0.1663,0.05391,惡性\n12,28.23,76.77,442.5,0.08437,0.0645,0.04055,0.01945,0.1615,0.06104,良性\n14.53,13.98,93.86,644.2,0.1099,0.09242,0.06895,0.06495,0.165,0.06121,良性\n12.62,17.15,80.62,492.9,0.08583,0.0543,0.02966,0.02272,0.1799,0.05826,良性\n13.38,30.72,86.34,557.2,0.09245,0.07426,0.02819,0.03264,0.1375,0.06016,良性\n11.63,29.29,74.87,415.1,0.09357,0.08574,0.0716,0.02017,0.1799,0.06166,良性\n13.21,25.25,84.1,537.9,0.08791,0.05205,0.02772,0.02068,0.1619,0.05584,良性\n13,25.13,82.61,520.2,0.08369,0.05073,0.01206,0.01762,0.1667,0.05449,良性\n9.755,28.2,61.68,290.9,0.07984,0.04626,0.01541,0.01043,0.1621,0.05952,良性\n17.08,27.15,111.2,930.9,0.09898,0.111,0.1007,0.06431,0.1793,0.06281,惡性\n27.42,26.27,186.9,2501,0.1084,0.1988,0.3635,0.1689,0.2061,0.05623,惡性\n14.4,26.99,92.25,646.1,0.06995,0.05223,0.03476,0.01737,0.1707,0.05433,良性\n11.6,18.36,73.88,412.7,0.08508,0.05855,0.03367,0.01777,0.1516,0.05859,良性\n13.17,18.22,84.28,537.3,0.07466,0.05994,0.04859,0.0287,0.1454,0.05549,良性\n13.24,20.13,86.87,542.9,0.08284,0.1223,0.101,0.02833,0.1601,0.06432,良性\n13.14,20.74,85.98,536.9,0.08675,0.1089,0.1085,0.0351,0.1562,0.0602,良性\n9.668,18.1,61.06,286.3,0.08311,0.05428,0.01479,0.005769,0.168,0.06412,良性\n17.6,23.33,119,980.5,0.09289,0.2004,0.2136,0.1002,0.1696,0.07369,惡性\n11.62,18.18,76.38,408.8,0.1175,0.1483,0.102,0.05564,0.1957,0.07255,良性\n9.667,18.49,61.49,289.1,0.08946,0.06258,0.02948,0.01514,0.2238,0.06413,良性\n12.04,28.14,76.85,449.9,0.08752,0.06,0.02367,0.02377,0.1854,0.05698,良性\n14.92,14.93,96.45,686.9,0.08098,0.08549,0.05539,0.03221,0.1687,0.05669,良性\n12.27,29.97,77.42,465.4,0.07699,0.03398,0,0,0.1701,0.0596,良性\n10.88,15.62,70.41,358.9,0.1007,0.1069,0.05115,0.01571,0.1861,0.06837,良性\n12.83,15.73,82.89,506.9,0.0904,0.08269,0.05835,0.03078,0.1705,0.05913,良性\n14.2,20.53,92.41,618.4,0.08931,0.1108,0.05063,0.03058,0.1506,0.06009,良性\n13.9,16.62,88.97,599.4,0.06828,0.05319,0.02224,0.01339,0.1813,0.05536,良性\n11.49,14.59,73.99,404.9,0.1046,0.08228,0.05308,0.01969,0.1779,0.06574,良性\n16.25,19.51,109.8,815.8,0.1026,0.1893,0.2236,0.09194,0.2151,0.06578,惡性\n12.16,18.03,78.29,455.3,0.09087,0.07838,0.02916,0.01527,0.1464,0.06284,良性\n13.9,19.24,88.73,602.9,0.07991,0.05326,0.02995,0.0207,0.1579,0.05594,良性\n13.47,14.06,87.32,546.3,0.1071,0.1155,0.05786,0.05266,0.1779,0.06639,良性\n13.7,17.64,87.76,571.1,0.0995,0.07957,0.04548,0.0316,0.1732,0.06088,良性\n15.73,11.28,102.8,747.2,0.1043,0.1299,0.1191,0.06211,0.1784,0.06259,良性\n12.45,16.41,82.85,476.7,0.09514,0.1511,0.1544,0.04846,0.2082,0.07325,良性\n14.64,16.85,94.21,666,0.08641,0.06698,0.05192,0.02791,0.1409,0.05355,良性\n19.44,18.82,128.1,1167,0.1089,0.1448,0.2256,0.1194,0.1823,0.06115,惡性\n11.68,16.17,75.49,420.5,0.1128,0.09263,0.04279,0.03132,0.1853,0.06401,良性\n16.69,20.2,107.1,857.6,0.07497,0.07112,0.03649,0.02307,0.1846,0.05325,惡性\n12.25,22.44,78.18,466.5,0.08192,0.052,0.01714,0.01261,0.1544,0.05976,良性\n17.85,13.23,114.6,992.1,0.07838,0.06217,0.04445,0.04178,0.122,0.05243,良性\n18.01,20.56,118.4,1007,0.1001,0.1289,0.117,0.07762,0.2116,0.06077,惡性\n12.46,12.83,78.83,477.3,0.07372,0.04043,0.007173,0.01149,0.1613,0.06013,良性\n13.16,20.54,84.06,538.7,0.07335,0.05275,0.018,0.01256,0.1713,0.05888,良性\n14.87,20.21,96.12,680.9,0.09587,0.08345,0.06824,0.04951,0.1487,0.05748,良性\n12.65,18.17,82.69,485.6,0.1076,0.1334,0.08017,0.05074,0.1641,0.06854,良性\n12.47,17.31,80.45,480.1,0.08928,0.0763,0.03609,0.02369,0.1526,0.06046,良性\n18.49,17.52,121.3,1068,0.1012,0.1317,0.1491,0.09183,0.1832,0.06697,惡性\n20.59,21.24,137.8,1320,0.1085,0.1644,0.2188,0.1121,0.1848,0.06222,惡性\n15.04,16.74,98.73,689.4,0.09883,0.1364,0.07721,0.06142,0.1668,0.06869,良性\n13.82,24.49,92.33,595.9,0.1162,0.1681,0.1357,0.06759,0.2275,0.07237,惡性\n12.54,16.32,81.25,476.3,0.1158,0.1085,0.05928,0.03279,0.1943,0.06612,良性\n23.09,19.83,152.1,1682,0.09342,0.1275,0.1676,0.1003,0.1505,0.05484,惡性\n9.268,12.87,61.49,248.7,0.1634,0.2239,0.0973,0.05252,0.2378,0.09502,良性\n9.676,13.14,64.12,272.5,0.1255,0.2204,0.1188,0.07038,0.2057,0.09575,良性\n12.22,20.04,79.47,453.1,0.1096,0.1152,0.08175,0.02166,0.2124,0.06894,良性\n11.06,17.12,71.25,366.5,0.1194,0.1071,0.04063,0.04268,0.1954,0.07976,良性\n16.3,15.7,104.7,819.8,0.09427,0.06712,0.05526,0.04563,0.1711,0.05657,良性\n15.46,23.95,103.8,731.3,0.1183,0.187,0.203,0.0852,0.1807,0.07083,惡性\n11.74,14.69,76.31,426,0.08099,0.09661,0.06726,0.02639,0.1499,0.06758,良性\n14.81,14.7,94.66,680.7,0.08472,0.05016,0.03416,0.02541,0.1659,0.05348,良性\n13.4,20.52,88.64,556.7,0.1106,0.1469,0.1445,0.08172,0.2116,0.07325,惡性\n14.58,13.66,94.29,658.8,0.09832,0.08918,0.08222,0.04349,0.1739,0.0564,良性\n15.05,19.07,97.26,701.9,0.09215,0.08597,0.07486,0.04335,0.1561,0.05915,惡性\n11.34,18.61,72.76,391.2,0.1049,0.08499,0.04302,0.02594,0.1927,0.06211,良性\n18.31,20.58,120.8,1052,0.1068,0.1248,0.1569,0.09451,0.186,0.05941,惡性\n19.89,20.26,130.5,1214,0.1037,0.131,0.1411,0.09431,0.1802,0.06188,惡性\n12.88,18.22,84.45,493.1,0.1218,0.1661,0.04825,0.05303,0.1709,0.07253,良性\n12.75,16.7,82.51,493.8,0.1125,0.1117,0.0388,0.02995,0.212,0.06623,良性\n9.295,13.9,59.96,257.8,0.1371,0.1225,0.03332,0.02421,0.2197,0.07696,良性\n24.63,21.6,165.5,1841,0.103,0.2106,0.231,0.1471,0.1991,0.06739,惡性\n11.26,19.83,71.3,388.1,0.08511,0.04413,0.005067,0.005664,0.1637,0.06343,良性\n13.71,18.68,88.73,571,0.09916,0.107,0.05385,0.03783,0.1714,0.06843,良性\n9.847,15.68,63,293.2,0.09492,0.08419,0.0233,0.02416,0.1387,0.06891,良性\n8.571,13.1,54.53,221.3,0.1036,0.07632,0.02565,0.0151,0.1678,0.07126,良性\n13.46,18.75,87.44,551.1,0.1075,0.1138,0.04201,0.03152,0.1723,0.06317,良性\n12.34,12.27,78.94,468.5,0.09003,0.06307,0.02958,0.02647,0.1689,0.05808,良性\n13.94,13.17,90.31,594.2,0.1248,0.09755,0.101,0.06615,0.1976,0.06457,良性\n12.07,13.44,77.83,445.2,0.11,0.09009,0.03781,0.02798,0.1657,0.06608,良性\n11.75,17.56,75.89,422.9,0.1073,0.09713,0.05282,0.0444,0.1598,0.06677,良性\n11.67,20.02,75.21,416.2,0.1016,0.09453,0.042,0.02157,0.1859,0.06461,良性\n13.68,16.33,87.76,575.5,0.09277,0.07255,0.01752,0.0188,0.1631,0.06155,良性\n20.47,20.67,134.7,1299,0.09156,0.1313,0.1523,0.1015,0.2166,0.05419,惡性\n10.96,17.62,70.79,365.6,0.09687,0.09752,0.05263,0.02788,0.1619,0.06408,良性\n20.55,20.86,137.8,1308,0.1046,0.1739,0.2085,0.1322,0.2127,0.06251,惡性\n14.27,22.55,93.77,629.8,0.1038,0.1154,0.1463,0.06139,0.1926,0.05982,惡性\n11.69,24.44,76.37,406.4,0.1236,0.1552,0.04515,0.04531,0.2131,0.07405,良性\n7.729,25.49,47.98,178.8,0.08098,0.04878,0,0,0.187,0.07285,良性\n7.691,25.44,48.34,170.4,0.08668,0.1199,0.09252,0.01364,0.2037,0.07751,良性\n11.54,14.44,74.65,402.9,0.09984,0.112,0.06737,0.02594,0.1818,0.06782,良性\n14.47,24.99,95.81,656.4,0.08837,0.123,0.1009,0.0389,0.1872,0.06341,良性\n14.74,25.42,94.7,668.6,0.08275,0.07214,0.04105,0.03027,0.184,0.0568,良性\n13.21,28.06,84.88,538.4,0.08671,0.06877,0.02987,0.03275,0.1628,0.05781,良性\n13.87,20.7,89.77,584.8,0.09578,0.1018,0.03688,0.02369,0.162,0.06688,良性\n13.62,23.23,87.19,573.2,0.09246,0.06747,0.02974,0.02443,0.1664,0.05801,良性\n10.32,16.35,65.31,324.9,0.09434,0.04994,0.01012,0.005495,0.1885,0.06201,良性\n10.26,16.58,65.85,320.8,0.08877,0.08066,0.04358,0.02438,0.1669,0.06714,良性\n9.683,19.34,61.05,285.7,0.08491,0.0503,0.02337,0.009615,0.158,0.06235,良性\n10.82,24.21,68.89,361.6,0.08192,0.06602,0.01548,0.00816,0.1976,0.06328,良性\n10.86,21.48,68.51,360.5,0.07431,0.04227,0,0,0.1661,0.05948,良性\n11.13,22.44,71.49,378.4,0.09566,0.08194,0.04824,0.02257,0.203,0.06552,良性\n12.77,29.43,81.35,507.9,0.08276,0.04234,0.01997,0.01499,0.1539,0.05637,良性\n9.333,21.94,59.01,264,0.0924,0.05605,0.03996,0.01282,0.1692,0.06576,良性\n12.88,28.92,82.5,514.3,0.08123,0.05824,0.06195,0.02343,0.1566,0.05708,良性\n10.29,27.61,65.67,321.4,0.0903,0.07658,0.05999,0.02738,0.1593,0.06127,良性\n10.16,19.59,64.73,311.7,0.1003,0.07504,0.005025,0.01116,0.1791,0.06331,良性\n9.423,27.88,59.26,271.3,0.08123,0.04971,0,0,0.1742,0.06059,良性\n14.59,22.68,96.39,657.1,0.08473,0.133,0.1029,0.03736,0.1454,0.06147,良性\n11.51,23.93,74.52,403.5,0.09261,0.1021,0.1112,0.04105,0.1388,0.0657,良性\n14.05,27.15,91.38,600.4,0.09929,0.1126,0.04462,0.04304,0.1537,0.06171,良性\n11.2,29.37,70.67,386,0.07449,0.03558,0,0,0.106,0.05502,良性\n15.22,30.62,103.4,716.9,0.1048,0.2087,0.255,0.09429,0.2128,0.07152,惡性\n20.92,25.09,143,1347,0.1099,0.2236,0.3174,0.1474,0.2149,0.06879,惡性\n21.56,22.39,142,1479,0.111,0.1159,0.2439,0.1389,0.1726,0.05623,惡性\n20.13,28.25,131.2,1261,0.0978,0.1034,0.144,0.09791,0.1752,0.05533,惡性\n16.6,28.08,108.3,858.1,0.08455,0.1023,0.09251,0.05302,0.159,0.05648,惡性\n20.6,29.33,140.1,1265,0.1178,0.277,0.3514,0.152,0.2397,0.07016,惡性\n7.76,24.54,47.92,181,0.05263,0.04362,0,0,0.1587,0.05884,良性\n","iris":"花萼長,花萼寬,花瓣長,花瓣寬,品種\n5.1,3.5,1.4,0.2,山鳶尾 setosa\n4.9,3,1.4,0.2,山鳶尾 setosa\n4.7,3.2,1.3,0.2,山鳶尾 setosa\n4.6,3.1,1.5,0.2,山鳶尾 setosa\n5,3.6,1.4,0.2,山鳶尾 setosa\n5.4,3.9,1.7,0.4,山鳶尾 setosa\n4.6,3.4,1.4,0.3,山鳶尾 setosa\n5,3.4,1.5,0.2,山鳶尾 setosa\n4.4,2.9,1.4,0.2,山鳶尾 setosa\n4.9,3.1,1.5,0.1,山鳶尾 setosa\n5.4,3.7,1.5,0.2,山鳶尾 setosa\n4.8,3.4,1.6,0.2,山鳶尾 setosa\n4.8,3,1.4,0.1,山鳶尾 setosa\n4.3,3,1.1,0.1,山鳶尾 setosa\n5.8,4,1.2,0.2,山鳶尾 setosa\n5.7,4.4,1.5,0.4,山鳶尾 setosa\n5.4,3.9,1.3,0.4,山鳶尾 setosa\n5.1,3.5,1.4,0.3,山鳶尾 setosa\n5.7,3.8,1.7,0.3,山鳶尾 setosa\n5.1,3.8,1.5,0.3,山鳶尾 setosa\n5.4,3.4,1.7,0.2,山鳶尾 setosa\n5.1,3.7,1.5,0.4,山鳶尾 setosa\n4.6,3.6,1,0.2,山鳶尾 setosa\n5.1,3.3,1.7,0.5,山鳶尾 setosa\n4.8,3.4,1.9,0.2,山鳶尾 setosa\n5,3,1.6,0.2,山鳶尾 setosa\n5,3.4,1.6,0.4,山鳶尾 setosa\n5.2,3.5,1.5,0.2,山鳶尾 setosa\n5.2,3.4,1.4,0.2,山鳶尾 setosa\n4.7,3.2,1.6,0.2,山鳶尾 setosa\n4.8,3.1,1.6,0.2,山鳶尾 setosa\n5.4,3.4,1.5,0.4,山鳶尾 setosa\n5.2,4.1,1.5,0.1,山鳶尾 setosa\n5.5,4.2,1.4,0.2,山鳶尾 setosa\n4.9,3.1,1.5,0.2,山鳶尾 setosa\n5,3.2,1.2,0.2,山鳶尾 setosa\n5.5,3.5,1.3,0.2,山鳶尾 setosa\n4.9,3.6,1.4,0.1,山鳶尾 setosa\n4.4,3,1.3,0.2,山鳶尾 setosa\n5.1,3.4,1.5,0.2,山鳶尾 setosa\n5,3.5,1.3,0.3,山鳶尾 setosa\n4.5,2.3,1.3,0.3,山鳶尾 setosa\n4.4,3.2,1.3,0.2,山鳶尾 setosa\n5,3.5,1.6,0.6,山鳶尾 setosa\n5.1,3.8,1.9,0.4,山鳶尾 setosa\n4.8,3,1.4,0.3,山鳶尾 setosa\n5.1,3.8,1.6,0.2,山鳶尾 setosa\n4.6,3.2,1.4,0.2,山鳶尾 setosa\n5.3,3.7,1.5,0.2,山鳶尾 setosa\n5,3.3,1.4,0.2,山鳶尾 setosa\n7,3.2,4.7,1.4,變色鳶尾 versicolor\n6.4,3.2,4.5,1.5,變色鳶尾 versicolor\n6.9,3.1,4.9,1.5,變色鳶尾 versicolor\n5.5,2.3,4,1.3,變色鳶尾 versicolor\n6.5,2.8,4.6,1.5,變色鳶尾 versicolor\n5.7,2.8,4.5,1.3,變色鳶尾 versicolor\n6.3,3.3,4.7,1.6,變色鳶尾 versicolor\n4.9,2.4,3.3,1,變色鳶尾 versicolor\n6.6,2.9,4.6,1.3,變色鳶尾 versicolor\n5.2,2.7,3.9,1.4,變色鳶尾 versicolor\n5,2,3.5,1,變色鳶尾 versicolor\n5.9,3,4.2,1.5,變色鳶尾 versicolor\n6,2.2,4,1,變色鳶尾 versicolor\n6.1,2.9,4.7,1.4,變色鳶尾 versicolor\n5.6,2.9,3.6,1.3,變色鳶尾 versicolor\n6.7,3.1,4.4,1.4,變色鳶尾 versicolor\n5.6,3,4.5,1.5,變色鳶尾 versicolor\n5.8,2.7,4.1,1,變色鳶尾 versicolor\n6.2,2.2,4.5,1.5,變色鳶尾 versicolor\n5.6,2.5,3.9,1.1,變色鳶尾 versicolor\n5.9,3.2,4.8,1.8,變色鳶尾 versicolor\n6.1,2.8,4,1.3,變色鳶尾 versicolor\n6.3,2.5,4.9,1.5,變色鳶尾 versicolor\n6.1,2.8,4.7,1.2,變色鳶尾 versicolor\n6.4,2.9,4.3,1.3,變色鳶尾 versicolor\n6.6,3,4.4,1.4,變色鳶尾 versicolor\n6.8,2.8,4.8,1.4,變色鳶尾 versicolor\n6.7,3,5,1.7,變色鳶尾 versicolor\n6,2.9,4.5,1.5,變色鳶尾 versicolor\n5.7,2.6,3.5,1,變色鳶尾 versicolor\n5.5,2.4,3.8,1.1,變色鳶尾 versicolor\n5.5,2.4,3.7,1,變色鳶尾 versicolor\n5.8,2.7,3.9,1.2,變色鳶尾 versicolor\n6,2.7,5.1,1.6,變色鳶尾 versicolor\n5.4,3,4.5,1.5,變色鳶尾 versicolor\n6,3.4,4.5,1.6,變色鳶尾 versicolor\n6.7,3.1,4.7,1.5,變色鳶尾 versicolor\n6.3,2.3,4.4,1.3,變色鳶尾 versicolor\n5.6,3,4.1,1.3,變色鳶尾 versicolor\n5.5,2.5,4,1.3,變色鳶尾 versicolor\n5.5,2.6,4.4,1.2,變色鳶尾 versicolor\n6.1,3,4.6,1.4,變色鳶尾 versicolor\n5.8,2.6,4,1.2,變色鳶尾 versicolor\n5,2.3,3.3,1,變色鳶尾 versicolor\n5.6,2.7,4.2,1.3,變色鳶尾 versicolor\n5.7,3,4.2,1.2,變色鳶尾 versicolor\n5.7,2.9,4.2,1.3,變色鳶尾 versicolor\n6.2,2.9,4.3,1.3,變色鳶尾 versicolor\n5.1,2.5,3,1.1,變色鳶尾 versicolor\n5.7,2.8,4.1,1.3,變色鳶尾 versicolor\n6.3,3.3,6,2.5,維吉尼亞鳶尾 virginica\n5.8,2.7,5.1,1.9,維吉尼亞鳶尾 virginica\n7.1,3,5.9,2.1,維吉尼亞鳶尾 virginica\n6.3,2.9,5.6,1.8,維吉尼亞鳶尾 virginica\n6.5,3,5.8,2.2,維吉尼亞鳶尾 virginica\n7.6,3,6.6,2.1,維吉尼亞鳶尾 virginica\n4.9,2.5,4.5,1.7,維吉尼亞鳶尾 virginica\n7.3,2.9,6.3,1.8,維吉尼亞鳶尾 virginica\n6.7,2.5,5.8,1.8,維吉尼亞鳶尾 virginica\n7.2,3.6,6.1,2.5,維吉尼亞鳶尾 virginica\n6.5,3.2,5.1,2,維吉尼亞鳶尾 virginica\n6.4,2.7,5.3,1.9,維吉尼亞鳶尾 virginica\n6.8,3,5.5,2.1,維吉尼亞鳶尾 virginica\n5.7,2.5,5,2,維吉尼亞鳶尾 virginica\n5.8,2.8,5.1,2.4,維吉尼亞鳶尾 virginica\n6.4,3.2,5.3,2.3,維吉尼亞鳶尾 virginica\n6.5,3,5.5,1.8,維吉尼亞鳶尾 virginica\n7.7,3.8,6.7,2.2,維吉尼亞鳶尾 virginica\n7.7,2.6,6.9,2.3,維吉尼亞鳶尾 virginica\n6,2.2,5,1.5,維吉尼亞鳶尾 virginica\n6.9,3.2,5.7,2.3,維吉尼亞鳶尾 virginica\n5.6,2.8,4.9,2,維吉尼亞鳶尾 virginica\n7.7,2.8,6.7,2,維吉尼亞鳶尾 virginica\n6.3,2.7,4.9,1.8,維吉尼亞鳶尾 virginica\n6.7,3.3,5.7,2.1,維吉尼亞鳶尾 virginica\n7.2,3.2,6,1.8,維吉尼亞鳶尾 virginica\n6.2,2.8,4.8,1.8,維吉尼亞鳶尾 virginica\n6.1,3,4.9,1.8,維吉尼亞鳶尾 virginica\n6.4,2.8,5.6,2.1,維吉尼亞鳶尾 virginica\n7.2,3,5.8,1.6,維吉尼亞鳶尾 virginica\n7.4,2.8,6.1,1.9,維吉尼亞鳶尾 virginica\n7.9,3.8,6.4,2,維吉尼亞鳶尾 virginica\n6.4,2.8,5.6,2.2,維吉尼亞鳶尾 virginica\n6.3,2.8,5.1,1.5,維吉尼亞鳶尾 virginica\n6.1,2.6,5.6,1.4,維吉尼亞鳶尾 virginica\n7.7,3,6.1,2.3,維吉尼亞鳶尾 virginica\n6.3,3.4,5.6,2.4,維吉尼亞鳶尾 virginica\n6.4,3.1,5.5,1.8,維吉尼亞鳶尾 virginica\n6,3,4.8,1.8,維吉尼亞鳶尾 virginica\n6.9,3.1,5.4,2.1,維吉尼亞鳶尾 virginica\n6.7,3.1,5.6,2.4,維吉尼亞鳶尾 virginica\n6.9,3.1,5.1,2.3,維吉尼亞鳶尾 virginica\n5.8,2.7,5.1,1.9,維吉尼亞鳶尾 virginica\n6.8,3.2,5.9,2.3,維吉尼亞鳶尾 virginica\n6.7,3.3,5.7,2.5,維吉尼亞鳶尾 virginica\n6.7,3,5.2,2.3,維吉尼亞鳶尾 virginica\n6.3,2.5,5,1.9,維吉尼亞鳶尾 virginica\n6.5,3,5.2,2,維吉尼亞鳶尾 virginica\n6.2,3.4,5.4,2.3,維吉尼亞鳶尾 virginica\n5.9,3,5.1,1.8,維吉尼亞鳶尾 virginica\n","karate_club":"kind,a,b,value,penalty\nlinear,成員01（教練Mr. Hi）,,42.0,\nlinear,成員02,,29.0,\nlinear,成員03,,33.0,\nlinear,成員04,,18.0,\nlinear,成員05,,8.0,\nlinear,成員06,,14.0,\nlinear,成員07,,13.0,\nlinear,成員08,,13.0,\nlinear,成員09,,17.0,\nlinear,成員10,,3.0,\nlinear,成員11,,8.0,\nlinear,成員12,,3.0,\nlinear,成員13,,4.0,\nlinear,成員14,,17.0,\nlinear,成員15,,5.0,\nlinear,成員16,,7.0,\nlinear,成員17,,6.0,\nlinear,成員18,,3.0,\nlinear,成員19,,3.0,\nlinear,成員20,,5.0,\nlinear,成員21,,4.0,\nlinear,成員22,,4.0,\nlinear,成員23,,5.0,\nlinear,成員24,,21.0,\nlinear,成員25,,7.0,\nlinear,成員26,,14.0,\nlinear,成員27,,6.0,\nlinear,成員28,,13.0,\nlinear,成員29,,6.0,\nlinear,成員30,,13.0,\nlinear,成員31,,11.0,\nlinear,成員32,,21.0,\nlinear,成員33,,38.0,\nlinear,成員34（社長John A.）,,48.0,\npair,成員01（教練Mr. Hi）,成員02,-8,\npair,成員01（教練Mr. Hi）,成員03,-10,\npair,成員01（教練Mr. Hi）,成員04,-6,\npair,成員01（教練Mr. Hi）,成員05,-6,\npair,成員01（教練Mr. Hi）,成員06,-6,\npair,成員01（教練Mr. Hi）,成員07,-6,\npair,成員01（教練Mr. Hi）,成員08,-4,\npair,成員01（教練Mr. Hi）,成員09,-4,\npair,成員01（教練Mr. Hi）,成員11,-4,\npair,成員01（教練Mr. Hi）,成員12,-6,\npair,成員01（教練Mr. Hi）,成員13,-2,\npair,成員01（教練Mr. Hi）,成員14,-6,\npair,成員01（教練Mr. Hi）,成員18,-4,\npair,成員01（教練Mr. Hi）,成員20,-4,\npair,成員01（教練Mr. Hi）,成員22,-4,\npair,成員01（教練Mr. Hi）,成員32,-4,\npair,成員02,成員03,-12,\npair,成員02,成員04,-6,\npair,成員02,成員08,-8,\npair,成員02,成員14,-10,\npair,成員02,成員18,-2,\npair,成員02,成員20,-4,\npair,成員02,成員22,-4,\npair,成員02,成員31,-4,\npair,成員03,成員04,-6,\npair,成員03,成員08,-8,\npair,成員03,成員09,-10,\npair,成員03,成員10,-2,\npair,成員03,成員14,-6,\npair,成員03,成員28,-4,\npair,成員03,成員29,-4,\npair,成員03,成員33,-4,\npair,成員04,成員08,-6,\npair,成員04,成員13,-6,\npair,成員04,成員14,-6,\npair,成員05,成員07,-4,\npair,成員05,成員11,-6,\npair,成員06,成員07,-10,\npair,成員06,成員11,-6,\npair,成員06,成員17,-6,\npair,成員07,成員17,-6,\npair,成員09,成員31,-6,\npair,成員09,成員33,-6,\npair,成員09,成員34（社長John A.）,-8,\npair,成員10,成員34（社長John A.）,-4,\npair,成員14,成員34（社長John A.）,-6,\npair,成員15,成員33,-6,\npair,成員15,成員34（社長John A.）,-4,\npair,成員16,成員33,-6,\npair,成員16,成員34（社長John A.）,-8,\npair,成員19,成員33,-2,\npair,成員19,成員34（社長John A.）,-4,\npair,成員20,成員34（社長John A.）,-2,\npair,成員21,成員33,-6,\npair,成員21,成員34（社長John A.）,-2,\npair,成員23,成員33,-4,\npair,成員23,成員34（社長John A.）,-6,\npair,成員24,成員26,-10,\npair,成員24,成員28,-8,\npair,成員24,成員30,-6,\npair,成員24,成員33,-10,\npair,成員24,成員34（社長John A.）,-8,\npair,成員25,成員26,-4,\npair,成員25,成員28,-6,\npair,成員25,成員32,-4,\npair,成員26,成員32,-14,\npair,成員27,成員30,-8,\npair,成員27,成員34（社長John A.）,-4,\npair,成員28,成員34（社長John A.）,-8,\npair,成員29,成員32,-4,\npair,成員29,成員34（社長John A.）,-4,\npair,成員30,成員33,-8,\npair,成員30,成員34（社長John A.）,-4,\npair,成員31,成員33,-6,\npair,成員31,成員34（社長John A.）,-6,\npair,成員32,成員33,-8,\npair,成員32,成員34（社長John A.）,-8,\npair,成員33,成員34（社長John A.）,-10,\nchoose,派系A,17,,\nmember,派系A,成員01（教練Mr. Hi）,,\nmember,派系A,成員02,,\nmember,派系A,成員03,,\nmember,派系A,成員04,,\nmember,派系A,成員05,,\nmember,派系A,成員06,,\nmember,派系A,成員07,,\nmember,派系A,成員08,,\nmember,派系A,成員09,,\nmember,派系A,成員10,,\nmember,派系A,成員11,,\nmember,派系A,成員12,,\nmember,派系A,成員13,,\nmember,派系A,成員14,,\nmember,派系A,成員15,,\nmember,派系A,成員16,,\nmember,派系A,成員17,,\nmember,派系A,成員18,,\nmember,派系A,成員19,,\nmember,派系A,成員20,,\nmember,派系A,成員21,,\nmember,派系A,成員22,,\nmember,派系A,成員23,,\nmember,派系A,成員24,,\nmember,派系A,成員25,,\nmember,派系A,成員26,,\nmember,派系A,成員27,,\nmember,派系A,成員28,,\nmember,派系A,成員29,,\nmember,派系A,成員30,,\nmember,派系A,成員31,,\nmember,派系A,成員32,,\nmember,派系A,成員33,,\nmember,派系A,成員34（社長John A.）,,\n","karate_club_truth":"成員,實際加入\n成員01（教練Mr. Hi）,教練Mr. Hi 派\n成員02,教練Mr. Hi 派\n成員03,教練Mr. Hi 派\n成員04,教練Mr. Hi 派\n成員05,教練Mr. Hi 派\n成員06,教練Mr. Hi 派\n成員07,教練Mr. Hi 派\n成員08,教練Mr. Hi 派\n成員09,教練Mr. Hi 派\n成員10,社長 John A. 派\n成員11,教練Mr. Hi 派\n成員12,教練Mr. Hi 派\n成員13,教練Mr. Hi 派\n成員14,教練Mr. Hi 派\n成員15,社長 John A. 派\n成員16,社長 John A. 派\n成員17,教練Mr. Hi 派\n成員18,教練Mr. Hi 派\n成員19,社長 John A. 派\n成員20,教練Mr. Hi 派\n成員21,社長 John A. 派\n成員22,教練Mr. Hi 派\n成員23,社長 John A. 派\n成員24,社長 John A. 派\n成員25,社長 John A. 派\n成員26,社長 John A. 派\n成員27,社長 John A. 派\n成員28,社長 John A. 派\n成員29,社長 John A. 派\n成員30,社長 John A. 派\n成員31,社長 John A. 派\n成員32,社長 John A. 派\n成員33,社長 John A. 派\n成員34（社長John A.）,社長 John A. 派\n","wine":"酒精,蘋果酸,灰分,灰分鹼度,鎂,總酚,類黃酮,非類黃酮酚,原花青素,色澤強度,色調,OD280比值,脯胺酸,產地\n14.23,1.71,2.43,15.6,127,2.8,3.06,0.28,2.29,5.64,1.04,3.92,1065,酒莊1\n13.2,1.78,2.14,11.2,100,2.65,2.76,0.26,1.28,4.38,1.05,3.4,1050,酒莊1\n13.16,2.36,2.67,18.6,101,2.8,3.24,0.3,2.81,5.68,1.03,3.17,1185,酒莊1\n14.37,1.95,2.5,16.8,113,3.85,3.49,0.24,2.18,7.8,0.86,3.45,1480,酒莊1\n13.24,2.59,2.87,21,118,2.8,2.69,0.39,1.82,4.32,1.04,2.93,735,酒莊1\n14.2,1.76,2.45,15.2,112,3.27,3.39,0.34,1.97,6.75,1.05,2.85,1450,酒莊1\n14.39,1.87,2.45,14.6,96,2.5,2.52,0.3,1.98,5.25,1.02,3.58,1290,酒莊1\n14.06,2.15,2.61,17.6,121,2.6,2.51,0.31,1.25,5.05,1.06,3.58,1295,酒莊1\n14.83,1.64,2.17,14,97,2.8,2.98,0.29,1.98,5.2,1.08,2.85,1045,酒莊1\n13.86,1.35,2.27,16,98,2.98,3.15,0.22,1.85,7.22,1.01,3.55,1045,酒莊1\n14.1,2.16,2.3,18,105,2.95,3.32,0.22,2.38,5.75,1.25,3.17,1510,酒莊1\n14.12,1.48,2.32,16.8,95,2.2,2.43,0.26,1.57,5,1.17,2.82,1280,酒莊1\n13.75,1.73,2.41,16,89,2.6,2.76,0.29,1.81,5.6,1.15,2.9,1320,酒莊1\n14.75,1.73,2.39,11.4,91,3.1,3.69,0.43,2.81,5.4,1.25,2.73,1150,酒莊1\n14.38,1.87,2.38,12,102,3.3,3.64,0.29,2.96,7.5,1.2,3,1547,酒莊1\n13.63,1.81,2.7,17.2,112,2.85,2.91,0.3,1.46,7.3,1.28,2.88,1310,酒莊1\n14.3,1.92,2.72,20,120,2.8,3.14,0.33,1.97,6.2,1.07,2.65,1280,酒莊1\n13.83,1.57,2.62,20,115,2.95,3.4,0.4,1.72,6.6,1.13,2.57,1130,酒莊1\n14.19,1.59,2.48,16.5,108,3.3,3.93,0.32,1.86,8.7,1.23,2.82,1680,酒莊1\n13.64,3.1,2.56,15.2,116,2.7,3.03,0.17,1.66,5.1,0.96,3.36,845,酒莊1\n14.06,1.63,2.28,16,126,3,3.17,0.24,2.1,5.65,1.09,3.71,780,酒莊1\n12.93,3.8,2.65,18.6,102,2.41,2.41,0.25,1.98,4.5,1.03,3.52,770,酒莊1\n13.71,1.86,2.36,16.6,101,2.61,2.88,0.27,1.69,3.8,1.11,4,1035,酒莊1\n12.85,1.6,2.52,17.8,95,2.48,2.37,0.26,1.46,3.93,1.09,3.63,1015,酒莊1\n13.5,1.81,2.61,20,96,2.53,2.61,0.28,1.66,3.52,1.12,3.82,845,酒莊1\n13.05,2.05,3.22,25,124,2.63,2.68,0.47,1.92,3.58,1.13,3.2,830,酒莊1\n13.39,1.77,2.62,16.1,93,2.85,2.94,0.34,1.45,4.8,0.92,3.22,1195,酒莊1\n13.3,1.72,2.14,17,94,2.4,2.19,0.27,1.35,3.95,1.02,2.77,1285,酒莊1\n13.87,1.9,2.8,19.4,107,2.95,2.97,0.37,1.76,4.5,1.25,3.4,915,酒莊1\n14.02,1.68,2.21,16,96,2.65,2.33,0.26,1.98,4.7,1.04,3.59,1035,酒莊1\n13.73,1.5,2.7,22.5,101,3,3.25,0.29,2.38,5.7,1.19,2.71,1285,酒莊1\n13.58,1.66,2.36,19.1,106,2.86,3.19,0.22,1.95,6.9,1.09,2.88,1515,酒莊1\n13.68,1.83,2.36,17.2,104,2.42,2.69,0.42,1.97,3.84,1.23,2.87,990,酒莊1\n13.76,1.53,2.7,19.5,132,2.95,2.74,0.5,1.35,5.4,1.25,3,1235,酒莊1\n13.51,1.8,2.65,19,110,2.35,2.53,0.29,1.54,4.2,1.1,2.87,1095,酒莊1\n13.48,1.81,2.41,20.5,100,2.7,2.98,0.26,1.86,5.1,1.04,3.47,920,酒莊1\n13.28,1.64,2.84,15.5,110,2.6,2.68,0.34,1.36,4.6,1.09,2.78,880,酒莊1\n13.05,1.65,2.55,18,98,2.45,2.43,0.29,1.44,4.25,1.12,2.51,1105,酒莊1\n13.07,1.5,2.1,15.5,98,2.4,2.64,0.28,1.37,3.7,1.18,2.69,1020,酒莊1\n14.22,3.99,2.51,13.2,128,3,3.04,0.2,2.08,5.1,0.89,3.53,760,酒莊1\n13.56,1.71,2.31,16.2,117,3.15,3.29,0.34,2.34,6.13,0.95,3.38,795,酒莊1\n13.41,3.84,2.12,18.8,90,2.45,2.68,0.27,1.48,4.28,0.91,3,1035,酒莊1\n13.88,1.89,2.59,15,101,3.25,3.56,0.17,1.7,5.43,0.88,3.56,1095,酒莊1\n13.24,3.98,2.29,17.5,103,2.64,2.63,0.32,1.66,4.36,0.82,3,680,酒莊1\n13.05,1.77,2.1,17,107,3,3,0.28,2.03,5.04,0.88,3.35,885,酒莊1\n14.21,4.04,2.44,18.9,111,2.85,2.65,0.3,1.25,5.24,0.87,3.33,1080,酒莊1\n14.38,3.59,2.28,16,102,3.25,3.17,0.27,2.19,4.9,1.04,3.44,1065,酒莊1\n13.9,1.68,2.12,16,101,3.1,3.39,0.21,2.14,6.1,0.91,3.33,985,酒莊1\n14.1,2.02,2.4,18.8,103,2.75,2.92,0.32,2.38,6.2,1.07,2.75,1060,酒莊1\n13.94,1.73,2.27,17.4,108,2.88,3.54,0.32,2.08,8.9,1.12,3.1,1260,酒莊1\n13.05,1.73,2.04,12.4,92,2.72,3.27,0.17,2.91,7.2,1.12,2.91,1150,酒莊1\n13.83,1.65,2.6,17.2,94,2.45,2.99,0.22,2.29,5.6,1.24,3.37,1265,酒莊1\n13.82,1.75,2.42,14,111,3.88,3.74,0.32,1.87,7.05,1.01,3.26,1190,酒莊1\n13.77,1.9,2.68,17.1,115,3,2.79,0.39,1.68,6.3,1.13,2.93,1375,酒莊1\n13.74,1.67,2.25,16.4,118,2.6,2.9,0.21,1.62,5.85,0.92,3.2,1060,酒莊1\n13.56,1.73,2.46,20.5,116,2.96,2.78,0.2,2.45,6.25,0.98,3.03,1120,酒莊1\n14.22,1.7,2.3,16.3,118,3.2,3,0.26,2.03,6.38,0.94,3.31,970,酒莊1\n13.29,1.97,2.68,16.8,102,3,3.23,0.31,1.66,6,1.07,2.84,1270,酒莊1\n13.72,1.43,2.5,16.7,108,3.4,3.67,0.19,2.04,6.8,0.89,2.87,1285,酒莊1\n12.37,0.94,1.36,10.6,88,1.98,0.57,0.28,0.42,1.95,1.05,1.82,520,酒莊2\n12.33,1.1,2.28,16,101,2.05,1.09,0.63,0.41,3.27,1.25,1.67,680,酒莊2\n12.64,1.36,2.02,16.8,100,2.02,1.41,0.53,0.62,5.75,0.98,1.59,450,酒莊2\n13.67,1.25,1.92,18,94,2.1,1.79,0.32,0.73,3.8,1.23,2.46,630,酒莊2\n12.37,1.13,2.16,19,87,3.5,3.1,0.19,1.87,4.45,1.22,2.87,420,酒莊2\n12.17,1.45,2.53,19,104,1.89,1.75,0.45,1.03,2.95,1.45,2.23,355,酒莊2\n12.37,1.21,2.56,18.1,98,2.42,2.65,0.37,2.08,4.6,1.19,2.3,678,酒莊2\n13.11,1.01,1.7,15,78,2.98,3.18,0.26,2.28,5.3,1.12,3.18,502,酒莊2\n12.37,1.17,1.92,19.6,78,2.11,2,0.27,1.04,4.68,1.12,3.48,510,酒莊2\n13.34,0.94,2.36,17,110,2.53,1.3,0.55,0.42,3.17,1.02,1.93,750,酒莊2\n12.21,1.19,1.75,16.8,151,1.85,1.28,0.14,2.5,2.85,1.28,3.07,718,酒莊2\n12.29,1.61,2.21,20.4,103,1.1,1.02,0.37,1.46,3.05,0.906,1.82,870,酒莊2\n13.86,1.51,2.67,25,86,2.95,2.86,0.21,1.87,3.38,1.36,3.16,410,酒莊2\n13.49,1.66,2.24,24,87,1.88,1.84,0.27,1.03,3.74,0.98,2.78,472,酒莊2\n12.99,1.67,2.6,30,139,3.3,2.89,0.21,1.96,3.35,1.31,3.5,985,酒莊2\n11.96,1.09,2.3,21,101,3.38,2.14,0.13,1.65,3.21,0.99,3.13,886,酒莊2\n11.66,1.88,1.92,16,97,1.61,1.57,0.34,1.15,3.8,1.23,2.14,428,酒莊2\n13.03,0.9,1.71,16,86,1.95,2.03,0.24,1.46,4.6,1.19,2.48,392,酒莊2\n11.84,2.89,2.23,18,112,1.72,1.32,0.43,0.95,2.65,0.96,2.52,500,酒莊2\n12.33,0.99,1.95,14.8,136,1.9,1.85,0.35,2.76,3.4,1.06,2.31,750,酒莊2\n12.7,3.87,2.4,23,101,2.83,2.55,0.43,1.95,2.57,1.19,3.13,463,酒莊2\n12,0.92,2,19,86,2.42,2.26,0.3,1.43,2.5,1.38,3.12,278,酒莊2\n12.72,1.81,2.2,18.8,86,2.2,2.53,0.26,1.77,3.9,1.16,3.14,714,酒莊2\n12.08,1.13,2.51,24,78,2,1.58,0.4,1.4,2.2,1.31,2.72,630,酒莊2\n13.05,3.86,2.32,22.5,85,1.65,1.59,0.61,1.62,4.8,0.84,2.01,515,酒莊2\n11.84,0.89,2.58,18,94,2.2,2.21,0.22,2.35,3.05,0.79,3.08,520,酒莊2\n12.67,0.98,2.24,18,99,2.2,1.94,0.3,1.46,2.62,1.23,3.16,450,酒莊2\n12.16,1.61,2.31,22.8,90,1.78,1.69,0.43,1.56,2.45,1.33,2.26,495,酒莊2\n11.65,1.67,2.62,26,88,1.92,1.61,0.4,1.34,2.6,1.36,3.21,562,酒莊2\n11.64,2.06,2.46,21.6,84,1.95,1.69,0.48,1.35,2.8,1,2.75,680,酒莊2\n12.08,1.33,2.3,23.6,70,2.2,1.59,0.42,1.38,1.74,1.07,3.21,625,酒莊2\n12.08,1.83,2.32,18.5,81,1.6,1.5,0.52,1.64,2.4,1.08,2.27,480,酒莊2\n12,1.51,2.42,22,86,1.45,1.25,0.5,1.63,3.6,1.05,2.65,450,酒莊2\n12.69,1.53,2.26,20.7,80,1.38,1.46,0.58,1.62,3.05,0.96,2.06,495,酒莊2\n12.29,2.83,2.22,18,88,2.45,2.25,0.25,1.99,2.15,1.15,3.3,290,酒莊2\n11.62,1.99,2.28,18,98,3.02,2.26,0.17,1.35,3.25,1.16,2.96,345,酒莊2\n12.47,1.52,2.2,19,162,2.5,2.27,0.32,3.28,2.6,1.16,2.63,937,酒莊2\n11.81,2.12,2.74,21.5,134,1.6,0.99,0.14,1.56,2.5,0.95,2.26,625,酒莊2\n12.29,1.41,1.98,16,85,2.55,2.5,0.29,1.77,2.9,1.23,2.74,428,酒莊2\n12.37,1.07,2.1,18.5,88,3.52,3.75,0.24,1.95,4.5,1.04,2.77,660,酒莊2\n12.29,3.17,2.21,18,88,2.85,2.99,0.45,2.81,2.3,1.42,2.83,406,酒莊2\n12.08,2.08,1.7,17.5,97,2.23,2.17,0.26,1.4,3.3,1.27,2.96,710,酒莊2\n12.6,1.34,1.9,18.5,88,1.45,1.36,0.29,1.35,2.45,1.04,2.77,562,酒莊2\n12.34,2.45,2.46,21,98,2.56,2.11,0.34,1.31,2.8,0.8,3.38,438,酒莊2\n11.82,1.72,1.88,19.5,86,2.5,1.64,0.37,1.42,2.06,0.94,2.44,415,酒莊2\n12.51,1.73,1.98,20.5,85,2.2,1.92,0.32,1.48,2.94,1.04,3.57,672,酒莊2\n12.42,2.55,2.27,22,90,1.68,1.84,0.66,1.42,2.7,0.86,3.3,315,酒莊2\n12.25,1.73,2.12,19,80,1.65,2.03,0.37,1.63,3.4,1,3.17,510,酒莊2\n12.72,1.75,2.28,22.5,84,1.38,1.76,0.48,1.63,3.3,0.88,2.42,488,酒莊2\n12.22,1.29,1.94,19,92,2.36,2.04,0.39,2.08,2.7,0.86,3.02,312,酒莊2\n11.61,1.35,2.7,20,94,2.74,2.92,0.29,2.49,2.65,0.96,3.26,680,酒莊2\n11.46,3.74,1.82,19.5,107,3.18,2.58,0.24,3.58,2.9,0.75,2.81,562,酒莊2\n12.52,2.43,2.17,21,88,2.55,2.27,0.26,1.22,2,0.9,2.78,325,酒莊2\n11.76,2.68,2.92,20,103,1.75,2.03,0.6,1.05,3.8,1.23,2.5,607,酒莊2\n11.41,0.74,2.5,21,88,2.48,2.01,0.42,1.44,3.08,1.1,2.31,434,酒莊2\n12.08,1.39,2.5,22.5,84,2.56,2.29,0.43,1.04,2.9,0.93,3.19,385,酒莊2\n11.03,1.51,2.2,21.5,85,2.46,2.17,0.52,2.01,1.9,1.71,2.87,407,酒莊2\n11.82,1.47,1.99,20.8,86,1.98,1.6,0.3,1.53,1.95,0.95,3.33,495,酒莊2\n12.42,1.61,2.19,22.5,108,2,2.09,0.34,1.61,2.06,1.06,2.96,345,酒莊2\n12.77,3.43,1.98,16,80,1.63,1.25,0.43,0.83,3.4,0.7,2.12,372,酒莊2\n12,3.43,2,19,87,2,1.64,0.37,1.87,1.28,0.93,3.05,564,酒莊2\n11.45,2.4,2.42,20,96,2.9,2.79,0.32,1.83,3.25,0.8,3.39,625,酒莊2\n11.56,2.05,3.23,28.5,119,3.18,5.08,0.47,1.87,6,0.93,3.69,465,酒莊2\n12.42,4.43,2.73,26.5,102,2.2,2.13,0.43,1.71,2.08,0.92,3.12,365,酒莊2\n13.05,5.8,2.13,21.5,86,2.62,2.65,0.3,2.01,2.6,0.73,3.1,380,酒莊2\n11.87,4.31,2.39,21,82,2.86,3.03,0.21,2.91,2.8,0.75,3.64,380,酒莊2\n12.07,2.16,2.17,21,85,2.6,2.65,0.37,1.35,2.76,0.86,3.28,378,酒莊2\n12.43,1.53,2.29,21.5,86,2.74,3.15,0.39,1.77,3.94,0.69,2.84,352,酒莊2\n11.79,2.13,2.78,28.5,92,2.13,2.24,0.58,1.76,3,0.97,2.44,466,酒莊2\n12.37,1.63,2.3,24.5,88,2.22,2.45,0.4,1.9,2.12,0.89,2.78,342,酒莊2\n12.04,4.3,2.38,22,80,2.1,1.75,0.42,1.35,2.6,0.79,2.57,580,酒莊2\n12.86,1.35,2.32,18,122,1.51,1.25,0.21,0.94,4.1,0.76,1.29,630,酒莊3\n12.88,2.99,2.4,20,104,1.3,1.22,0.24,0.83,5.4,0.74,1.42,530,酒莊3\n12.81,2.31,2.4,24,98,1.15,1.09,0.27,0.83,5.7,0.66,1.36,560,酒莊3\n12.7,3.55,2.36,21.5,106,1.7,1.2,0.17,0.84,5,0.78,1.29,600,酒莊3\n12.51,1.24,2.25,17.5,85,2,0.58,0.6,1.25,5.45,0.75,1.51,650,酒莊3\n12.6,2.46,2.2,18.5,94,1.62,0.66,0.63,0.94,7.1,0.73,1.58,695,酒莊3\n12.25,4.72,2.54,21,89,1.38,0.47,0.53,0.8,3.85,0.75,1.27,720,酒莊3\n12.53,5.51,2.64,25,96,1.79,0.6,0.63,1.1,5,0.82,1.69,515,酒莊3\n13.49,3.59,2.19,19.5,88,1.62,0.48,0.58,0.88,5.7,0.81,1.82,580,酒莊3\n12.84,2.96,2.61,24,101,2.32,0.6,0.53,0.81,4.92,0.89,2.15,590,酒莊3\n12.93,2.81,2.7,21,96,1.54,0.5,0.53,0.75,4.6,0.77,2.31,600,酒莊3\n13.36,2.56,2.35,20,89,1.4,0.5,0.37,0.64,5.6,0.7,2.47,780,酒莊3\n13.52,3.17,2.72,23.5,97,1.55,0.52,0.5,0.55,4.35,0.89,2.06,520,酒莊3\n13.62,4.95,2.35,20,92,2,0.8,0.47,1.02,4.4,0.91,2.05,550,酒莊3\n12.25,3.88,2.2,18.5,112,1.38,0.78,0.29,1.14,8.21,0.65,2,855,酒莊3\n13.16,3.57,2.15,21,102,1.5,0.55,0.43,1.3,4,0.6,1.68,830,酒莊3\n13.88,5.04,2.23,20,80,0.98,0.34,0.4,0.68,4.9,0.58,1.33,415,酒莊3\n12.87,4.61,2.48,21.5,86,1.7,0.65,0.47,0.86,7.65,0.54,1.86,625,酒莊3\n13.32,3.24,2.38,21.5,92,1.93,0.76,0.45,1.25,8.42,0.55,1.62,650,酒莊3\n13.08,3.9,2.36,21.5,113,1.41,1.39,0.34,1.14,9.4,0.57,1.33,550,酒莊3\n13.5,3.12,2.62,24,123,1.4,1.57,0.22,1.25,8.6,0.59,1.3,500,酒莊3\n12.79,2.67,2.48,22,112,1.48,1.36,0.24,1.26,10.8,0.48,1.47,480,酒莊3\n13.11,1.9,2.75,25.5,116,2.2,1.28,0.26,1.56,7.1,0.61,1.33,425,酒莊3\n13.23,3.3,2.28,18.5,98,1.8,0.83,0.61,1.87,10.52,0.56,1.51,675,酒莊3\n12.58,1.29,2.1,20,103,1.48,0.58,0.53,1.4,7.6,0.58,1.55,640,酒莊3\n13.17,5.19,2.32,22,93,1.74,0.63,0.61,1.55,7.9,0.6,1.48,725,酒莊3\n13.84,4.12,2.38,19.5,89,1.8,0.83,0.48,1.56,9.01,0.57,1.64,480,酒莊3\n12.45,3.03,2.64,27,97,1.9,0.58,0.63,1.14,7.5,0.67,1.73,880,酒莊3\n14.34,1.68,2.7,25,98,2.8,1.31,0.53,2.7,13,0.57,1.96,660,酒莊3\n13.48,1.67,2.64,22.5,89,2.6,1.1,0.52,2.29,11.75,0.57,1.78,620,酒莊3\n12.36,3.83,2.38,21,88,2.3,0.92,0.5,1.04,7.65,0.56,1.58,520,酒莊3\n13.69,3.26,2.54,20,107,1.83,0.56,0.5,0.8,5.88,0.96,1.82,680,酒莊3\n12.85,3.27,2.58,22,106,1.65,0.6,0.6,0.96,5.58,0.87,2.11,570,酒莊3\n12.96,3.45,2.35,18.5,106,1.39,0.7,0.4,0.94,5.28,0.68,1.75,675,酒莊3\n13.78,2.76,2.3,22,90,1.35,0.68,0.41,1.03,9.58,0.7,1.68,615,酒莊3\n13.73,4.36,2.26,22.5,88,1.28,0.47,0.52,1.15,6.62,0.78,1.75,520,酒莊3\n13.45,3.7,2.6,23,111,1.7,0.92,0.43,1.46,10.68,0.85,1.56,695,酒莊3\n12.82,3.37,2.3,19.5,88,1.48,0.66,0.4,0.97,10.26,0.72,1.75,685,酒莊3\n13.58,2.58,2.69,24.5,105,1.55,0.84,0.39,1.54,8.66,0.74,1.8,750,酒莊3\n13.4,4.6,2.86,25,112,1.98,0.96,0.27,1.11,8.5,0.67,1.92,630,酒莊3\n12.2,3.03,2.32,19,96,1.25,0.49,0.4,0.73,5.5,0.66,1.83,510,酒莊3\n12.77,2.39,2.28,19.5,86,1.39,0.51,0.48,0.64,9.9,0.57,1.63,470,酒莊3\n14.16,2.51,2.48,20,91,1.68,0.7,0.44,1.24,9.7,0.62,1.71,660,酒莊3\n13.71,5.65,2.45,20.5,95,1.68,0.61,0.52,1.06,7.7,0.64,1.74,740,酒莊3\n13.4,3.91,2.48,23,102,1.8,0.75,0.43,1.41,7.3,0.7,1.56,750,酒莊3\n13.27,4.28,2.26,20,120,1.59,0.69,0.43,1.35,10.2,0.59,1.56,835,酒莊3\n13.17,2.59,2.37,20,120,1.65,0.68,0.53,1.46,9.3,0.6,1.62,840,酒莊3\n14.13,4.1,2.74,24.5,96,2.05,0.76,0.56,1.35,9.2,0.61,1.6,560,酒莊3\n"};
+  const SAMPLE_NOTE = {
+    iris: '真實資料：Fisher（1936）量了 150 朵鳶尾花的花萼、花瓣長寬，要辨識是哪一種。這是機器學習最經典的入門資料，古典方法幾乎都能分得很準。',
+    breast_cancer: '真實資料：威斯康辛大學醫院 569 個乳房腫瘤的細胞核測量（半徑、紋理、周長等 10 項），要判斷良性或惡性。網頁版會分層抽樣 240 筆計算。只作方法比較示範，不能用於醫療判斷。',
+    wine: '真實資料：義大利同一地區 3 個酒莊、178 支葡萄酒的 13 項化學分析，要從成分猜出是哪個酒莊。',
+    karate_club: '真實資料：Zachary（1977）記錄的空手道社，34 名成員、78 段友誼（數字是一起參加活動的次數）。後來社團因教練和社長不和分裂成兩派。這裡要把 34 人平均分成兩派、讓被拆開的友誼最少，跑完會和歷史上實際的分裂比對。'
+  };
+  const SAMPLE = { cloudflare: ['CDN 請求日誌（合成）', () => E.samples.cloudflare(), 'cls'], jobs: ['14 個批次工作（合成）', () => E.samples.jobs(), 'opt'], paint: ['汽車噴漆換色 40 款車（合成）', () => E.samples.paint(), 'opt'], behavior: ['電商使用者行為（合成）', () => E.samples.behavior(), 'gen'], schedule: ['4 張訂單 × 3 條產線（合成）', () => E.samples.schedule(), 'opt'],
+    iris: ['鳶尾花（Fisher 1936，真實資料）', () => REAL.iris, 'cls'], breast_cancer: ['乳癌腫瘤（威斯康辛診斷資料，真實資料）', () => REAL.breast_cancer, 'cls'],
+    wine: ['葡萄酒產地（UCI Wine，真實資料）', () => REAL.wine, 'cls'], karate_club: ['空手道社分裂（Zachary 1977，真實資料）', () => REAL.karate_club, 'opt'] };
+  document.querySelectorAll('[data-sample]').forEach(b => b.addEventListener('click', () => { const s = SAMPLE[b.dataset.sample]; if (setData(s[1](), s[0])) { setTask(s[2]); if (b.dataset.sample === 'paint') $('suggest').textContent = '噴漆換色已轉成等價的 Ising 形式：每款車一個變數（先紅或先藍），強度是相鄰車身的關係。跨組強度越大，換色次數越少。'; if (SAMPLE_NOTE[b.dataset.sample]) $('suggest').textContent = SAMPLE_NOTE[b.dataset.sample] + ' ' + $('suggest').textContent; run(); } }));
   document.querySelectorAll('input[name=task]').forEach(r => r.addEventListener('change', renderCfg));
   $('runBtn').addEventListener('click', run);
-  $('cancelBtn').addEventListener('click', cancelRun);
+  $('cancelBtn').addEventListener('click', () => cancelRun(false));
   $('usePaste').addEventListener('click', () => setData($('paste').value, '貼上的資料'));
   // Excel on Traditional-Chinese Windows saves "CSV" as Big5; detect UTF-8 / UTF-16 / Big5 instead of assuming UTF-8
   function decodeBytes(buf){
@@ -1735,13 +1921,15 @@ self.onmessage = function(ev){
   const readFile = f => { if (!f) return; if (f.size > 15e6) { showErr('檔案超過 15 MB，請先抽樣成小檔再上傳。'); return; } const fr = new FileReader();
     fr.onload = () => { const d = decodeBytes(fr.result); if (setData(d.text, f.name) && d.enc !== 'UTF-8') $('dataInfo').textContent += '。偵測到 ' + d.enc + ' 編碼，已自動轉換；若中文仍是亂碼，請在 Excel 另存為「CSV UTF-8」。'; };
     fr.onerror = () => showErr('讀檔失敗，請再試一次。'); fr.readAsArrayBuffer(f); };
-  $('file').addEventListener('change', e => readFile(e.target.files[0]));
+  $('file').addEventListener('change', e => { readFile(e.target.files[0]); e.target.value = ''; });
   const drop = $('drop');
   ['dragenter','dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
-  ['dragleave','drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
-  drop.addEventListener('drop', e => readFile(e.dataTransfer.files[0]));
+  drop.addEventListener('dragleave', e => { e.preventDefault(); if (!drop.contains(e.relatedTarget)) drop.classList.remove('over'); });
+  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); readFile(e.dataTransfer.files[0]); });
 
   // open in a working state: run the CDN sample
   const s = SAMPLE.cloudflare; if (setData(s[1](), s[0])) { setTask('cls'); run(); }
 })();
 </script>
+</body>
+</html>

@@ -14,4 +14,9 @@ const res = E.analyzeOpt(g, () => {}, { seeds: 1 }); out.qubo = { nv: g.qubo.nv,
 const gj = E.buildGraph(E.parseCSV(fs.readFileSync(__dirname + '/../samples/jobs.csv', 'utf8')), {}); const rj = E.analyzeOpt(gj, () => {}, { seeds: 1 });
 out.jobs = { exact: rj.methods.find(m => m.name.startsWith('精確')).value, rqaoa: rj.methods.find(m => m.name.startsWith('RQAOA')).value };
 const gp = E.buildGraph(E.parseCSV(fs.readFileSync(__dirname + '/../samples/paint.csv', 'utf8')), {}); out.paint = { rqaoa: E.rqaoa(gp.n, gp.edges, 8).value };
+// 4. classification preprocessing (protocol v2): fit on fixed training rows, transform train + test
+const clsText = fs.readFileSync(__dirname + '/fixtures/cls_small.csv', 'utf8'); const tc = E.parseCSV(clsText); const Pc = E.prepareCls(tc, tc.header.length - 1);
+const trc = Pc.y.map((_, i) => i).filter(i => i % 4 !== 0), tec = Pc.y.map((_, i) => i).filter(i => i % 4 === 0);
+const pre = E._cls.fitPre(Pc, trc, 2); const T = E._cls.transformPre(pre, Pc, trc.concat(tec));
+out.cls = { names: pre.names, mu: pre.mu, sd: pre.sd, explained: pre.explained, X: T.X, Z: T.Z, tr: trc, te: tec };
 process.stdout.write(JSON.stringify(out));

@@ -1,0 +1,4 @@
+kind,a,b,value
+linear,x,,abc
+linear,y,,1
+pair,x,y,2

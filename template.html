@@ -1,5 +1,9 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>量子適用性健檢</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Sora:wght@500;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
@@ -22,8 +26,8 @@
   --accent:#78b3dd; --accent-soft:#1a2b3a; --classical:#7fa8cc; --quantum:#e69a52;
   --go:#6bcf98; --go-soft:#14301f; --hold:#e4b357; --hold-soft:#33280f; --stop:#ec8a80; --stop-soft:#3a1c1a; color-scheme:dark}
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15.5px;line-height:1.7}
-.wrap{max-width:960px;margin:0 auto;padding-block:36px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:28px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15.5px;line-height:1.7}
+.wrap{width:100%;max-width:960px;margin:0 auto;padding-block:36px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:28px}
 h1,h2,h3{margin:0;text-wrap:balance}
 h1{font-family:var(--f-display);font-size:clamp(28px,5vw,40px);line-height:1.2;letter-spacing:-.01em}
 h2{font-family:var(--f-display);font-size:21px;line-height:1.35}
@@ -55,7 +59,7 @@ a.btn{display:inline-block;text-decoration:none}
 .samples{display:flex;flex-wrap:wrap;gap:8px}
 textarea{width:100%;min-height:90px;font-family:var(--f-mono);font-size:12.5px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);padding:10px;resize:vertical}
 select,input[type=number]{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);padding:5px 8px;max-width:100%}
-.preview{overflow-x:auto;border:1px solid var(--line);border-radius:6px}
+.preview{max-width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:6px}
 table{border-collapse:collapse;width:100%;font-size:13.5px}
 th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
 th{background:var(--soft);color:var(--muted);font-weight:500;font-size:12.5px}
@@ -87,17 +91,20 @@ label.card .d{font-size:13.5px;color:var(--muted)}
 .red .lamp{color:var(--stop)} .yellow .lamp{color:var(--hold)} .green .lamp{color:var(--go)}
 .verdict h2{font-size:22px}
 .meta-row{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px;color:var(--muted)}
+#report{min-width:0}
+#repBody{display:flex;flex-direction:column;gap:18px;min-width:0}
+#repBody>*{min-width:0}
 .board{display:flex;flex-direction:column;gap:8px}
-.row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 7.5em;gap:12px;align-items:center;font-size:14px}
+.row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(6.5em,auto);gap:12px;align-items:center;font-size:14px}
 .row .nm{display:flex;flex-direction:column;line-height:1.35;min-width:0}
 .row .nm small{color:var(--muted);font-size:12px}
 .row .track{height:16px;background:var(--soft);border-radius:3px;position:relative;overflow:hidden}
 .row .fill{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--classical)}
 .row.quantum .fill{background:var(--quantum)}
 .row.quantum .nm b{color:var(--quantum)}
-.row .val{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:13.5px}
+.row .val{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:13.5px;white-space:nowrap}
 .row.best .val{font-weight:700}
-@media (max-width:560px){.row{grid-template-columns:1fr 6.5em}.row .track{grid-column:1/-1;order:3}}
+@media (max-width:560px){.row{grid-template-columns:minmax(0,1fr) auto}.row .track{grid-column:1/-1;order:3}}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
 .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--classical)}
 .legend span.q::before{background:var(--quantum)}
@@ -109,7 +116,7 @@ label.card .d{font-size:13.5px;color:var(--muted)}
 .diag .bd .x{font-size:13.5px;color:var(--muted)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media (max-width:720px){.grid2{grid-template-columns:1fr}}
-.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:6px}
+.tbl{max-width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:6px}
 details{border:1px solid var(--line);border-radius:6px;padding:10px 14px;background:var(--panel)}
 summary{cursor:pointer;font-weight:500}
 details[open] summary{margin-bottom:8px}
@@ -133,6 +140,8 @@ td.wrap{white-space:normal;min-width:16em}
 footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:6px}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
+</head>
+<body>
 
 <div class="wrap">
 <header>
@@ -163,6 +172,13 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <button class="btn" type="button" data-sample="behavior">電商使用者行為分布</button>
       <button class="btn" type="button" data-sample="schedule">4 張訂單排 3 條產線（含限制）</button>
     </div>
+    <p class="small muted" style="margin:12px 0 6px">真實資料示範（公開研究資料集，出處見 <code>samples/real/SOURCES.md</code>）：</p>
+    <div class="samples">
+      <button class="btn" type="button" data-sample="iris" title="1936 年 Fisher 量了 150 朵鳶尾花的花瓣與花萼">鳶尾花：用花瓣尺寸辨識 3 種花（約 30 秒）</button>
+      <button class="btn" type="button" data-sample="breast_cancer" title="美國威斯康辛大學醫院 569 個腫瘤的細胞核測量">乳癌腫瘤：判斷良性或惡性（約 1.5 分鐘）</button>
+      <button class="btn" type="button" data-sample="wine" title="義大利同一地區 3 個酒莊、178 支葡萄酒的化學分析">葡萄酒：用化學成分猜酒莊（約 1.5 分鐘）</button>
+      <button class="btn" type="button" data-sample="karate_club" title="1970 年代美國一個空手道社因教練和社長不和而分裂">空手道社分裂：34 人分成兩派（數秒）</button>
+    </div>
   </div>
   <div id="dataInfo" class="small muted"></div>
   <div class="preview" id="preview" hidden></div>
@@ -173,7 +189,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
   <div class="hint" id="suggest">放入資料後，系統會先猜你的問題屬於哪一類。</div>
   <div class="tasks" role="radiogroup" aria-label="問題類型">
     <label class="card"><input type="radio" name="task" value="opt" id="t-opt"><span class="t">最佳化：二選一的分組</span><span class="d">一張「誰跟誰有關係、多強」的表。例如任務分兩個時段、伺服器分兩組、訂單兩種處理。</span></label>
-    <label class="card"><input type="radio" name="task" value="cls" id="t-cls"><span class="t">分類預測</span><span class="d">每一列是一筆紀錄，有一欄是要預測的結果。例如是不是機器人、會不會流失。</span></label>
+    <label class="card"><input type="radio" name="task" value="cls" id="t-cls"><span class="t">分類預測 <span class="chip" style="font-size:11.5px">探索性</span></span><span class="d">每一列是一筆紀錄，有一欄是要預測的結果。例如是不是機器人、會不會流失。</span></label>
     <label class="card"><input type="radio" name="task" value="gen" id="t-gen"><span class="t">資料生成／分布學習 <span class="chip" style="font-size:11.5px">實驗性</span></span><span class="d">多個是／否欄位，想學它們一起出現的規律，用來產生模擬資料或偵測異常組合。</span></label>
   </div>
   <div class="cfg" id="cfg"></div>
@@ -255,8 +271,8 @@ mobile,night,added_cart,purchased
   <h2 id="h-fair">怎麼比才算公平</h2>
   <div class="grid2">
     <ul class="small">
-      <li><b>同一份資料、同一個評分方式、重複多次。</b>最佳化的隨機方法各跑 3 次；分類做 5 折交叉驗證並重複 3 次；分布學習做 3 次不同的資料切分。</li><li><b>用統計檢定判斷輸贏。</b>分類用 Nadeau–Bengio 修正 t 檢定，分布學習用逐筆配對檢定；量子模型有好幾個、挑最好的會占便宜，所以綠燈用 Bonferroni 校正後的門檻。</li>
-      <li><b>兩邊都調參數。</b>量子核函數的頻寬、古典 RBF 的寬度、正則化都只在訓練資料裡挑，測試資料不參與。</li>
+      <li><b>同一份資料、同一個評分方式、重複多次。</b>最佳化的隨機方法各跑 3 次；分類做 5 折交叉驗證並重複 3 次；分布學習做 3 次不同的資料切分。</li><li><b>用統計檢定判斷輸贏。</b>分類用巢狀交叉驗證：每一折先在訓練資料內部選出量子與古典各一個模型，再在沒看過的測試折上評分，只檢定這一組事先定好的比較（Nadeau–Bengio 修正 t 檢定，附信賴區間與效應量）；各模型的分數只供參考。分布學習用逐筆配對檢定，量子模型有好幾個，綠燈用 Bonferroni 校正後的門檻。</li>
+      <li><b>兩邊都調參數，測試資料完全不參與。</b>補缺值、類別字典、標準化、主成分分析，以及量子核函數的頻寬、古典 RBF 的寬度、正則化，都只用每一折的訓練資料計算（分類協定 v2，2026-11-21 起；之前的版本在切分前就對全部資料做前處理，已修正）。</li>
       <li><b>古典對手要夠強。</b>不只比貪婪法，也比禁忌搜尋、模擬退火、精確窮舉；分類有邏輯回歸、RBF、k 近鄰、隨機森林、神經網路；生成有 Chow-Liu 樹、混合模型和直方圖。</li>
     </ul>
     <ul class="small">
@@ -284,7 +300,7 @@ mobile,night,added_cart,purchased
   <div class="grid2">
     <ul class="small">
       <li><b>它是篩檢工具。</b>主要功能是在企業投入之前，排除「用量子沒有好處」的情況，並告訴他們該用哪個古典方法。</li>
-      <li><b>紅燈和黃燈是可靠的結論。</b>量子方法在無雜訊、參數也調過的最好情況下都沒贏，換到真機只會更差。</li>
+      <li><b>最佳化的紅燈和黃燈較可靠。</b>量子方法在無雜訊、參數也調過的最好情況下都沒贏，換到真機只會更差。分類的燈號目前是探索性結果，見下方校正實驗。</li>
       <li><b>綠燈只代表值得再測。</b>這裡的量子模擬本身跑在古典電腦上，所以就算綠燈，也不能說有量子優勢。</li>
     </ul>
     <ul class="small">
@@ -297,17 +313,19 @@ mobile,night,added_cart,purchased
 
 <section class="panel" aria-labelledby="h-calib">
   <h2 id="h-calib">門檻怎麼來的：校正實驗</h2>
-  <p class="small">我們把整套流程拿去跑「答案已知」的資料。<b>對照組</b>的資料由古典規則產生，量子不該拿綠燈，用來看誤判率；<b>植入組</b>的標籤或樣本由量子線路產生，用來看工具能不能抓到量子的好處。程式在 <code>tests/calibrate.js</code>，可重跑。</p>
+  <p class="small">我們把整套流程拿去跑「答案已知」的資料。<b>對照組</b>的資料由古典規則產生，量子不該拿綠燈，用來看誤判率；<b>植入組</b>的標籤或樣本由量子線路產生，用來看工具能不能抓到量子的好處。分類用修正後的巢狀交叉驗證（協定 v2）重跑原本 12 份，另加 12 份開發與調參時沒用過的<b>保留資料</b>（新 seed）。程式在 <code>tests/calibrate_v2.js</code>，原始結果在 <code>tests/calibration_v2.json</code>，可重跑。</p>
   <div class="tbl"><table>
     <thead><tr><th>問題</th><th>資料</th><th class="mono">份數</th><th>紅燈</th><th>黃燈</th><th>綠燈</th><th>結論</th></tr></thead>
     <tbody>
-      <tr><td>分類</td><td class="wrap">對照組：CDN 合成日誌、線性規則、同心圓規則</td><td class="mono">8</td><td class="mono">3</td><td class="mono">5</td><td class="mono">0</td><td class="wrap">沒有誤判成綠燈（誤判 0/8）</td></tr>
-      <tr><td>分類</td><td class="wrap">植入組：標籤由 ZZ 量子核函數產生</td><td class="mono">4</td><td class="mono">0</td><td class="mono">0</td><td class="mono">4</td><td class="wrap">4 份都抓到（偵測 4/4）</td></tr>
-      <tr><td>分布學習</td><td class="wrap">對照組：電商行為、馬可夫鏈</td><td class="mono">4</td><td class="mono">4</td><td class="mono">0</td><td class="mono">0</td><td class="wrap">沒有誤判（誤判 0/4）</td></tr>
-      <tr><td>分布學習</td><td class="wrap">植入組：樣本由隨機 IQP 線路產生</td><td class="mono">4</td><td class="mono">4</td><td class="mono">0</td><td class="mono">0</td><td class="wrap">一份都沒抓到（偵測 0/4）：量子模型訓練卡在局部最小值</td></tr>
+      <tr><td>分類</td><td class="wrap">對照組（原本 8 份）：CDN 合成日誌、線性規則、同心圓規則</td><td class="mono">8</td><td class="mono">3</td><td class="mono">5</td><td class="mono">0</td><td class="wrap">沒有誤判成綠燈</td></tr>
+      <tr><td>分類</td><td class="wrap">對照組（保留資料 8 份）</td><td class="mono">8</td><td class="mono">4</td><td class="mono">4</td><td class="mono">0</td><td class="wrap">沒有誤判成綠燈</td></tr>
+      <tr><td>分類</td><td class="wrap">植入組（原本 4 份）：標籤由 ZZ 量子核函數產生</td><td class="mono">4</td><td class="mono">0</td><td class="mono">0</td><td class="mono">4</td><td class="wrap">4 份都抓到</td></tr>
+      <tr><td>分類</td><td class="wrap">植入組（保留資料 4 份）</td><td class="mono">4</td><td class="mono">0</td><td class="mono">2</td><td class="mono">2</td><td class="wrap">抓到 2 份；另 2 份量子高 8–12 個百分點但未達顯著</td></tr>
+      <tr><td>分布學習</td><td class="wrap">對照組：電商行為、馬可夫鏈</td><td class="mono">4</td><td class="mono">3</td><td class="mono">1</td><td class="mono">0</td><td class="wrap">沒有誤判</td></tr>
+      <tr><td>分布學習</td><td class="wrap">植入組：樣本由隨機 IQP 線路產生</td><td class="mono">4</td><td class="mono">4</td><td class="mono">0</td><td class="mono">0</td><td class="wrap">一份都沒抓到：量子模型訓練不起來，方法本輪未修改</td></tr>
     </tbody>
   </table></div>
-  <p class="small muted">樣本數少（每組 4–8 份），只能說明大致趨勢，不能精確估計誤判率。資料體檢裡的門檻（關係強弱差距 10 倍、幾何差距比值 0.3、資料量是組合數的 2 倍）仍是經驗規則：前兩個來自隊上五輪實驗與 Huang 等（2021），沒有經過這個校正實驗，所以只用來解釋結果，不決定燈號。</p>
+  <p class="small muted">每組只有 4–8 份，只能說明大致趨勢，不能精確估計誤判率或偵測力。植入組的標籤正是用量子核函數產生的，對量子模型有利，不代表一般企業資料。舊版（切分前就對全部資料做前處理）的結果保留在 <code>tests/calibration.json</code>，只當歷史紀錄。資料體檢裡的門檻（關係強弱差距 10 倍、幾何差距比值 0.3、資料量是組合數的 2 倍）仍是經驗規則，只用來解釋結果，不決定燈號。</p>
 </section>
 
 <section class="panel" aria-labelledby="h-limit">
@@ -342,7 +360,7 @@ mobile,night,added_cart,purchased
   const E = window.QFC;
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  let table = null, source = '', worker = null, running = false, lastResult = null, suggestedMode = null;
+  let table = null, source = '', worker = null, workerUrl = null, running = false, runSeq = 0, lastResult = null, lastSource = '', suggestedMode = null;
 
   // worker from the engine source
   const glue = `
@@ -357,14 +375,23 @@ self.onmessage = function(ev){
     self.postMessage({type:'done', res});
   } catch (e) { self.postMessage({type:'error', msg: e.message || String(e)}); }
 };`;
+  function disposeWorker(){
+    if (worker) { worker.terminate(); worker = null; }
+    if (workerUrl) { URL.revokeObjectURL(workerUrl); workerUrl = null; }
+  }
   function makeWorker(){
-    try { const src = $('qfc-engine').textContent + '\n' + glue; return new Worker(URL.createObjectURL(new Blob([src], {type:'text/javascript'}))); }
-    catch(e){ return null; }
+    try {
+      disposeWorker();
+      const src = $('qfc-engine').textContent + '\n' + glue;
+      workerUrl = URL.createObjectURL(new Blob([src], {type:'text/javascript'}));
+      return new Worker(workerUrl);
+    } catch(e){ disposeWorker(); return null; }
   }
 
   function setData(text, label){
     const t = E.parseCSV(text);
     if (!t.rows.length || t.header.length < 2) { showErr('讀不到資料：請確認是 CSV 格式，而且至少有兩欄。'); return false; }
+    if (running) cancelRun(true);
     table = t; source = label; hideErr();
     $('dataInfo').textContent = '已載入「' + label + '」：' + t.rows.length.toLocaleString() + ' 筆 × ' + t.header.length + ' 欄' + (t.truncated ? '（只讀前 20,000 筆）' : '');
     const pv = $('preview'); pv.hidden = false;
@@ -372,7 +399,7 @@ self.onmessage = function(ev){
     const sg = E.suggestTask(t); suggestedMode = sg.mode || null;
     $('suggest').textContent = '系統判斷：' + sg.why;
     setTask(sg.task);
-    $('runBtn').disabled = false; $('progMsg').textContent = '準備好了';
+    $('runBtn').disabled = false; $('progMsg').textContent = '準備好了'; $('estMsg').textContent = ''; $('progBar').style.width = '0%';
     return true;
   }
   function setTask(task){ $('t-' + task).checked = true; renderCfg(); }
@@ -400,44 +427,77 @@ self.onmessage = function(ev){
   }
   function readCfg(){
     const task = currentTask();
-    if (task === 'opt') { const wv = Number($('c-w').value); return { mode: $('c-mode').value === 'spec' || $('c-mode').value === 'qubo' ? $('c-mode').value : $('c-mode').value, src: Number($('c-src').value), dst: Number($('c-dst').value), weight: wv < 0 ? -1 : wv }; }
+    if (task === 'opt') { const wv = Number($('c-w').value); return { mode: $('c-mode').value, src: Number($('c-src').value), dst: Number($('c-dst').value), weight: wv < 0 ? -1 : wv }; }
     if (task === 'cls') return { label: Number($('c-label').value) };
-    return { cols: Array.from(document.querySelectorAll('.c-col:checked')).map(x => Number(x.value)).slice(0,10) };
+    const cols = Array.from(document.querySelectorAll('.c-col:checked')).map(x => Number(x.value));
+    if (cols.length < 3) throw new Error('請至少勾選 3 個欄位才能做分布學習。');
+    return { cols };
   }
   function showErr(m){ const e = $('err'); e.innerHTML = esc(m) + ' <span class="small">看不懂或覺得是程式的問題？<a href="https://github.com/johnny-0120/quantum-fit-check/issues/new" target="_blank" rel="noopener">回報問題</a>（請不要附上機密資料）。</span>'; e.hidden = false; }
   function hideErr(){ $('err').hidden = true; }
   function prog(msg, pct){ $('progMsg').textContent = msg; if (pct != null) $('progBar').style.width = Math.max(2, Math.min(100, pct)) + '%'; }
 
   let timer = null, t0run = 0;
+  function specVarCount(){
+    const hdr = table.header.map(h => h.toLowerCase().trim());
+    const ki = hdr.indexOf('kind'), ai = hdr.indexOf('a'), bi = hdr.indexOf('b');
+    if (ki < 0 || ai < 0) return Math.max(3, Math.round(table.rows.length / 3));
+    const vars = new Set();
+    for (const r of table.rows) {
+      const k = (r[ki] || '').toLowerCase().trim(), a = (r[ai] || '').trim(), b = bi >= 0 ? (r[bi] || '').trim() : '';
+      if ((k === 'linear' || k === 'cost') && a) vars.add(a);
+      else if (k === 'pair' || k === 'conflict') { if (a) vars.add(a); if (b) vars.add(b); }
+      else if (k === 'member' && b) vars.add(b);
+    }
+    return Math.max(3, vars.size + 1);
+  }
   function estimate(task, cfg){
     const n = table.rows.length;
     if (task === 'cls') { const k = Math.min(n, 240); return Math.round(8 + 25 * k / 240); }
     if (task === 'gen') { const b = Math.min(10, (cfg.cols || []).length || table.header.length); return Math.round(3 + 6 * Math.pow(2, b) / 1024); }
-    const v = cfg.mode === 'spec' || cfg.mode === 'qubo' ? Math.max(table.rows.length / 3, 3) : (cfg.mode === 'matrix' ? table.header.length : new Set(table.rows.map(r => r[cfg.src]).concat(table.rows.map(r => r[cfg.dst]))).size);
+    const v = cfg.mode === 'spec' ? specVarCount() : cfg.mode === 'qubo' ? table.header.length + 1 : (cfg.mode === 'matrix' ? table.header.length : new Set(table.rows.map(r => r[cfg.src]).concat(table.rows.map(r => r[cfg.dst]))).size);
     return v <= 14 ? 15 : Math.round(3 + v / 30);
   }
   function stopTimer(){ clearInterval(timer); timer = null; $('cancelBtn').hidden = true; }
-  function cancelRun(){ if (!running) return; if (worker) { worker.terminate(); worker = null; } running = false; stopTimer(); $('runBtn').disabled = false; prog('已取消', 0); }
+  function cancelRun(silent){
+    if (!running) return;
+    runSeq++;
+    disposeWorker();
+    running = false; stopTimer(); $('runBtn').disabled = false; $('estMsg').textContent = '';
+    if (!silent) prog('已取消', 0);
+  }
   function run(){
     if (!table || running) return;
     const task = currentTask(); let cfg; try { cfg = readCfg(); } catch(e) { showErr('設定讀取失敗：' + e.message); return; }
-    if (task === 'opt' && cfg.weight === -1) cfg.weight = -1;
+    const mySeq = ++runSeq; const runSource = source; let gotProgress = false;
     hideErr(); running = true; $('runBtn').disabled = true; prog('開始計算…', 3);
     const est = estimate(task, cfg); t0run = Date.now(); $('cancelBtn').hidden = false; $('estMsg').textContent = '預計約 ' + est + ' 秒（依電腦速度不同）';
     timer = setInterval(() => { $('estMsg').textContent = '已經過 ' + Math.round((Date.now() - t0run) / 1000) + ' 秒，預計約 ' + est + ' 秒（依電腦速度不同）'; }, 1000);
     const finish = (res, err) => {
-      if (!running) return;
+      if (!running || mySeq !== runSeq) return;
       running = false; $('runBtn').disabled = false; stopTimer(); $('estMsg').textContent = '用了 ' + Math.round((Date.now() - t0run) / 1000) + ' 秒';
       if (err) { showErr(err); prog('沒有完成', 0); return; }
-      prog('完成', 100); lastResult = res; renderReport(res);
+      prog('完成', 100); lastResult = res; lastSource = runSource; renderReport(res, runSource);
+    };
+    const runSync = () => {
+      setTimeout(() => {
+        if (!running || mySeq !== runSeq) return;
+        try {
+          let res;
+          if (task === 'opt') { const g = (cfg.mode === 'spec' || cfg.mode === 'qubo') ? E.buildQubo(table, cfg) : E.buildGraph(table, cfg); res = E.analyzeOpt(g, prog); }
+          else if (task === 'cls') res = E.analyzeCls(E.prepareCls(table, cfg.label), prog);
+          else res = E.analyzeGen(E.prepareGen(table, cfg.cols), prog);
+          finish(res);
+        } catch(e) { finish(null, e.message || String(e)); }
+      }, 30);
     };
     if (!worker) worker = makeWorker();
     if (worker) {
-      worker.onmessage = ev => { const d = ev.data; if (d.type === 'progress') prog(d.msg, d.pct); else if (d.type === 'done') finish(d.res); else finish(null, d.msg); };
-      worker.onerror = e => { worker = null; finish(null, '計算時發生錯誤：' + (e.message || '未知錯誤')); };
+      worker.onmessage = ev => { if (mySeq !== runSeq) return; const d = ev.data; if (d.type === 'progress') { gotProgress = true; prog(d.msg, d.pct); } else if (d.type === 'done') finish(d.res); else finish(null, d.msg); };
+      worker.onerror = e => { if (mySeq !== runSeq) return; disposeWorker(); if (!gotProgress) { runSync(); return; } finish(null, '計算時發生錯誤：' + (e.message || '未知錯誤')); };
       worker.postMessage({ task, t: table, cfg });
     } else {
-      setTimeout(() => { try { let res; if (task === 'opt') { const g = (cfg.mode === 'spec' || cfg.mode === 'qubo') ? E.buildQubo(table, cfg) : E.buildGraph(table, cfg); res = E.analyzeOpt(g, prog); } else if (task === 'cls') res = E.analyzeCls(E.prepareCls(table, cfg.label), prog); else res = E.analyzeGen(E.prepareGen(table, cfg.cols), prog); finish(res); } catch(e) { finish(null, e.message); } }, 30);
+      runSync();
     }
   }
 
@@ -446,35 +506,43 @@ self.onmessage = function(ev){
   function bars(items, higherBetter, fmt){
     const vals = items.map(x => x.v); const best = higherBetter ? Math.max(...vals) : Math.min(...vals);
     let lo = Math.min(...vals), hi = Math.max(...vals);
-    if (higherBetter) { lo = Math.min(lo, 0); } else { lo = Math.min(lo, 0); }
-    const span = (hi - lo) || 1;
+    let base = lo, span = hi - lo;
+    if (span < 1e-12) { base = lo - 1; span = 1; }
+    else if (!higherBetter && lo >= 0 && hi > 0 && lo / hi > 0.5) { base = Math.max(0, lo - 0.25 * span); span = hi - base; }
+    else { base = Math.min(lo, 0); span = (hi - base) || 1; }
     return '<div class="board">' + items.map(x => {
-      const w = Math.max(3, (x.v - lo) / span * 100);
+      const w = Math.abs(hi - lo) < 1e-12 ? (higherBetter ? 100 : 50) : Math.max(3, (x.v - base) / span * 100);
       const isBest = Math.abs(x.v - best) < 1e-9;
       return '<div class="row ' + x.kind + (isBest ? ' best' : '') + '"><span class="nm"><b>' + esc(x.name) + '</b>' + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + '</span><span class="track" aria-hidden="true"><span class="fill" style="width:' + w.toFixed(1) + '%"></span></span><span class="val">' + fmt(x.v) + (isBest ? ' ★' : '') + '</span></div>';
     }).join('') + '</div><div class="legend"><span>古典方法</span><span class="q">量子方法（模擬）</span><span>★ 最好</span></div>';
   }
   function diagHTML(ds){ const L = {ok:'正常', warn:'注意', bad:'不利量子'}; return '<div class="diag">' + ds.map(d => '<span class="st ' + d.status + '">' + L[d.status] + '</span><div class="bd"><b>' + esc(d.name) + '</b><span class="v">' + esc(d.value) + '</span><span class="x">' + esc(d.explain) + '</span></div>').join('') + '</div>'; }
 
-  function renderReport(res){
-    $('repSrc').textContent = '資料：' + source;
+  function renderReport(res, srcName){
+    const src = srcName || lastSource || source;
+    $('repSrc').textContent = '資料：' + src;
     const v = res.verdict; let html = '';
     html += '<div class="verdict ' + v.level + '"><span class="lamp">' + LV[v.level] + '</span><h2>' + esc(v.title) + '</h2><ul>' + v.reasons.map(r => '<li>' + esc(r) + '</li>').join('') + '</ul></div>';
     if (res.task === 'opt') {
-      html += '<div class="meta-row"><span>' + (res.qubo ? res.qubo.nv + ' 個 0/1 變數（加 1 個參考位元）' : res.n + ' 個變數') + '</span><span>' + res.m + ' 條關係</span><span>每種隨機方法獨立跑 ' + res.seeds + ' 次</span>' + (res.qubo && res.qubo.groups.length ? '<span>' + res.qubo.groups.length + ' 條「剛好選 k 個」限制（懲罰係數 ' + res.qubo.groups[0].penalty + '）</span>' : '') + (res.sampled ? '<span>從 ' + res.originalN + ' 個節點抽樣</span>' : '') + (res.sv ? '<span>量子態完整模擬 ' + res.sv.n + ' 量子位元，每種方法 ' + res.sv.shots + ' 次量測</span>' : '<span>超過 14 個變數，QAOA／CVaR／Warm-start 未執行</span>') + '</div>';
+      const pens = res.qubo && res.qubo.groups.length ? Array.from(new Set(res.qubo.groups.map(g2 => g2.penalty))).join('／') : '';
+      html += '<div class="meta-row"><span>' + (res.qubo ? res.qubo.nv + ' 個 0/1 變數（加 1 個參考位元）' : res.n + ' 個變數') + '</span><span>' + res.m + ' 條關係</span><span>每種隨機方法獨立跑 ' + res.seeds + ' 次</span>' + (res.qubo && res.qubo.groups.length ? '<span>' + res.qubo.groups.length + ' 條「剛好選 k 個」限制（懲罰係數 ' + esc(pens) + '）</span>' : '') + (res.sampled ? '<span>從 ' + res.originalN + ' 個節點抽樣</span>' : '') + (res.sv ? '<span>量子態完整模擬 ' + res.sv.n + ' 量子位元，每種方法 ' + res.sv.shots + ' 次量測</span>' : '<span>超過 14 個量子位元，QAOA／CVaR／Warm-start 未執行</span>') + '</div>';
       const runs = m => m.deterministic ? '確定性，跑 1 次' : res.seeds + ' 次中最好；平均 ' + (+(res.qubo ? m.costMean : m.mean).toFixed(2));
-      if (res.qubo) html += '<div class="panel"><h3>每種方法找到的最低成本（越低越好）</h3>' + bars(res.methods.map(m => ({ name: m.name, kind: m.kind, v: m.cost, sub: (m.feasible ? '滿足全部限制' : '違反 ' + m.viol.length + ' 條限制') + '；' + runs(m) + '；每次 ' + fmtMs(m.ms) })), false, x => (+x.toFixed(3)).toLocaleString()) + '<p class="small muted">最好答案選了：' + esc((res.methods.find(m => m.kind === 'classical' && m.feasible) || res.methods[0]).chosen.join('、')) + '</p></div>';
+      if (res.qubo) {
+        const bestM = res.methods.filter(m => m.feasible).sort((a, b) => a.cost - b.cost)[0] || res.methods.slice().sort((a, b) => a.cost - b.cost)[0];
+        html += '<div class="panel"><h3>每種方法找到的最低成本（越低越好）</h3>' + bars(res.methods.map(m => ({ name: m.name, kind: m.kind, v: m.cost, sub: (m.feasible ? '滿足全部限制' : '違反 ' + m.viol.length + ' 條限制') + '；' + runs(m) + '；每次 ' + fmtMs(m.ms) })), false, x => (+x.toFixed(3)).toLocaleString()) + '<p class="small muted">最好答案選了：' + esc(bestM.chosen.length ? bestM.chosen.join('、') : '（未選取任何變數）') + '</p></div>';
+      }
       else html += '<div class="panel"><h3>每種方法找到的最好答案（跨組強度總和，越大越好）</h3>' + bars(res.methods.map(m => ({ name: m.name, kind: m.kind, v: m.value, sub: runs(m) + '；' + (m.note ? m.note + '；' : '') + '每次 ' + fmtMs(m.ms) })), true, x => (+x.toFixed(3)).toLocaleString()) + '</div>';
       html += '<p class="small muted">量子方法的時間是「在古典電腦上模擬」的時間，不代表量子硬體的速度，不能拿來比快慢。</p>';
       const qsv = res.methods.filter(m => m.expected != null);
       if (qsv.length) {
-        html += '<div class="panel"><h3>量子方法的細節</h3><p class="small muted">「最好的一次」只看 1024 次量測中最好的；「平均」和「抽到最佳解的機率」才看得出線路本身好不好。</p><div class="tbl"><table><thead><tr><th>方法</th><th>最好的一次</th><th>平均答案</th><th>抽到最佳解的機率</th><th>雙位元閘數</th></tr></thead><tbody>' +
-          qsv.map(m => '<tr><td>' + esc(m.name) + '</td><td class="mono">' + (+m.value.toFixed(3)) + '</td><td class="mono">' + m.expected.toFixed(2) + '</td><td class="mono">' + (m.pOpt * 100).toFixed(2) + '%</td><td class="mono">' + m.twoQ + '</td></tr>').join('') + '</tbody></table></div></div>';
+        html += '<div class="panel"><h3>量子方法的細節</h3><p class="small muted">「最好的一次」只看 1024 次量測中最好的；「平均」和「抽到最佳解的機率」才看得出線路本身好不好。</p><div class="tbl"><table><thead><tr><th>方法</th><th>' + (res.qubo ? '最低成本（最好的一次）' : '最好的一次') + '</th><th>' + (res.qubo ? '平均成本' : '平均答案') + '</th><th>抽到最佳解的機率</th><th>雙位元閘數</th></tr></thead><tbody>' +
+          qsv.map(m => '<tr><td>' + esc(m.name) + '</td><td class="mono">' + (+(res.qubo ? m.cost : m.value).toFixed(3)) + '</td><td class="mono">' + (res.qubo ? (m.expectedCost != null ? m.expectedCost.toFixed(2) : '—') : m.expected.toFixed(2)) + '</td><td class="mono">' + (m.pOpt * 100).toFixed(2) + '%</td><td class="mono">' + m.twoQ + '</td></tr>').join('') + '</tbody></table></div></div>';
       }
     } else if (res.task === 'cls') {
       html += '<div class="meta-row"><span>預測「' + esc(res.labelName) + '」</span><span>' + res.n + ' 筆</span><span>類別分布：' + res.classes.map((c,i) => esc(c) + ' ' + res.classCounts[i]).join('、') + '</span><span>量子核函數 ' + res.q + ' 量子位元</span></div>';
-      html += '<div class="panel"><h3>平衡準確率（5 折交叉驗證 × ' + res.repeats + ' 次，越高越好）</h3>' + bars(res.models.map(m => ({ name: m.name, kind: m.kind, v: m.mean, sub: '± ' + (m.sd * 100).toFixed(1) + ' 個百分點' })), true, x => (x * 100).toFixed(1) + '%') + '</div>';
-      html += '<div class="panel"><h3>量子核函數的頻寬掃描</h3><p class="small muted">頻寬越大，資料點在量子空間裡越「互不相似」；標準差掉到接近 0 就是核函數集中，模型會學不到東西。</p><div class="tbl"><table><thead><tr><th>頻寬</th><th>平均相似度</th><th>相似度標準差</th></tr></thead><tbody>' + res.concentration.map(c => '<tr><td class="mono">' + c.lam + '</td><td class="mono">' + c.mean.toFixed(3) + '</td><td class="mono">' + c.sd.toFixed(3) + '</td></tr>').join('') + '</tbody></table></div></div>';
+      html += '<div class="panel"><h3>主要比較：各折內層選出的量子 vs 古典</h3><p class="small">量子 ' + (res.quantum.mean * 100).toFixed(1) + '%，古典 ' + (res.classical.mean * 100).toFixed(1) + '%；差 ' + (res.diffMean * 100).toFixed(2) + ' 個百分點（95% 信賴區間 ' + (res.test.ci[0] * 100).toFixed(2) + ' ～ ' + (res.test.ci[1] * 100).toFixed(2) + '），效應量 ' + res.test.effect.toFixed(2) + '。量子最常選：' + esc(res.quantum.picks.map(p => p[0] + ' ' + p[1] + ' 折').join('、')) + '；古典最常選：' + esc(res.classical.picks.map(p => p[0] + ' ' + p[1] + ' 折').join('、')) + '。</p><p class="small muted">驗證協定 ' + esc(res.protocol) + '。燈號只看這一組比較；下面各模型的分數只供參考，沒有做檢定。</p></div>';
+      html += '<div class="panel"><h3>各模型平衡準確率（參考用；5 折交叉驗證 × ' + res.repeats + ' 次，每折參數由內層 ' + res.innerFolds + ' 折選出，越高越好）</h3>' + bars(res.models.map(m => ({ name: m.name, kind: m.kind, v: m.mean, sub: '± ' + (m.sd * 100).toFixed(1) + ' 個百分點' })), true, x => (x * 100).toFixed(1) + '%') + '</div>';
+      html += '<div class="panel"><h3>量子核函數集中度（第 1 折訓練資料、選用頻寬）</h3><p class="small muted">頻寬越大，資料點在量子空間裡越「互不相似」；標準差掉到接近 0 就是核函數集中，模型會學不到東西。</p><div class="tbl"><table><thead><tr><th>頻寬</th><th>平均相似度</th><th>相似度標準差</th></tr></thead><tbody>' + res.concentration.map(c => '<tr><td class="mono">' + c.lam + '</td><td class="mono">' + c.mean.toFixed(3) + '</td><td class="mono">' + c.sd.toFixed(3) + '</td></tr>').join('') + '</tbody></table></div></div>';
     } else {
       html += '<p class="hint">這個模組還是實驗性的：校正實驗中，即使資料本身由量子線路產生，量子生成模型也沒有贏過古典模型，因為訓練會卡在局部最小值。所以它目前只能幫你確認「古典就夠了」，還不能偵測量子的好處。</p>';
       html += '<div class="meta-row"><span>' + res.nb + ' 個是／否欄位</span><span>訓練 ' + res.nTrain + ' 筆、測試 ' + res.nTest + ' 筆</span></div>';
@@ -488,17 +556,26 @@ self.onmessage = function(ev){
         '<div><b class="small">' + (rc.alts.length ? '其他也不錯的選擇' : '') + '</b><ul class="small">' + rc.alts.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></div></div>' +
         '<div><b class="small">下一步</b><ol class="small">' + rc.steps.map(t => '<li>' + esc(t) + '</li>').join('') + '</ol></div></div>';
     }
+    if (res.qubo && /空手道社/.test(src) && REAL.karate_club_truth) {
+      const truth = REAL.karate_club_truth.trim().split('\n').slice(1).map(l => l.split(','));
+      const rows = res.methods.filter(m => m.feasible).sort((a, b) => a.cost - b.cost).slice(0, 3).map(m => { const A = new Set(m.chosen); const hiA = A.has(truth[0][0]); let ok = 0; truth.forEach(([nm, c]) => { if ((A.has(nm) === hiA) === c.startsWith('教練')) ok++; }); return '<tr><td>' + esc(m.name) + '</td><td class="mono">' + (+m.cost.toFixed(1)) + '</td><td class="mono">' + ok + '／34</td></tr>'; }).join('');
+      html += '<div class="panel"><h3>和歷史上的實際分裂比對</h3><p class="small">把找到的兩派和 1970 年代空手道社實際分裂（跟教練 Mr. Hi 走，或跟社長 John A. 走）逐人比對。被拆開的友誼越少（成本越低），越接近實際情形。</p><div class="tbl"><table><thead><tr><th>方法</th><th>被拆開的友誼強度</th><th>和實際分裂一致的人數</th></tr></thead><tbody>' + rows + '</tbody></table></div><p class="small muted">依 Zachary（1977）的紀錄，兩派各 17 人；這裡也規定平均分成 17 比 17。</p></div>';
+    }
     html += '<div class="panel"><h3>資料體檢</h3>' + diagHTML(res.diagnostics) + '</div>';
-    html += '<div class="run"><button class="btn" type="button" id="copyRep">複製文字報告</button><span class="small muted" id="copyMsg"></span></div>';
+    html += '<div class="run"><button class="btn" type="button" id="copyRep">複製文字報告</button><button class="btn" type="button" id="dlMd">下載報告（Markdown）</button><button class="btn" type="button" id="dlJson">下載原始結果（JSON）</button><span class="small muted" id="copyMsg"></span></div>';
     html += '<textarea id="repText" readonly hidden></textarea>';
     $('repBody').className = ''; $('repBody').innerHTML = html;
-    $('copyRep').onclick = () => { const txt = textReport(res); const ta = $('repText'); ta.value = txt; navigator.clipboard && navigator.clipboard.writeText(txt).then(() => { $('copyMsg').textContent = '已複製'; }, () => { ta.hidden = false; ta.select(); $('copyMsg').textContent = '請手動複製下方文字'; }); if (!navigator.clipboard) { ta.hidden = false; ta.select(); } };
+    const dl = (name, text, type) => { const a = document.createElement('a'); const u = URL.createObjectURL(new Blob([text], { type })); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); };
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    $('dlMd').onclick = () => dl('quantum-fit-check-report-' + stamp + '.md', textReport(res, src), 'text/markdown;charset=utf-8');
+    $('dlJson').onclick = () => dl('quantum-fit-check-result-' + stamp + '.json', JSON.stringify({ source: src, generated: new Date().toISOString(), result: res }, null, 1), 'application/json');
+    $('copyRep').onclick = () => { const txt = textReport(res, src); const ta = $('repText'); ta.value = txt; navigator.clipboard && navigator.clipboard.writeText(txt).then(() => { $('copyMsg').textContent = '已複製'; }, () => { ta.hidden = false; ta.select(); $('copyMsg').textContent = '請手動複製下方文字'; }); if (!navigator.clipboard) { ta.hidden = false; ta.select(); $('copyMsg').textContent = '請手動複製下方文字'; } };
   }
-  function textReport(res){
+  function textReport(res, srcName){
     const L = { red: '紅燈', yellow: '黃燈', green: '綠燈' }; const v = res.verdict; const out = [];
-    out.push('# 量子適用性健檢報告', '資料：' + source, '結論：' + L[v.level] + '｜' + v.title, ...v.reasons.map(r => '- ' + r), '');
+    out.push('# 量子適用性健檢報告', '資料：' + (srcName || lastSource || source), '結論：' + L[v.level] + '｜' + v.title, ...v.reasons.map(r => '- ' + r), '');
     if (res.task === 'opt') { out.push('| 方法 | 類型 | 最好答案 | 時間 |', '|---|---|---|---|'); res.methods.forEach(m => out.push('| ' + m.name + ' | ' + (m.kind === 'quantum' ? '量子(模擬)' : '古典') + ' | ' + (res.qubo ? '成本 ' + (+m.cost.toFixed(3)) + (m.feasible ? '' : '（違反限制）') : (+m.value.toFixed(3))) + ' | ' + fmtMs(m.ms) + ' |')); }
-    else if (res.task === 'cls') { out.push('| 模型 | 類型 | 平衡準確率 |', '|---|---|---|'); res.models.forEach(m => out.push('| ' + m.name + ' | ' + (m.kind === 'quantum' ? '量子(模擬)' : '古典') + ' | ' + (m.mean * 100).toFixed(1) + '% ± ' + (m.sd * 100).toFixed(1) + ' |')); }
+    else if (res.task === 'cls') { out.push('驗證協定：' + res.protocol + '（探索性）', '主要比較（各折內層選出）：量子 ' + (res.quantum.mean * 100).toFixed(1) + '% vs 古典 ' + (res.classical.mean * 100).toFixed(1) + '%，差 ' + (res.diffMean * 100).toFixed(2) + ' 個百分點，95% 信賴區間 ' + (res.test.ci[0] * 100).toFixed(2) + ' ～ ' + (res.test.ci[1] * 100).toFixed(2) + '，t = ' + res.test.t.toFixed(2) + '，p(量子較好) = ' + res.test.pGreater.toFixed(3) + '，p(古典較好) = ' + res.test.pLess.toFixed(3), '逐折差值：' + res.diffs.map(d => (d * 100).toFixed(1)).join(', '), '', '各模型（參考用，未檢定）：', '| 模型 | 類型 | 平衡準確率 |', '|---|---|---|'); res.models.forEach(m => out.push('| ' + m.name + ' | ' + (m.kind === 'quantum' ? '量子(模擬)' : '古典') + ' | ' + (m.mean * 100).toFixed(1) + '% ± ' + (m.sd * 100).toFixed(1) + ' |')); }
     else { out.push('| 模型 | 類型 | 測試 bits/筆 |', '|---|---|---|'); res.models.forEach(m => out.push('| ' + m.name + ' | ' + (m.kind === 'quantum' ? '量子(模擬)' : '古典') + ' | ' + m.test.toFixed(3) + ' |')); }
     if (res.recommend) { out.push('', '## 建議的古典方法：' + res.recommend.primary, res.recommend.why, ...res.recommend.tools.map(t => '- 工具：' + t), ...res.recommend.steps.map(t => '- 下一步：' + t)); }
     out.push('', '## 資料體檢'); res.diagnostics.forEach(d => out.push('- [' + d.status + '] ' + d.name + '：' + d.value));
@@ -507,11 +584,20 @@ self.onmessage = function(ev){
   }
 
   // events
-  const SAMPLE = { cloudflare: ['CDN 請求日誌（合成）', () => E.samples.cloudflare(), 'cls'], jobs: ['14 個批次工作（合成）', () => E.samples.jobs(), 'opt'], paint: ['汽車噴漆換色 40 款車（合成）', () => E.samples.paint(), 'opt'], behavior: ['電商使用者行為（合成）', () => E.samples.behavior(), 'gen'], schedule: ['4 張訂單 × 3 條產線（合成）', () => E.samples.schedule(), 'opt'] };
-  document.querySelectorAll('[data-sample]').forEach(b => b.addEventListener('click', () => { const s = SAMPLE[b.dataset.sample]; if (setData(s[1](), s[0])) { setTask(s[2]); if (b.dataset.sample === 'paint') $('suggest').textContent = '噴漆換色已轉成等價的 Ising 形式：每款車一個變數（先紅或先藍），強度是相鄰車身的關係。跨組強度越大，換色次數越少。'; run(); } }));
+  const REAL = /*__REAL__*/{};
+  const SAMPLE_NOTE = {
+    iris: '真實資料：Fisher（1936）量了 150 朵鳶尾花的花萼、花瓣長寬，要辨識是哪一種。這是機器學習最經典的入門資料，古典方法幾乎都能分得很準。',
+    breast_cancer: '真實資料：威斯康辛大學醫院 569 個乳房腫瘤的細胞核測量（半徑、紋理、周長等 10 項），要判斷良性或惡性。網頁版會分層抽樣 240 筆計算。只作方法比較示範，不能用於醫療判斷。',
+    wine: '真實資料：義大利同一地區 3 個酒莊、178 支葡萄酒的 13 項化學分析，要從成分猜出是哪個酒莊。',
+    karate_club: '真實資料：Zachary（1977）記錄的空手道社，34 名成員、78 段友誼（數字是一起參加活動的次數）。後來社團因教練和社長不和分裂成兩派。這裡要把 34 人平均分成兩派、讓被拆開的友誼最少，跑完會和歷史上實際的分裂比對。'
+  };
+  const SAMPLE = { cloudflare: ['CDN 請求日誌（合成）', () => E.samples.cloudflare(), 'cls'], jobs: ['14 個批次工作（合成）', () => E.samples.jobs(), 'opt'], paint: ['汽車噴漆換色 40 款車（合成）', () => E.samples.paint(), 'opt'], behavior: ['電商使用者行為（合成）', () => E.samples.behavior(), 'gen'], schedule: ['4 張訂單 × 3 條產線（合成）', () => E.samples.schedule(), 'opt'],
+    iris: ['鳶尾花（Fisher 1936，真實資料）', () => REAL.iris, 'cls'], breast_cancer: ['乳癌腫瘤（威斯康辛診斷資料，真實資料）', () => REAL.breast_cancer, 'cls'],
+    wine: ['葡萄酒產地（UCI Wine，真實資料）', () => REAL.wine, 'cls'], karate_club: ['空手道社分裂（Zachary 1977，真實資料）', () => REAL.karate_club, 'opt'] };
+  document.querySelectorAll('[data-sample]').forEach(b => b.addEventListener('click', () => { const s = SAMPLE[b.dataset.sample]; if (setData(s[1](), s[0])) { setTask(s[2]); if (b.dataset.sample === 'paint') $('suggest').textContent = '噴漆換色已轉成等價的 Ising 形式：每款車一個變數（先紅或先藍），強度是相鄰車身的關係。跨組強度越大，換色次數越少。'; if (SAMPLE_NOTE[b.dataset.sample]) $('suggest').textContent = SAMPLE_NOTE[b.dataset.sample] + ' ' + $('suggest').textContent; run(); } }));
   document.querySelectorAll('input[name=task]').forEach(r => r.addEventListener('change', renderCfg));
   $('runBtn').addEventListener('click', run);
-  $('cancelBtn').addEventListener('click', cancelRun);
+  $('cancelBtn').addEventListener('click', () => cancelRun(false));
   $('usePaste').addEventListener('click', () => setData($('paste').value, '貼上的資料'));
   // Excel on Traditional-Chinese Windows saves "CSV" as Big5; detect UTF-8 / UTF-16 / Big5 instead of assuming UTF-8
   function decodeBytes(buf){
@@ -525,13 +611,15 @@ self.onmessage = function(ev){
   const readFile = f => { if (!f) return; if (f.size > 15e6) { showErr('檔案超過 15 MB，請先抽樣成小檔再上傳。'); return; } const fr = new FileReader();
     fr.onload = () => { const d = decodeBytes(fr.result); if (setData(d.text, f.name) && d.enc !== 'UTF-8') $('dataInfo').textContent += '。偵測到 ' + d.enc + ' 編碼，已自動轉換；若中文仍是亂碼，請在 Excel 另存為「CSV UTF-8」。'; };
     fr.onerror = () => showErr('讀檔失敗，請再試一次。'); fr.readAsArrayBuffer(f); };
-  $('file').addEventListener('change', e => readFile(e.target.files[0]));
+  $('file').addEventListener('change', e => { readFile(e.target.files[0]); e.target.value = ''; });
   const drop = $('drop');
   ['dragenter','dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
-  ['dragleave','drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
-  drop.addEventListener('drop', e => readFile(e.dataTransfer.files[0]));
+  drop.addEventListener('dragleave', e => { e.preventDefault(); if (!drop.contains(e.relatedTarget)) drop.classList.remove('over'); });
+  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); readFile(e.dataTransfer.files[0]); });
 
   // open in a working state: run the CDN sample
   const s = SAMPLE.cloudflare; if (setData(s[1](), s[0])) { setTask('cls'); run(); }
 })();
 </script>
+</body>
+</html>

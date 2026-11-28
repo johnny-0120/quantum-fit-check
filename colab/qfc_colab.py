@@ -37,17 +37,30 @@ print(df.shape); df.head()
 
 # %%
 def build_graph(df):
+    if SRC is None and DST is None and df.shape[0] == df.shape[1] and df.shape[0] >= 3:
+        try:
+            M = df.values.astype(float)
+            if np.isfinite(M).all():
+                n = M.shape[0]
+                E = [(i, j, 0.5 * (M[i, j] + M[j, i])) for i in range(n) for j in range(i + 1, n) if M[i, j] + M[j, i] != 0]
+                return n, np.array(E, float) if E else np.empty((0, 3), float)
+        except (TypeError, ValueError):
+            pass
     s, d = SRC or df.columns[0], DST or df.columns[1]
     w = WEIGHT or (df.columns[2] if df.shape[1] >= 3 else None)
-    labels = pd.Index(pd.unique(pd.concat([df[s].astype(str), df[d].astype(str)])))
-    a, b = labels.get_indexer(df[s].astype(str)), labels.get_indexer(df[d].astype(str))
-    ww = df[w].astype(float).values if w else np.ones(len(df))
-    E = {}
-    for i, j, x in zip(a, b, ww):
-        if i == j or x == 0: continue
-        k = (min(i, j), max(i, j)); E[k] = E.get(k, 0) + x
-    edges = np.array([(i, j, x) for (i, j), x in E.items() if x != 0], float)
-    return len(labels), edges
+    E, names, idx = {}, [], {}
+    def gid(x):
+        if x not in idx: idx[x] = len(names); names.append(x)
+        return idx[x]
+    sa, sb = df[s].astype(str), df[d].astype(str)
+    ww = pd.to_numeric(df[w], errors='coerce').values if w else np.ones(len(df))
+    for a, b, x in zip(sa, sb, ww):
+        a, b = a.strip(), b.strip()
+        if not a or not b or a == b or not np.isfinite(x) or x == 0: continue
+        i, j = gid(a), gid(b)
+        k = (min(i, j), max(i, j)); E[k] = E.get(k, 0) + float(x)
+    edges = np.array([(i, j, x) for (i, j), x in E.items() if x != 0], float) if E else np.empty((0, 3), float)
+    return len(names), edges
 
 def build_qubo(df):
     """0/1 problem → Ising with one reference spin. Spec table rows: kind,a,b,value[,penalty]
@@ -63,22 +76,33 @@ def build_qubo(df):
         if i != j: k = (min(i, j), max(i, j)); M[k] = M.get(k, 0) + v
     if 'kind' in cols:
         for _, r in d.iterrows():
-            kind = str(r['kind']).strip().lower(); a = r.get('a'); b = r.get('b'); v = float(r['value']) if 'value' in cols and pd.notna(r.get('value')) else 0.0
-            if kind in ('linear', 'cost'): i = vid(a); lin[i] = lin.get(i, 0) + v; olin[i] = olin.get(i, 0) + v
-            elif kind in ('pair', 'conflict'): i, j = vid(a), vid(b); addp(pairs, i, j, v); addp(opairs, i, j, v)
-            elif kind == 'member': groups.setdefault(a, {'k': 1, 'm': [], 'p': None})['m'].append(vid(b))
-            elif kind in ('choose', 'exactly'):
-                g = groups.setdefault(a, {'k': 1, 'm': [], 'p': None}); g['k'] = int(float(b)) if pd.notna(b) and str(b) != '' else 1
-                if 'penalty' in cols and pd.notna(r.get('penalty')) and str(r.get('penalty')) != '': g['p'] = float(r['penalty'])
+            kind = str(r['kind']).strip().lower()
+            a = '' if pd.isna(r.get('a')) else str(r.get('a')).strip()
+            b = '' if pd.isna(r.get('b')) else str(r.get('b')).strip()
+            raw_v = r.get('value') if 'value' in cols else None
+            v = float(raw_v) if raw_v is not None and pd.notna(raw_v) and str(raw_v).strip() != '' else 0.0
+            if kind in ('linear', 'cost') and a: i = vid(a); lin[i] = lin.get(i, 0) + v; olin[i] = olin.get(i, 0) + v
+            elif kind in ('pair', 'conflict') and a and b:
+                i, j = vid(a), vid(b)
+                if i == j: lin[i] = lin.get(i, 0) + v; olin[i] = olin.get(i, 0) + v
+                else: addp(pairs, i, j, v); addp(opairs, i, j, v)
+            elif kind == 'member' and a and b: groups.setdefault(a, {'k': 1, 'm': [], 'p': None})['m'].append(vid(b))
+            elif kind in ('choose', 'exactly') and a:
+                g = groups.setdefault(a, {'k': 1, 'm': [], 'p': None}); g['k'] = int(float(b)) if b != '' else 1
+                if 'penalty' in cols and pd.notna(r.get('penalty')) and str(r.get('penalty')).strip() != '': g['p'] = float(r['penalty'])
     else:  # square QUBO matrix
         M = df.values.astype(float); names = [str(c) for c in df.columns]
+        if M.shape[0] != M.shape[1]: raise ValueError('QUBO 矩陣必須是方陣（列數 = 欄數）。')
         for i in range(len(names)):
             lin[i] = olin[i] = M[i, i]
             for j in range(i + 1, len(names)):
                 if M[i, j] + M[j, i]: pairs[(i, j)] = opairs[(i, j)] = M[i, j] + M[j, i]
-    nv = len(names); sens = max(abs(olin.get(i, 0)) + sum(abs(v) for (a, b), v in opairs.items() if i in (a, b)) for i in range(nv))
+    nv = len(names)
+    if nv < 2: raise ValueError('規格表至少要有 2 個變數。')
+    sens = max(abs(olin.get(i, 0)) + sum(abs(v) for (a, b), v in opairs.items() if i in (a, b)) for i in range(nv))
     c0 = 0.0
     for g in groups.values():
+        g['m'] = list(dict.fromkeys(g['m']))
         P = g['p'] if g['p'] is not None else max(1.0, 2 * sens); g['p'] = P; k = g['k']
         for i in g['m']: lin[i] = lin.get(i, 0) + P * (1 - 2 * k)
         for x, y in itertools.combinations(g['m'], 2): addp(pairs, x, y, 2 * P)
@@ -87,7 +111,8 @@ def build_qubo(df):
     for i, a in lin.items(): cst += a / 2; h[i] -= a / 2
     for (i, j), b in pairs.items(): cst += b / 4; h[i] -= b / 4; h[j] -= b / 4; J[(i, j)] = J.get((i, j), 0) + b / 4
     E = [(i, j, v) for (i, j), v in J.items() if abs(v) > 1e-12] + [(i, nv, h[i]) for i in range(nv) if abs(h[i]) > 1e-12]
-    edges = np.array(E, float); meta = {'nv': nv, 'names': names, 'const': cst, 'sumW': float(edges[:, 2].sum()), 'olin': olin, 'opairs': opairs, 'groups': groups}
+    edges = np.array(E, float) if E else np.empty((0, 3), float)
+    meta = {'nv': nv, 'names': names, 'const': cst, 'sumW': float(edges[:, 2].sum()) if len(edges) else 0.0, 'olin': olin, 'opairs': opairs, 'groups': groups}
     return nv + 1, edges, meta
 
 def decode_qubo(meta, z):
@@ -184,14 +209,35 @@ def rqaoa(n, edges, ncut=8):
             if abs(nv) < 1e-12: adj[v].pop(w, None); adj[w].pop(v, None)
             else: adj[v][w] = nv; adj[w][v] = nv
         adj[u].clear(); active.discard(u); stack.append((u, v, s))
-    rest = sorted(active); bestE, bz = np.inf, None
-    for bits in itertools.product([1, -1], repeat=len(rest)):
-        zz = dict(zip(rest, bits)); e = sum(J * zz[a] * zz[w] for a in rest for w, J in adj[a].items() if w in zz and w > a)
-        if e < bestE: bestE, bz = e, zz
+    rest = [v for v in sorted(active) if adj[v]]
     z = np.ones(n, int)
-    for a, s_ in bz.items(): z[a] = s_
+    if 0 < len(rest) <= 20:
+        bestE, bz = np.inf, None
+        for bits in itertools.product([1, -1], repeat=len(rest)):
+            zz = dict(zip(rest, bits)); e = sum(J * zz[a] * zz[w] for a in rest for w, J in adj[a].items() if w in zz and w > a)
+            if e < bestE: bestE, bz = e, zz
+        for a, s_ in bz.items(): z[a] = s_
+    elif len(rest) > 20:
+        pos = {v: i for i, v in enumerate(rest)}
+        subA = [[(pos[w], J) for w, J in adj[v].items() if w in pos] for v in rest]
+        subZ = local_search(len(rest), subA, np.ones(len(rest), int))
+        for i, v in enumerate(rest): z[v] = int(subZ[i])
     for u, v, s in reversed(stack): z[u] = s * z[v]
     return z
+
+def z_of(idx, n):
+    return np.array([1 - 2 * ((int(idx) >> q) & 1) for q in range(n)], int)
+
+def _warm_state(warm):
+    psi = np.ones(1, complex)
+    for q in range(len(warm)):
+        psi = np.kron(np.array([math.cos(warm[q] / 2), math.sin(warm[q] / 2)]), psi)
+    return psi
+
+def _cvar_val(pr, C, order, cvar):
+    acc = np.cumsum(pr[order]); m = acc < cvar; tail = pr[order] * m
+    k = int(np.searchsorted(acc, cvar, side='left')); extra = max(0.0, cvar - (float(acc[k - 1]) if k > 0 else 0.0))
+    return float((tail @ C[order] + extra * C[order][min(k, len(C) - 1)]) / cvar)
 
 def qaoa_sv(n, edges, p=1, cvar=None, warm=None, shots=1024):
     sc = np.max(np.abs(edges[:, 2])); x = np.arange(2 ** n)
@@ -201,10 +247,7 @@ def qaoa_sv(n, edges, p=1, cvar=None, warm=None, shots=1024):
     order = np.argsort(C)
     def run(par):
         g, b = par[:p], par[p:]
-        if warm is None: psi = np.full(2 ** n, 2 ** (-n / 2), complex)
-        else:
-            psi = np.ones(1, complex)
-            for q in reversed(range(n)): psi = np.kron(np.array([math.cos(warm[q] / 2), math.sin(warm[q] / 2)]), psi)
+        psi = np.full(2 ** n, 2 ** (-n / 2), complex) if warm is None else _warm_state(warm)
         for l in range(p):
             psi = psi * np.exp(-1j * g[l] * C)
             for q in range(n):
@@ -216,14 +259,16 @@ def qaoa_sv(n, edges, p=1, cvar=None, warm=None, shots=1024):
         return np.abs(psi) ** 2
     def obj(par):
         pr = run(par)
-        if cvar is None: return float(pr @ C)
-        acc = np.cumsum(pr[order]); m = acc <= cvar; tail = pr[order] * m
-        k = np.searchsorted(acc, cvar); extra = cvar - (acc[k - 1] if k > 0 else 0)
-        return float((tail @ C[order] + extra * C[order][min(k, len(C) - 1)]) / cvar)
+        return float(pr @ C) if cvar is None else _cvar_val(pr, C, order, cvar)
     grid = [np.r_[[g * (l + 1) / p for l in range(p)], [b * (p - l) / p for l in range(p)]] for g in np.linspace(0.25, 2.9, 10) for b in np.linspace(0.15, 1.4, 8)]
     x0 = min(grid, key=obj); res = minimize(obj, x0, method='Nelder-Mead', options={'maxiter': 80 + 40 * p})
-    pr = run(res.x)  # optimisation is deterministic; repeat only the measurement
-    return [float(K[rng.choice(2 ** n, size=shots, p=pr / pr.sum())].max()) for _ in range(SEEDS)], float(pr @ K)
+    pr = run(res.x); prob = pr / pr.sum()  # optimisation is deterministic; repeat only the measurement
+    vals, best_i = [], None
+    for _ in range(SEEDS):
+        samp = rng.choice(2 ** n, size=shots, p=prob)
+        j = int(samp[np.argmax(K[samp])]); vals.append(float(K[j]))
+        if best_i is None or K[j] > K[best_i]: best_i = j
+    return vals, z_of(best_i, n), float(pr @ K)
 
 def gw_mixing(n, A, edges, rounds=64):  # Goemans–Williamson SDP via low-rank mixing method + hyperplane rounding
     k = min(12, max(2, math.ceil(math.sqrt(2 * n)))); V = rng.standard_normal((n, k)); V /= np.linalg.norm(V, axis=1, keepdims=True)
@@ -259,7 +304,13 @@ def anneal(n, edges, shots=1024):  # simulated quantum annealing, H(s) = -(1-s)�
         Kst = min(120, max(10, 4 * T)); dt = T / Kst; s = (np.arange(Kst) + 0.5) / Kst
         pr = evolve(n, C, dt * s, -dt * (1 - s)); e = pr @ C
         if best is None or e < best[0]: best = (e, pr)
-    pr = best[1]; return [float(K[rng.choice(2 ** n, size=shots, p=pr / pr.sum())].max()) for _ in range(SEEDS)]
+    prob = best[1] / best[1].sum()
+    vals, best_i = [], None
+    for _ in range(SEEDS):
+        samp = rng.choice(2 ** n, size=shots, p=prob)
+        j = int(samp[np.argmax(K[samp])]); vals.append(float(K[j]))
+        if best_i is None or K[j] > K[best_i]: best_i = j
+    return vals, z_of(best_i, n)
 
 def he_probs(n, th, L):  # real-amplitude hardware-efficient circuit: RY layer + L × (CZ chain + RY layer)
     x = np.arange(2 ** n); cz = np.ones(2 ** n)
@@ -284,17 +335,19 @@ def train_he(n, L, dLdp, steps, lr=0.05):  # Adam + exact parameter-shift gradie
     return he_probs(n, th, L), P
 
 def grover_adaptive(K):  # Dürr–Høyer / Gilliam et al. threshold search with exact amplification statistics
-    N = len(K); srt = np.sort(K); y = K[rng.integers(N)]; calls = 0; m = 1.0; since = 0; cap = math.sqrt(N)
+    N = len(K); ord_idx = np.argsort(K); srt = K[ord_idx]; yi = int(rng.integers(N)); y = K[yi]; calls = 0; m = 1.0; since = 0; cap = math.sqrt(N)
     while since < 4 * cap + 8:
         M = N - np.searchsorted(srt, y + 1e-9, side='right'); k = int(rng.integers(max(1, int(m)))); calls += k
         ps = math.sin((2 * k + 1) * math.asin(math.sqrt(M / N))) ** 2 if M else 0
-        if rng.random() < ps: y = srt[N - M + rng.integers(M)]; m = 1; since = 0
+        if rng.random() < ps: j = N - M + int(rng.integers(M)); yi = int(ord_idx[j]); y = srt[j]; m = 1; since = 0
         else: since += k + 1; m = min(m * 1.2, cap)
-    return float(y), calls
+    return float(y), calls, yi
 
-def recommend_opt(n, edges, res):
-    A = adj_lists(n, edges); col = {}; bip = True
+def recommend_opt(n, edges, res, nd=None, is_qubo=False):
+    nd = n if nd is None else nd
+    A = adj_lists(n, edges); col = {}; bip = not is_qubo
     for s in range(n):
+        if not bip: break
         if s in col: continue
         col[s] = 1; st = [s]
         while st and bip:
@@ -304,7 +357,7 @@ def recommend_opt(n, edges, res):
                 elif col[v_] == col[u]: bip = False
     pos = (edges[:, 2] > 0).all(); cl = res[res.類型 == 'classical']; top = cl[cl.最好答案 >= cl.最好答案.max() - 1e-9].sort_values('秒').iloc[0]
     if bip and pos: return '二分圖兩色著色（廣度優先搜尋）：一步得到保證最佳解。工具：networkx nx.bipartite.color'
-    if n <= 25: return f'精確求解：只有 {n} 個變數，用 Google OR-Tools CP-SAT 或 Gurobi 可保證最佳（「{top.方法}」{top.秒:.3f} 秒已找到最好答案）。'
+    if nd <= 25: return f'精確求解：只有 {nd} 個變數，用 Google OR-Tools CP-SAT 或 Gurobi 可保證最佳（「{top.方法}」{top.秒:.3f} 秒已找到最好答案）。'
     return (f'建議用「{top.方法}」（最快拿到最好答案，{top.秒:.3f} 秒）。其他選擇：禁忌搜尋／模擬退火多起點平行；'
             '要品質保證用 OR-Tools 或 Gurobi 整數規劃設時間上限（看 MIP gap）' + ('；GW 半定規劃保證 ≥ 87.8% 最佳（cvxpy）' if pos else '') + '。')
 
@@ -312,14 +365,21 @@ def analyze_opt(df):
     meta = None
     if 'kind' in [c.lower() for c in df.columns] or QUBO_MATRIX: n, edges, meta = build_qubo(df)
     else: n, edges = build_graph(df)
+    if n < 3 or len(edges) == 0: raise ValueError('關係網路至少需要 3 個節點和 1 條關係。')
     A = adj_lists(n, edges); out = []; nd = meta['nv'] if meta else n
-    def run(name, kind, fn, reps=SEEDS):  # fn returns z (array) or list of values; every random method is run `reps` times
+    def run(name, kind, fn, reps=SEEDS, denom=None):  # fn returns z (array), list of values, or (vals, best_z)
         vals, zs, t0 = [], [], time.time()
         for _ in range(reps):
             o = fn()
+            if isinstance(o, tuple):
+                vals += o[0]
+                if o[1] is not None: zs.append(o[1])
+                break
             if isinstance(o, list): vals += o; break
             vals.append(cut(edges, o)); zs.append(o)
-        z = zs[int(np.argmax(vals))] if zs else None; row = {'方法': name, '類型': kind, '最好答案': max(vals), '平均': float(np.mean(vals)), '次數': len(vals), '每次秒數': (time.time() - t0) / max(1, len(zs) or 1)}
+        dt = time.time() - t0
+        z = zs[int(np.argmax(vals))] if len(zs) == len(vals) and zs else (zs[0] if zs else None)
+        row = {'方法': name, '類型': kind, '最好答案': max(vals), '平均': float(np.mean(vals)), '次數': len(vals), '每次秒數': dt / (denom or max(1, len(zs) or 1))}
         if meta is not None:
             row['成本（越低越好）'] = meta['const'] + meta['sumW'] - 2 * max(vals)
             if z is not None: obj, viol, chosen = decode_qubo(meta, z); row['滿足限制'] = not viol; row['選了'] = '、'.join(chosen[:12])
@@ -334,17 +394,30 @@ def analyze_opt(df):
     if n <= MAX_SV_QUBITS:
         for name, kw in [('QAOA p=1', {}), ('QAOA p=2', {'p': 2}), ('CVaR-QAOA α=0.1', {'cvar': 0.1}),
                          ('Warm-start QAOA', {'warm': [2 * math.asin(math.sqrt(0.25 if s > 0 else 0.75)) for s in greedy]})]:
-            run(name, 'quantum', lambda: qaoa_sv(n, edges, **kw)[0], 1)
+            run(name, 'quantum', lambda kw=kw: qaoa_sv(n, edges, **kw)[:2], 1)
         run('量子退火（模擬）', 'quantum', lambda: anneal(n, edges), 1)
-        K = sv_arrays(n, edges)[1]; run('Grover 適應性搜尋', 'quantum', lambda: [grover_adaptive(K)[0] for _ in range(SEEDS)], 1)
+        K = sv_arrays(n, edges)[1]
+        def run_grover():
+            runs = [grover_adaptive(K) for _ in range(SEEDS)]
+            bi = max(runs, key=lambda r_: r_[0])[2]
+            return [r_[0] for r_ in runs], z_of(bi, n)
+        run('Grover 適應性搜尋', 'quantum', run_grover, 1, denom=SEEDS)
     if n <= 12:
         C, K = sv_arrays(n, edges)
-        run('VQE（硬體高效線路）', 'quantum', lambda: [float(K[rng.choice(2 ** n, size=1024, p=(lambda pr: pr / pr.sum())(train_he(n, 2, lambda p: C, 40, 0.08)[0]))].max()) for _ in range(SEEDS)], 1)
+        def run_vqe():
+            vals, best_i = [], None
+            for _ in range(SEEDS):
+                pr, _ = train_he(n, 2, lambda p: C, 40, 0.08)
+                samp = rng.choice(2 ** n, size=1024, p=pr / pr.sum())
+                j = int(samp[np.argmax(K[samp])]); vals.append(float(K[j]))
+                if best_i is None or K[j] > K[best_i]: best_i = j
+            return vals, z_of(best_i, n)
+        run('VQE（硬體高效線路）', 'quantum', run_vqe, 1, denom=SEEDS)
     res = pd.DataFrame(out)
     bc, bq = res[res.類型 == 'classical'].最好答案.max(), res[res.類型 == 'quantum'].最好答案.max()
     lv = '紅燈：古典較好' if bq < bc - 1e-9 else ('紅燈：規模小，古典窮舉即保證最佳' if nd <= 20 else ('綠燈：量子找到更好的解，請把古典時間預算加大再比' if bq > bc + 1e-9 else '黃燈：量子追平最強古典（非優勢）'))
     print(f'{nd} 個決策變數、{len(edges)} 條關係、隨機方法各跑 {SEEDS} 次 → {lv}')
-    rec = recommend_opt(n, edges, res.rename(columns={'每次秒數': '秒'}))
+    rec = recommend_opt(n, edges, res.rename(columns={'每次秒數': '秒'}), nd=nd, is_qubo=(meta is not None))
     if meta is not None and meta['groups']: rec += ' 有限制條件時，整數規劃（OR-Tools CP-SAT）可直接處理限制，不需要懲罰項。'
     print('建議：' + rec); print('量子方法的時間是模擬時間，不代表量子硬體的速度。'); return res
 
@@ -366,14 +439,74 @@ def qiskit_check():
 # ## 分類：量子核函數 vs 古典
 
 # %%
-def prep_cls(df):
+CLS_PROTOCOL = 'cls-v2-nested-2026-11-21'   # same protocol as engine.js
+INNER_FOLDS = 3
+
+def _miss(v):
+    return v is None or (isinstance(v, float) and math.isnan(v)) or str(v).strip() == '' or str(v).strip().lower() in ('na', 'null', 'nan')
+
+def _num(v):
+    try: x = float(v); return x if math.isfinite(x) else None
+    except (TypeError, ValueError): return None
+
+def prep_cls(df):  # parse rows and labels only; nothing is learned from feature values here
     lab = LABEL or next((c for c in df.columns if c.lower() in ('label', 'class', 'target', 'y', 'is_bot', 'fraud', 'churn')), df.columns[-1])
-    y_raw = df[lab].astype(str); X = df.drop(columns=[lab])
-    num = X.select_dtypes('number'); cat = X.select_dtypes(exclude='number'); cat = cat[[c for c in cat if cat[c].nunique() <= 10]]
-    X = pd.concat([num.fillna(num.mean()), pd.get_dummies(cat, dtype=float)], axis=1).values.astype(float)
-    classes = sorted(y_raw.unique()); y = y_raw.map({c: i for i, c in enumerate(classes)}).values
-    if len(y) > CLS_MAX_N: idx = rng.choice(len(y), CLS_MAX_N, replace=False); X, y = X[idx], y[idx]
-    X = (X - X.mean(0)) / (X.std(0) + 1e-12); return X, y, classes
+    d = df[[not _miss(v) for v in df[lab]]]
+    if len(d) < 10: raise ValueError(f'有效樣本太少（目前 {len(d)} 筆），5 折交叉驗證至少需要 10 筆資料。')
+    y_raw = d[lab].astype(str); classes = sorted(y_raw.unique()); y = y_raw.map({c: i for i, c in enumerate(classes)}).values
+    if len(classes) < 2: raise ValueError('預測目標欄只有一種值，無法做分類。')
+    cols = [c for c in d.columns if c != lab]; raw = d[cols].astype(object).values
+    if len(y) > CLS_MAX_N:  # stratified subsample: labels decide which rows enter the study, no feature statistics
+        keep = []
+        for c in range(len(classes)):
+            arr = rng.permutation(np.where(y == c)[0]); k = min(len(arr), max(5, round(CLS_MAX_N * len(arr) / len(y))))
+            keep.append(arr[:k])
+        idx = rng.permutation(np.concatenate(keep))[:CLS_MAX_N]; raw, y = raw[idx], y[idx]
+    P = {'raw': raw, 'cols': cols, 'y': y, 'classes': classes}
+    fit_pre(P, np.arange(len(y)), 1)  # schema check only; fitted values discarded
+    return P
+
+def fit_pre(P, tr, q):  # fitted on training rows only; same rules as engine.js fitPre
+    feats = []
+    for j, name in enumerate(P['cols']):
+        vals = [v for v in P['raw'][tr, j] if not _miss(v)]
+        if not vals: continue
+        nums = [x for x in map(_num, vals) if x is not None]
+        if len(nums) / len(vals) > 0.95:
+            if all(x == nums[0] for x in nums): continue
+            feats.append({'name': name, 'j': j, 'kind': 'num', 'fill': float(np.mean(nums))})
+        else:
+            sv = [str(v) for v in vals]; cnt = pd.Series(sv).value_counts()
+            if not 2 <= len(cnt) <= 10: continue
+            levels = sorted(cnt.index, key=lambda l: (-cnt[l], l))[:8]
+            feats.append({'name': name, 'j': j, 'kind': 'cat', 'levels': levels})
+    if not feats: raise ValueError('找不到可用的特徵欄位（需要數值欄，或種類 10 種以內的文字欄）。')
+    pre = {'feats': feats}
+    pre['names'] = sum([[f['name']] if f['kind'] == 'num' else [f['name'] + '=' + l for l in f['levels']] for f in feats], [])
+    E0 = _encode(pre, P['raw'][tr]); pre['mu'] = E0.mean(0); sd = E0.std(0, ddof=1) if len(tr) > 1 else np.zeros(E0.shape[1]); pre['sd'] = np.where(sd > 0, sd, 1.0)
+    X = (E0 - pre['mu']) / pre['sd']; dd = X.shape[1]
+    if dd <= q: pre['W'], pre['q'], pre['explained'] = None, dd, 1.0
+    else:
+        w, V = eigh(X.T @ X / len(X)); o = np.argsort(-w)[:q]
+        pre['W'], pre['q'], pre['explained'] = V[:, o].T, q, float(np.clip(w[o], 0, None).sum() / (np.clip(w, 0, None).sum() or 1))
+    Z = X if pre['W'] is None else X @ pre['W'].T
+    pre['zmu'] = Z.mean(0); zs = Z.std(0, ddof=1) if len(tr) > 1 else np.zeros(Z.shape[1]); pre['zsd'] = np.where(zs > 0, zs, 1.0)
+    return pre
+
+def _encode(pre, rows):
+    out = []
+    for r in rows:
+        v = []
+        for f in pre['feats']:
+            x = r[f['j']]
+            if f['kind'] == 'num': z = None if _miss(x) else _num(x); v.append(f['fill'] if z is None else z)
+            else: v += [1.0 if (not _miss(x) and str(x) == l) else 0.0 for l in f['levels']]
+        out.append(v)
+    return np.array(out, float)
+
+def transform_pre(pre, P, idx):
+    X = (_encode(pre, P['raw'][idx]) - pre['mu']) / pre['sd']; Z = X if pre['W'] is None else X @ pre['W'].T
+    return X, (Z - pre['zmu']) / pre['zsd']
 
 def zz_states(Z, lam):
     q = Z.shape[1]; s = np.arange(2 ** q); zb = 1 - 2 * ((s[:, None] >> np.arange(q)) & 1)
@@ -384,32 +517,18 @@ def zz_states(Z, lam):
     for _ in range(q): H = np.kron(H, np.array([[1, 1], [1, -1]]) / math.sqrt(2))
     psi = (psi @ H.T) * np.exp(1j * ph); return psi
 
-def krr_acc(K, y, tr, te, alpha):
+def bal_acc(pred, yt):
+    return float(np.mean([np.mean(pred[yt == c] == c) for c in np.unique(yt)]))
+
+def krr_pred(K, y, tr, te, alpha):
     Y = -np.ones((len(tr), y.max() + 1)); Y[np.arange(len(tr)), y[tr]] = 1
-    A = cho_solve(cho_factor(K[np.ix_(tr, tr)] + alpha * np.eye(len(tr))), Y); pred = (K[np.ix_(te, tr)] @ A).argmax(1)
-    return np.mean([np.mean(pred[y[te] == c] == c) for c in np.unique(y[te])])
+    A = cho_solve(cho_factor(K[np.ix_(tr, tr)] + alpha * np.eye(len(tr))), Y); return (K[np.ix_(te, tr)] @ A).argmax(1)
 
-def make_folds(y, k=5):  # stratified; every model uses the same folds
-    folds = [[] for _ in range(k)]; f = 0
+def make_folds(y, k=5, gen=None):  # stratified; every model uses the same folds
+    gen = gen if gen is not None else rng; folds = [[] for _ in range(k)]; f = 0
     for c in np.unique(y):
-        for i in rng.permutation(np.where(y == c)[0]): folds[f % k].append(i); f += 1
-    return [np.array(fd) for fd in folds]
-
-def cv_kernel(Ks, y, folds):
-    sc = []
-    for f in range(len(folds)):
-        te = folds[f]; tr = rng.permutation(np.concatenate([folds[g] for g in range(len(folds)) if g != f])); itr, iva = tr[: int(.75 * len(tr))], tr[int(.75 * len(tr)):]
-        K, a = max(((K, a) for K in Ks for a in (0.01, 0.1, 1)), key=lambda t: krr_acc(t[0], y, itr, iva, t[1]))
-        sc.append(krr_acc(K, y, tr, te, a))
-    return sc
-
-def cv_sklearn(est, grid, X, y, folds):
-    from sklearn.model_selection import GridSearchCV; from sklearn.metrics import balanced_accuracy_score
-    sc = []
-    for f in range(len(folds)):
-        te = folds[f]; tr = np.concatenate([folds[g] for g in range(len(folds)) if g != f])
-        gs = GridSearchCV(est, grid, cv=3, scoring='balanced_accuracy').fit(X[tr], y[tr]); sc.append(balanced_accuracy_score(y[te], gs.predict(X[te])))
-    return sc
+        for i in gen.permutation(np.where(y == c)[0]): folds[f % k].append(i); f += 1
+    return [np.array(sorted(fd), int) for fd in folds]
 
 def projected_features(psi, q):  # <X>,<Y>,<Z> of every qubit (Huang et al. 2021)
     F = []
@@ -420,11 +539,12 @@ def projected_features(psi, q):  # <X>,<Y>,<Z> of every qubit (Huang et al. 2021
 
 def alignment(K, y, idx):  # centred kernel–target alignment (Cortes et al. 2012), training rows only
     Kt = K[np.ix_(idx, idx)]; Y = (y[idx][:, None] == y[idx][None, :]).astype(float); H = np.eye(len(idx)) - 1 / len(idx)
-    Kc, Yc = H @ Kt @ H, H @ Y @ H; return float((Kc * Yc).sum() / np.sqrt((Kc * Kc).sum() * (Yc * Yc).sum()))
+    Kc, Yc = H @ Kt @ H, H @ Y @ H; denom = np.sqrt((Kc * Kc).sum() * (Yc * Yc).sum())
+    return float((Kc * Yc).sum() / denom) if denom > 0 else 0.0
 
-def vqc_cv(psis, y, folds, q, L=2, steps=150, batch=32, lr=0.08):  # psis: {bandwidth: (states, ZZ kernel)}  # variational quantum classifier, logits = w·<Z_c> + b
+def vqc_fit_predict(psi, y, tr, te, q, gen, L=2, steps=150, batch=32, lr=0.08):  # logits = w·<Z_c> + b, exact parameter shift, Adam
     nc = y.max() + 1
-    if nc > q: return None
+    if nc > q: return np.full(len(te), np.bincount(y[tr], minlength=nc).argmax())
     x = np.arange(2 ** q); cz = np.ones(2 ** q); zc = np.array([1 - 2 * ((x >> c) & 1) for c in range(nc)])
     for a in range(q - 1): cz *= np.where(((x >> a) & 1) & ((x >> (a + 1)) & 1), -1, 1)
     def expz(S, th):
@@ -438,22 +558,15 @@ def vqc_cv(psis, y, folds, q, L=2, steps=150, batch=32, lr=0.08):  # psis: {band
             S = S * cz
             for a in range(q): S = ry(S, a, th[k]); k += 1
         return (np.abs(S) ** 2) @ zc.T
-    sc = []; P = q * (L + 1)
-    for f in range(len(folds)):
-        te = folds[f]; tr = np.concatenate([folds[g] for g in range(len(folds)) if g != f])
-        psi = max(psis.values(), key=lambda v: alignment(v[1], y, tr))[0]
-        th = 0.3 * rng.standard_normal(P); w = np.full(nc, 2.0); b = np.zeros(nc); prm = np.r_[th, w, b]; m = np.zeros_like(prm); v = np.zeros_like(prm)
-        for st in range(steps):
-            bi = rng.choice(tr, min(batch, len(tr)), replace=False); S = psi[bi]; th, w, b = prm[:P], prm[P:P + nc], prm[P + nc:]
-            E = expz(S, th); z = E * w + b; z -= z.max(1, keepdims=True); p = np.exp(z); p /= p.sum(1, keepdims=True)
-            dz = p.copy(); dz[np.arange(len(bi)), y[bi]] -= 1; g = np.zeros_like(prm)
-            g[P:P + nc] = (dz * E).mean(0); g[P + nc:] = dz.mean(0)
-            for k in range(P):
-                e = np.zeros(P); e[k] = np.pi / 2; g[k] = ((dz * w) * (expz(S, th + e) - expz(S, th - e)) / 2).sum(1).mean()
-            m = .9 * m + .1 * g; v = .999 * v + .001 * g * g; prm = prm - lr * (m / (1 - .9 ** (st + 1))) / (np.sqrt(v / (1 - .999 ** (st + 1))) + 1e-8)
-        th, w, b = prm[:P], prm[P:P + nc], prm[P + nc:]; pred = (expz(psi[te], th) * w + b).argmax(1)
-        sc.append(np.mean([np.mean(pred[y[te] == c] == c) for c in np.unique(y[te])]))
-    return sc
+    P = q * (L + 1); th = 0.3 * gen.standard_normal(P); prm = np.r_[th, np.full(nc, 2.0), np.zeros(nc)]; m = np.zeros_like(prm); v = np.zeros_like(prm)
+    for st in range(steps):
+        bi = gen.choice(tr, min(batch, len(tr)), replace=False); S = psi[bi]; th, w, b = prm[:P], prm[P:P + nc], prm[P + nc:]
+        E = expz(S, th); z = E * w + b; z -= z.max(1, keepdims=True); p = np.exp(z); p /= p.sum(1, keepdims=True)
+        dz = p.copy(); dz[np.arange(len(bi)), y[bi]] -= 1; g = np.zeros_like(prm); g[P:P + nc] = (dz * E).mean(0); g[P + nc:] = dz.mean(0)
+        for k in range(P):
+            e = np.zeros(P); e[k] = np.pi / 2; g[k] = ((dz * w) * (expz(S, th + e) - expz(S, th - e)) / 2).sum(1).mean()
+        m = .9 * m + .1 * g; v = .999 * v + .001 * g * g; prm = prm - lr * (m / (1 - .9 ** (st + 1))) / (np.sqrt(v / (1 - .999 ** (st + 1))) + 1e-8)
+    th, w, b = prm[:P], prm[P:P + nc], prm[P + nc:]; return (expz(psi[te], th) * w + b).argmax(1)
 
 def recommend_cls(res, y):
     simple = ['邏輯回歸', '線性', 'k 近鄰', 'RBF', '隨機森林', '神經網路']
@@ -472,44 +585,77 @@ def corrected_t(d, test_frac=0.2):  # Nadeau & Bengio (2003) corrected resampled
     d = np.asarray(d); J = len(d); se = math.sqrt((1 / J + test_frac / (1 - test_frac)) * d.var(ddof=1)) or 1e-12; tv = d.mean() / se
     return tv, tdist.sf(tv, J - 1), tdist.sf(-tv, J - 1)
 
-def analyze_cls(df):
+def _cls_models():
     from sklearn.linear_model import LogisticRegression; from sklearn.ensemble import RandomForestClassifier
     from sklearn.neural_network import MLPClassifier; from sklearn.neighbors import KNeighborsClassifier
-    X, y, classes = prep_cls(df); q = min(CLS_QUBITS, X.shape[1]); foldsets = [make_folds(y) for _ in range(REPEATS)]
-    w, V = eigh(np.cov(X.T)); Z = X @ V[:, ::-1][:, :q]; Z = (Z - Z.mean(0)) / (Z.std(0) + 1e-12)
+    al = (0.01, 0.1, 1); S5 = (0.03, 0.1, 0.3, 1, 3)
     D = lambda M: ((M[:, None, :] - M[None, :, :]) ** 2).sum(-1)
-    Df, Dz = D(X), D(Z); rows = []
-    def add(name, kind, fn):
-        sc = [fn(fs) for fs in foldsets]
-        if sc[0] is None: return
-        sc = sum(sc, []); rows.append({'模型': name, '類型': kind, '平衡準確率': float(np.mean(sc)), '標準差': float(np.std(sc)), 'scores': sc})
-    add('線性核（全部特徵）', 'classical', lambda f: cv_kernel([X @ X.T + 1], y, f))
-    add('RBF 核函數（全部特徵）', 'classical', lambda f: cv_kernel([np.exp(-s / X.shape[1] * Df) for s in (0.03, 0.1, 0.3, 1, 3)], y, f))
-    add(f'RBF 核函數（同 {q} 維）', 'classical', lambda f: cv_kernel([np.exp(-s / q * Dz) for s in (0.03, 0.1, 0.3, 1, 3)], y, f))
-    add('邏輯回歸（全部特徵）', 'classical', lambda f: cv_sklearn(LogisticRegression(max_iter=2000), {'C': [0.1, 1, 10]}, X, y, f))
-    add('k 近鄰（全部特徵）', 'classical', lambda f: cv_sklearn(KNeighborsClassifier(), {'n_neighbors': [3, 5, 9, 15]}, X, y, f))
-    add('隨機森林（全部特徵）', 'classical', lambda f: cv_sklearn(RandomForestClassifier(n_estimators=200, random_state=SEED), {'max_depth': [None, 8]}, X, y, f))
-    add('神經網路（全部特徵）', 'classical', lambda f: cv_sklearn(MLPClassifier(hidden_layer_sizes=(32,), max_iter=1000, random_state=SEED), {'alpha': [1e-4, 1e-2]}, X, y, f))
-    QK, PK, states = [], [], {}
-    for lam in (0.05, 0.1, 0.2, 0.4, 0.8):
-        P = zz_states(Z, lam); Kq = np.abs(P.conj() @ P.T) ** 2; QK.append(Kq)
-        if lam <= 0.4: states[lam] = (P, Kq)
-        if lam in (0.1, 0.4):
-            Dp = D(projected_features(P, q)); PK += [np.exp(-s / (3 * q) * Dp) for s in (0.3, 1, 3)]
-    add(f'量子核函數 ZZ（{q} 量子位元）', 'quantum', lambda f: cv_kernel(QK, y, f))
-    add(f'投影量子核函數（{q} 量子位元）', 'quantum', lambda f: cv_kernel(PK, y, f))
-    add(f'變分量子分類器 VQC（{q} 量子位元）', 'quantum', lambda f: vqc_cv(states, y, f, q))
-    res = pd.DataFrame(rows)
-    c = res[res.類型 == 'classical'].sort_values('平衡準確率').iloc[-1]; qm = res[res.類型 == 'quantum'].sort_values('平衡準確率').iloc[-1]
-    nq = (res.類型 == 'quantum').sum(); tv, pQ, pC = corrected_t(np.array(qm.scores) - np.array(c.scores))
-    print(f'最好的量子：{qm.模型} {qm.平衡準確率:.1%}；最好的古典：{c.模型} {c.平衡準確率:.1%}；t = {tv:.2f}，p(量子較好) = {pQ:.3f}，p(古典較好) = {pC:.3f}（5 折 × {REPEATS} 次）')
-    print('綠燈：量子顯著較好，請用更多資料再驗證' if pQ < 0.05 / nq and qm.平衡準確率 - c.平衡準確率 >= 0.01 else ('紅燈：古典顯著較準' if pC < 0.05 else '黃燈：差距不顯著，選古典'))
+    def krr(kfn): return lambda C, c, g: krr_pred(kfn(C, c), C['y'], C['tr'], C['te'], c['alpha'])
+    def get(C, key, fn):
+        if key not in C['cache']: C['cache'][key] = fn()
+        return C['cache'][key]
+    rbf = lambda C, w, s: get(C, f'rbf{w}{s}', lambda: np.exp(-s / C[w].shape[1] * get(C, 'D' + w, lambda: D(C[w]))))
+    zz = lambda C, l: get(C, f'zz{l}', lambda: (lambda P: (P, np.abs(P.conj() @ P.T) ** 2))(zz_states(C['Z'], l)))
+    pj = lambda C, l, s: get(C, f'pj{l}_{s}', lambda: np.exp(-s / (3 * C['q']) * get(C, f'pjD{l}', lambda: D(projected_features(zz(C, l)[0], C['q'])))))
+    def sk(make): return lambda C, c, g: make(c, g).fit(C['X'][C['tr']], C['y'][C['tr']]).predict(C['X'][C['te']])
+    def vqc(C, c, g):
+        best = max((0.05, 0.1, 0.2, 0.4), key=lambda l: alignment(zz(C, l)[1], C['y'], C['tr']))
+        return vqc_fit_predict(zz(C, best)[0], C['y'], C['tr'], C['te'], C['q'], g)
+    grid = lambda **kw: [dict(zip(kw, v)) for v in itertools.product(*kw.values())] or [{}]
+    return [
+        ('線性核（全部特徵）', 'classical', grid(alpha=al), krr(lambda C, c: get(C, 'lin', lambda: C['X'] @ C['X'].T + 1))),
+        ('RBF 核函數（全部特徵）', 'classical', grid(s=S5, alpha=al), krr(lambda C, c: rbf(C, 'X', c['s']))),
+        ('RBF 核函數（同量子位元數的輸入）', 'classical', grid(s=S5, alpha=al), krr(lambda C, c: rbf(C, 'Z', c['s']))),
+        ('量子核函數 ZZ', 'quantum', grid(lam=(0.05, 0.1, 0.2, 0.4, 0.8), alpha=al), krr(lambda C, c: zz(C, c['lam'])[1])),
+        ('投影量子核函數', 'quantum', grid(lam=(0.1, 0.4), s=(0.3, 1, 3), alpha=al), krr(lambda C, c: pj(C, c['lam'], c['s']))),
+        ('變分量子分類器 VQC', 'quantum', [{}], vqc),
+        ('邏輯回歸（全部特徵）', 'classical', grid(C=(0.1, 1, 10)), sk(lambda c, g: LogisticRegression(C=c['C'], max_iter=2000))),
+        ('k 近鄰（全部特徵）', 'classical', grid(n_neighbors=(3, 5, 9, 15)), sk(lambda c, g: KNeighborsClassifier(**c))),
+        ('隨機森林（全部特徵）', 'classical', grid(max_depth=(None, 8)), sk(lambda c, g: RandomForestClassifier(n_estimators=200, random_state=int(g.integers(1 << 30)), **c))),
+        ('神經網路（全部特徵）', 'classical', grid(alpha=(1e-4, 1e-2)), sk(lambda c, g: MLPClassifier(hidden_layer_sizes=(32,), max_iter=1000, random_state=int(g.integers(1 << 30)), **c))),
+    ]
+
+def _ctx(P, tr, te, q):
+    pre = fit_pre(P, tr, q); X, Z = transform_pre(pre, P, np.r_[tr, te])
+    return {'X': X, 'Z': Z, 'q': pre['q'], 'explained': pre['explained'], 'y': P['y'][np.r_[tr, te]], 'tr': np.arange(len(tr)), 'te': np.arange(len(tr), len(tr) + len(te)), 'cache': {}}
+
+def analyze_cls(df, splits=None):  # protocol v2: nested CV, selection inside the training folds, one pre-defined test
+    P = prep_cls(df); y = P['y']; q = CLS_QUBITS
+    outer = splits or [(np.setdiff1d(np.arange(len(y)), te), te) for _ in range(REPEATS) for fs in [make_folds(y)] for te in fs]
+    models = _cls_models(); per = [[] for _ in models]; sel = []
+    for f, (tr, te) in enumerate(outer):
+        inner = make_folds(y[tr], INNER_FOLDS, np.random.default_rng([SEED, 991, f])); im = [np.zeros(len(m[2])) for m in models]
+        for k, ite in enumerate(inner):
+            C = _ctx(P, np.delete(tr, ite), tr[ite], q)
+            for mi, (nm, kind, g, fp) in enumerate(models):
+                for ci, c in enumerate(g): im[mi][ci] += bal_acc(fp(C, c, np.random.default_rng([SEED, f, k + 1, mi, ci])), C['y'][C['te']]) / INNER_FOLDS
+        best = [int(np.argmax(v)) for v in im]
+        side = lambda kind: max((mi for mi, m in enumerate(models) if m[1] == kind), key=lambda mi: im[mi][best[mi]])
+        qi, cj = side('quantum'), side('classical'); C = _ctx(P, tr, te, q)
+        for mi, (nm, kind, g, fp) in enumerate(models): per[mi].append(bal_acc(fp(C, g[best[mi]], np.random.default_rng([SEED, f, 0, mi, best[mi]])), C['y'][C['te']]))
+        sel.append({'fold': f, 'quantum': models[qi][0], 'classical': models[cj][0], 'q': per[qi][-1], 'c': per[cj][-1]})
+        print(f'外層第 {f + 1}/{len(outer)} 折：量子 {models[qi][0]} {per[qi][-1]:.3f}，古典 {models[cj][0]} {per[cj][-1]:.3f}')
+    res = pd.DataFrame([{'模型': m[0], '類型': m[1], '平衡準確率': float(np.mean(per[mi])), '標準差': float(np.std(per[mi], ddof=1)), 'scores': per[mi]} for mi, m in enumerate(models)])
+    d = np.array([s['q'] - s['c'] for s in sel]); frac = float(np.mean([len(te) / len(y) for _, te in outer]))
+    tv, pQ, pC = corrected_t(d, frac); se = d.mean() / tv if tv else 0.0
+    from scipy.stats import t as tdist
+    ci = d.mean() + np.array([-1, 1]) * tdist.ppf(0.975, len(d) - 1) * se; eff = d.mean() / (d.std(ddof=1) or 1)
+    print(f'協定 {CLS_PROTOCOL}。主要比較（各折內層選出的量子 vs 古典）：差 {d.mean():+.2%}（95% CI {ci[0]:+.2%} ～ {ci[1]:+.2%}），效應量 {eff:.2f}，t = {tv:.2f}，p(量子較好) = {pQ:.3f}，p(古典較好) = {pC:.3f}')
+    print('綠燈：量子顯著較好，請用更多資料再驗證' if pQ < 0.05 and d.mean() >= 0.01 else ('紅燈：古典顯著較準' if pC < 0.05 else '黃燈：差距不顯著，選古典'))
+    print('探索性結果：校正資料少，燈號不代表可靠的偵測力。各模型分數只供參考、未做檢定。')
     print(recommend_cls(res, y)); return res.drop(columns='scores')
 
 # %% [markdown]
 # ## 分布學習：IQP 量子生成模型 vs 古典
 
 # %%
+def fwht(a):
+    x = np.array(a, copy=True); N = len(x); h = 1
+    while h < N:
+        x = x.reshape(-1, 2, h); u, v = x[:, 0, :].copy(), x[:, 1, :].copy()
+        x[:, 0, :] = u + v; x[:, 1, :] = u - v; x = x.reshape(N); h <<= 1
+    return x / math.sqrt(N)
+
 def analyze_gen(df):
     B = []
     for c in df.columns:
@@ -517,16 +663,21 @@ def analyze_gen(df):
         if v.nunique() == 2: b = (v == sorted(v.dropna().unique())[1]).astype(int)   # same rule as the web version
         elif v.dtype.kind in 'if': b = (v > v.median()).astype(int)
         else: b = (v == v.mode()[0]).astype(int)
-        p = b.mean()
-        if 0.02 < p < 0.98: B.append(b.values)
-    B = np.array(B[:GEN_MAX_BITS]).T; nb = B.shape[1]; N = 2 ** nb
+        p = float(b.mean())
+        if 0.02 < p < 0.98:
+            ent = -(p * math.log2(p) + (1 - p) * math.log2(1 - p))
+            if ent > 0.05: B.append((ent, b.values))
+    B.sort(key=lambda t: t[0], reverse=True)
+    B = np.array([b for _, b in B[:GEN_MAX_BITS]]).T
+    if B.ndim != 2 or B.shape[1] < 3: raise ValueError('至少需要 3 個有變化的欄位才能做分布學習。')
+    nb = B.shape[1]; N = 2 ** nb
     x = (B * (1 << np.arange(nb))).sum(1)
+    nte = max(10, len(x) * 3 // 10)
+    if len(x) - nte < 20: raise ValueError('資料太少：至少需要約 30 筆。')
     nll = lambda p, d: float(-np.mean(np.log2(np.maximum(p[d], 1e-12))))
     allx = np.arange(N); bits = (allx[:, None] >> np.arange(nb)) & 1
     terms = [(i,) for i in range(nb)] + list(itertools.combinations(range(nb), 2))
     F = np.array([np.prod(1 - 2 * bits[:, list(t)], 1) for t in terms]).astype(float)
-    H = np.array([[1]])
-    for _ in range(nb): H = np.kron(H, np.array([[1, 1], [1, -1]]) / math.sqrt(2))
     def models(tr):  # every model is fitted on the training rows only; returns [(name, kind, p over all 2^nb patterns)]
         out = []; inner, val = tr[: int(len(tr) * .8)], tr[int(len(tr) * .8):]
         pi = ((tr[:, None] >> np.arange(nb)) & 1).mean(0) * len(tr) / (len(tr) + 2) + 1 / (len(tr) + 2)
@@ -554,21 +705,28 @@ def analyze_gen(df):
                 Nk = R.sum(0); pk = (Nk + 1) / (len(d) + K); mu = (R.T @ db + 1) / (Nk[:, None] + 2)
             return np.exp(np.log(pk) + bits @ np.log(mu).T + (1 - bits) @ np.log(1 - mu).T).sum(1)
         Kb = min((2, 4, 8), key=lambda K: nll(bern_mix(inner, K), val)); out.append(('伯努利混合模型', 'classical', bern_mix(tr, Kb)))
-        c = np.bincount(tr, minlength=N) / len(tr); probs = lambda th: np.abs(H @ (np.exp(1j * (th @ F)) / math.sqrt(N))) ** 2
-        best_th = None
-        for sig in (0.05, 0.4, 0.8, 1.2):  # random restarts; keep lowest training loss
+        probs = lambda th: np.abs(fwht(np.exp(1j * (th @ F)) / math.sqrt(N))) ** 2
+        def fit_iqp(d, sig):
+            cd = np.bincount(d, minlength=N) / len(d)
             th = sig * rng.standard_normal(len(terms)); m = np.zeros_like(th); v2 = np.zeros_like(th)
+            best_loss, best_th = np.inf, th.copy()
             for st in range(800):
-                vv = np.exp(1j * (th @ F)) / math.sqrt(N); a = H @ vv; pr = np.abs(a) ** 2
-                bvec = c * a.conj() / np.maximum(pr, 1e-15); h = H @ bvec; g = 2 * (F @ np.imag(vv * h))
+                vv = np.exp(1j * (th @ F)) / math.sqrt(N); a = fwht(vv); pr = np.abs(a) ** 2
+                nz = cd > 0; loss = float(-np.sum(cd[nz] * np.log(np.maximum(pr[nz], 1e-15))))
+                if loss < best_loss: best_loss, best_th = loss, th.copy()
+                bvec = np.where(nz, cd * a.conj() / np.maximum(pr, 1e-15), 0.0); h = fwht(bvec); g = 2 * (F @ np.imag(vv * h))
                 m = .9 * m + .1 * g; v2 = .999 * v2 + .001 * g * g; th -= 0.05 * (m / (1 - .9 ** (st + 1))) / (np.sqrt(v2 / (1 - .999 ** (st + 1))) + 1e-8)
-            if best_th is None or nll(probs(th), tr) < nll(probs(best_th), tr): best_th = th
-        out.append((f'IQP 量子生成模型（{nb} 量子位元）', 'quantum', probs(best_th)))
+            fin_pr = probs(th); nz = cd > 0
+            if float(-np.sum(cd[nz] * np.log(np.maximum(fin_pr[nz], 1e-15)))) < best_loss: best_th = th.copy()
+            return best_th
+        sig_best = min((0.05, 0.4, 0.8, 1.2), key=lambda s: nll(probs(fit_iqp(inner, s)), val))
+        out.append((f'IQP 量子生成模型（{nb} 量子位元）', 'quantum', probs(fit_iqp(tr, sig_best))))
         if nb <= 10:  # hardware-efficient quantum circuit Born machine, exact parameter-shift gradient of the NLL
+            c = np.bincount(tr, minlength=N) / len(tr)
             pq, _ = train_he(nb, 3, lambda p: np.where(c > 0, -c / np.maximum(p, 1e-12), 0), 150 if nb <= 8 else 80)
             out.append((f'量子電路生成模型 QCBM（{nb} 量子位元）', 'quantum', pq))
         return out
-    nte = len(x) * 3 // 10; per = []   # per split: {name: (kind, per-sample log2 p on test)}
+    per = []   # per split: {name: (kind, per-sample log2 p on test)}
     for rep_ in range(REPEATS):
         idx = rng.permutation(len(x)); te, tr = x[idx[:nte]], x[idx[nte:]]
         per.append({nm: (k, np.log2(np.maximum(p[te], 1e-12))) for nm, k, p in models(tr)})
