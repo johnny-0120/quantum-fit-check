@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>量子適用性健檢</title>
+<script>try{var th=localStorage.getItem('qfc-theme');if(th==='light'||th==='dark')document.documentElement.setAttribute('data-theme',th);}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Sora:wght@500;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
@@ -138,21 +139,110 @@ pre{font-family:var(--f-mono);font-size:12.5px;background:var(--soft);border-rad
 .flow p{font-size:13px;color:var(--muted)}
 td.wrap{white-space:normal;min-width:16em}
 footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:6px}
-@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+/* top bar, theme switch, onboarding */
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+.topbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar .in{max-width:960px;margin:0 auto;padding:8px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap}
+.brand{font-family:var(--f-display);font-weight:700;font-size:15px;color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:8px;margin-right:auto}
+.brand i{width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,var(--classical),var(--quantum))}
+.nav{display:flex;gap:2px 14px;flex-wrap:wrap;font-size:13.5px}
+.nav a{color:var(--muted);text-decoration:none}
+.nav a:hover{color:var(--accent)}
+@media (max-width:640px){.nav{display:none}.seg .lbl{display:none}.seg button{padding:4px 8px}.brand{font-size:14px}}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:2px;background:var(--panel)}
+.seg button{font:inherit;font-size:12.5px;border:0;background:none;color:var(--muted);padding:3px 10px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--panel);font-weight:500}
+.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seg svg{width:14px;height:14px}
+.btn.sm{font-size:13px;padding:4px 12px}
+.hero{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;align-items:stretch}
+@media (max-width:820px){.hero{grid-template-columns:1fr}}
+.quick{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.quick h2{font-size:17px}
+.qs{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px;counter-reset:q}
+.qs li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;font-size:14px;line-height:1.55}
+.qs li::before{counter-increment:q;content:counter(q);width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-family:var(--f-mono);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px}
+.qs li span{color:var(--muted);font-size:13px;display:block}
+.demo-btns{display:flex;flex-wrap:wrap;gap:8px}
+.lights{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:640px){.lights{grid-template-columns:1fr}}
+.light{border-radius:8px;padding:12px 14px;border:1px solid var(--line);border-left-width:5px;display:flex;flex-direction:column;gap:2px;font-size:13.5px}
+.light b{font-size:14.5px}
+.light.red{border-left-color:var(--stop);background:var(--stop-soft)} .light.red b{color:var(--stop)}
+.light.yellow{border-left-color:var(--hold);background:var(--hold-soft)} .light.yellow b{color:var(--hold)}
+.light.green{border-left-color:var(--go);background:var(--go-soft)} .light.green b{color:var(--go)}
+.groups{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:760px){.groups{grid-template-columns:1fr}}
+.group{border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.group.wide{grid-column:1/-1}
+.group h3{font-size:14.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.group>p{font-size:13px;color:var(--muted)}
+.group .samples .btn{font-size:13.5px;text-align:left}
+.tag{font-size:11.5px;font-weight:500;padding:1px 8px;border-radius:999px;background:var(--soft);color:var(--muted)}
+.tag.go{background:var(--go-soft);color:var(--go)} .tag.q{background:color-mix(in srgb,var(--quantum) 18%,transparent);color:var(--quantum)}
+.step-h .ok{display:none;font-size:12.5px;color:var(--go);font-weight:700}
+.done>.step-h .ok{display:inline}
+.done>.step-h .step-n{background:var(--accent);color:var(--panel)}
+.next{font-size:13.5px;color:var(--accent);background:var(--accent-soft);border-radius:6px;padding:8px 12px}
+.section-div{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;margin-top:8px}
+.section-div::before,.section-div::after{content:"";flex:1;height:1px;background:var(--line)}
+.gloss{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:8px 16px;margin:0;font-size:14px}
+.gloss dt{font-weight:700}
+.gloss dd{margin:0;color:var(--muted)}
+@media (max-width:560px){.gloss{grid-template-columns:1fr}.gloss dd{margin-bottom:6px}}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);padding:0;width:min(680px,calc(100vw - 32px));max-height:min(85vh,820px)}
+dialog::backdrop{background:rgba(10,15,20,.55)}
+dialog .dh{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)}
+dialog .dh h2{font-size:18px;margin-right:auto}
+dialog .db{padding:16px 18px 20px;display:flex;flex-direction:column;gap:14px;font-size:14.5px}
+dialog .db h3{font-size:15px}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 
-<div class="wrap">
+<div class="topbar"><div class="in">
+  <a class="brand" href="#top"><i aria-hidden="true"></i>量子適用性健檢</a>
+  <nav class="nav" aria-label="頁面導覽"><a href="#sec-data">開始使用</a><a href="#report">看結果</a><a href="#h-gloss">名詞解釋</a><a href="#more">深入了解</a></nav>
+  <button class="btn sm" type="button" id="helpBtn">使用說明</button>
+  <div class="seg" role="group" aria-label="顯示主題">
+    <button type="button" data-theme-set="auto" aria-label="自動" title="跟著電腦或手機的設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span class="lbl">自動</span></button>
+    <button type="button" data-theme-set="light" aria-label="淺色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="lbl">淺色</span></button>
+    <button type="button" data-theme-set="dark" aria-label="深色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span class="lbl">深色</span></button>
+  </div>
+</div></div>
+
+<div class="wrap" id="top">
 <header>
   <div class="eyebrow">全國智慧運算與量子資訊創新應用競賽 · 量子方法適用性檢測</div>
   <h1>量子適用性健檢</h1>
-  <p class="lead">放一小份你的資料進來，系統會在同一份資料上讓量子方法和強的古典方法正面比一次，告訴你這份資料值不值得用量子。打不贏古典，就直接說不要用。</p>
-  <div class="chips"><span class="chip">資料只在你的瀏覽器裡計算，不會上傳</span><span class="chip q">13 種量子方法</span><span class="chip c">17 種古典方法（含機器學習）</span><span class="chip">古典贏時，告訴你該用哪個方法</span></div>
+  <div class="hero">
+    <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+      <p class="lead">你的資料值不值得用量子電腦？放一小份資料進來，系統會讓<b>量子方法</b>和<b>最強的一般（古典）方法</b>在同一份資料上正面比一次，用紅黃綠燈告訴你答案。量子打不贏，就直接說不要用，並推薦該用哪個方法。</p>
+      <div class="chips"><span class="chip">資料只在你的瀏覽器裡計算，不會上傳</span><span class="chip q">13 種量子方法</span><span class="chip c">17 種古典方法（含機器學習）</span></div>
+    </div>
+    <div class="quick" aria-labelledby="h-quick">
+      <h2 id="h-quick">第一次用？三步就會</h2>
+      <ol class="qs">
+        <li><div><b>選一份資料</b><span>點下面的範例按鈕，或把自己的 CSV 拖進「1 放入資料」。</span></div></li>
+        <li><div><b>確認要檢查什麼</b><span>系統會自動猜好，看不懂就不用改。</span></div></li>
+        <li><div><b>按「開始健檢」，看燈號</b><span>範例按鈕會自動開始，跑完會自己捲到結果。</span></div></li>
+      </ol>
+      <div class="demo-btns">
+        <button class="btn primary" type="button" data-demo="bell_delft" style="padding:8px 14px;font-size:14px">看量子贏的例子（3 秒）</button>
+        <button class="btn" type="button" data-demo="karate_club">看古典贏的例子（數秒）</button>
+      </div>
+    </div>
+  </div>
+  <div class="lights" aria-label="燈號的意思">
+    <div class="light green"><b>綠燈：值得深入測試</b>量子在這份資料上明顯比較好，值得拿更大的資料、上真正的量子電腦再測。</div>
+    <div class="light yellow"><b>黃燈：差不多</b>量子和古典打平，用量子沒有明顯好處，先用古典方法就好。</div>
+    <div class="light red"><b>紅燈：不建議用量子</b>古典方法明顯比較好。工具會告訴你該用哪個古典方法和現成工具。</div>
+  </div>
 </header>
 
-<section class="panel" aria-labelledby="h-data">
-  <div class="step-h"><span class="step-n">1</span><h2 id="h-data">放入資料</h2></div>
+<section class="panel" aria-labelledby="h-data" id="sec-data">
+  <div class="step-h"><span class="step-n">1</span><h2 id="h-data">放入資料</h2><span class="ok">✓ 已載入</span></div>
   <div class="drop" id="drop">
     <p><b>把 CSV 檔拖到這裡</b>，或</p>
     <input type="file" id="file" accept=".csv,.tsv,.txt,text/csv" aria-label="選擇 CSV 檔">
@@ -163,46 +253,68 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
     <textarea id="paste" placeholder="source,target,weight&#10;A,B,3&#10;B,C,1"></textarea>
     <div><button class="btn" id="usePaste" type="button">使用貼上的資料</button></div>
   </details>
-  <div>
-    <p class="small muted" style="margin-bottom:6px">沒有資料？先用範例試試（全部是程式合成的示範資料）：</p>
-    <div class="samples">
-      <button class="btn" type="button" data-sample="cloudflare">CDN 請求日誌：辨識機器人流量</button>
-      <button class="btn" type="button" data-sample="jobs">14 個批次工作分兩個時段</button>
-      <button class="btn" type="button" data-sample="paint">汽車噴漆換色（40 款車）</button>
-      <button class="btn" type="button" data-sample="behavior">電商使用者行為分布</button>
-      <button class="btn" type="button" data-sample="schedule">4 張訂單排 3 條產線（含限制）</button>
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <p class="small"><b>沒有資料？</b>點任何一個範例，系統會自動載入並開始健檢。括號裡是大約要等多久。</p>
+    <div class="groups">
+      <div class="group">
+        <h3>真實量子實驗資料 <span class="tag q">從公開資料庫下載</span></h3>
+        <p>真正的量子實驗或量子電腦量測紀錄，不是模擬，也有密碼學問題。</p>
+        <div class="samples">
+          <button class="btn" type="button" data-sample="bell_delft" title="Hensen 等 2015 Nature：相距 1.3 公里的電子自旋，245 次有效試驗">無漏洞貝爾實驗（Delft 2015，真實資料，數秒）</button>
+          <button class="btn" type="button" data-sample="sycamore_rcs_counts" title="Google 2024 Nature：69 量子位元、4 層隨機線路的真機量測，取 8 個量子位元">Google Sycamore 真機量測（8 個量子位元，數秒）</button>
+          <button class="btn" type="button" data-sample="dlog_crypto" title="Liu、Arunachalam、Temme 2021：標籤由離散對數決定">密碼學：離散對數分類（約 2 分鐘）</button>
+        </div>
+      </div>
+      <div class="group">
+        <h3>真實生活資料 <span class="tag">公開研究資料集</span></h3>
+        <p>大家熟悉的經典資料，看看量子在一般資料上表現如何。出處見 <code>samples/real/SOURCES.md</code>。</p>
+        <div class="samples">
+          <button class="btn" type="button" data-sample="karate_club" title="1970 年代美國一個空手道社因教練和社長不和而分裂">空手道社分裂：34 人分成兩派（數秒）</button>
+          <button class="btn" type="button" data-sample="iris" title="1936 年 Fisher 量了 150 朵鳶尾花的花瓣與花萼">鳶尾花：用花瓣尺寸辨識 3 種花（約 30 秒）</button>
+          <button class="btn" type="button" data-sample="breast_cancer" title="美國威斯康辛大學醫院 569 個腫瘤的細胞核測量">乳癌腫瘤：判斷良性或惡性（約 1.5 分鐘）</button>
+          <button class="btn" type="button" data-sample="wine" title="義大利同一地區 3 個酒莊、178 支葡萄酒的化學分析">葡萄酒：用化學成分猜酒莊（約 1.5 分鐘）</button>
+        </div>
+      </div>
+      <div class="group">
+        <h3>企業情境範例 <span class="tag">程式合成</span></h3>
+        <p>模擬企業常見的問題：排程、分組、偵測機器人流量。</p>
+        <div class="samples">
+          <button class="btn" type="button" data-sample="cloudflare">CDN 請求日誌：辨識機器人流量</button>
+          <button class="btn" type="button" data-sample="jobs">14 個批次工作分兩個時段</button>
+          <button class="btn" type="button" data-sample="paint">汽車噴漆換色（40 款車）</button>
+          <button class="btn" type="button" data-sample="behavior">電商使用者行為分布</button>
+          <button class="btn" type="button" data-sample="schedule">4 張訂單排 3 條產線（含限制）</button>
+        </div>
+      </div>
+      <div class="group">
+        <h3>量子模擬資料與正向對照 <span class="tag">程式精確模擬</span></h3>
+        <p>量子態的量測紀錄（說明見 <code>samples/quantum/README.md</code>）。最後一個是「刻意讓量子贏」的考題，用來確認工具真的會說量子好。</p>
+        <div class="samples">
+          <button class="btn" type="button" data-sample="tfim_phase" title="8 個量子位元的橫場伊辛鏈，每列是一次 Z 量測加一次 X 量測">量子相變：從量測紀錄判斷是哪一相（約 1.5 分鐘）</button>
+          <button class="btn" type="button" data-sample="tfim_critical_shots" title="10 個量子位元、臨界點的基態，600 次 Z 基底量測">臨界點量子態的 600 次量測：學分布（約 10 秒）</button>
+          <button class="btn" type="button" data-sample="iqp_counts" title="Qiskit get_counts() 格式：bitstring,count">IQP 量子線路的量測次數（Qiskit counts 格式，數秒）</button>
+          <button class="btn" type="button" data-sample="planted_zz" title="校正 v2 植入組 seed 2：200 列、6 個特徵，標籤由 ZZ 量子核函數決定">植入量子結構的分類資料（正向對照，約 1.5 分鐘）</button>
+        </div>
+      </div>
     </div>
-    <p class="small muted" style="margin:12px 0 6px">真實資料示範（公開研究資料集，出處見 <code>samples/real/SOURCES.md</code>）：</p>
-    <div class="samples">
-      <button class="btn" type="button" data-sample="iris" title="1936 年 Fisher 量了 150 朵鳶尾花的花瓣與花萼">鳶尾花：用花瓣尺寸辨識 3 種花（約 30 秒）</button>
-      <button class="btn" type="button" data-sample="breast_cancer" title="美國威斯康辛大學醫院 569 個腫瘤的細胞核測量">乳癌腫瘤：判斷良性或惡性（約 1.5 分鐘）</button>
-      <button class="btn" type="button" data-sample="wine" title="義大利同一地區 3 個酒莊、178 支葡萄酒的化學分析">葡萄酒：用化學成分猜酒莊（約 1.5 分鐘）</button>
-      <button class="btn" type="button" data-sample="karate_club" title="1970 年代美國一個空手道社因教練和社長不和而分裂">空手道社分裂：34 人分成兩派（數秒）</button>
-    </div>
-    <p class="small muted" style="margin:12px 0 6px">量子原生資料示範（量子態的量測紀錄，程式精確模擬產生，說明見 <code>samples/quantum/README.md</code>）：</p>
-    <div class="samples">
-      <button class="btn" type="button" data-sample="tfim_phase" title="8 個量子位元的橫場伊辛鏈，每列是一次 Z 量測加一次 X 量測">量子相變：從量測紀錄判斷是哪一相（約 1.5 分鐘）</button>
-      <button class="btn" type="button" data-sample="tfim_critical_shots" title="10 個量子位元、臨界點的基態，600 次 Z 基底量測">臨界點量子態的 600 次量測：學分布（約 10 秒）</button>
-      <button class="btn" type="button" data-sample="iqp_counts" title="Qiskit get_counts() 格式：bitstring,count">IQP 量子線路的量測次數（Qiskit counts 格式，數秒）</button>
-    </div>
-    <p class="small muted" style="margin:12px 0 6px">正向對照（標籤刻意由量子核函數產生，工具應該亮綠燈，用來確認工具「會說量子好」）：</p>
-    <div class="samples">
-      <button class="btn" type="button" data-sample="planted_zz" title="校正 v2 植入組 seed 2：200 列、6 個特徵，標籤由 ZZ 量子核函數決定">植入量子結構的分類資料（約 1.5 分鐘）</button>
-    </div>
-    <p class="small muted" style="margin:12px 0 6px">真實量子實驗資料（從公開資料庫下載，不是模擬）與密碼學示範：</p>
-    <div class="samples">
-      <button class="btn" type="button" data-sample="bell_delft" title="Hensen 等 2015 Nature：相距 1.3 公里的電子自旋，245 次有效試驗">無漏洞貝爾實驗（Delft 2015，真實資料，數秒）</button>
-      <button class="btn" type="button" data-sample="sycamore_rcs_counts" title="Google 2024 Nature：69 量子位元、4 層隨機線路的真機量測，取 8 個量子位元">Google Sycamore 真機量測（8 個量子位元，數秒）</button>
-      <button class="btn" type="button" data-sample="dlog_crypto" title="Liu、Arunachalam、Temme 2021：標籤由離散對數決定">密碼學：離散對數分類（約 2 分鐘）</button>
-    </div>
-    <p class="small muted">你自己的量子實驗結果也可以直接放進來：把 Qiskit 的 <code>get_counts()</code> 存成兩欄 CSV（<code>bitstring,count</code>），或每列一次量測的 bitstring，系統會自動展開成每個量子位元一欄。</p>
+    <details>
+      <summary>我要放自己的資料：要準備成什麼樣子？</summary>
+      <ul class="small">
+        <li><b>存成 CSV：</b>Excel「另存新檔 → CSV UTF-8」。第一列放欄位名稱，50–300 筆就夠。</li>
+        <li><b>想預測某件事（分類）：</b>每列一筆紀錄，其中一欄是答案，例如「是否機器人」「是否流失」。</li>
+        <li><b>想分組或排程（最佳化）：</b>三欄「起點, 終點, 強度」，例如「工作A, 工作B, 3」表示兩件工作衝突程度 3。</li>
+        <li><b>量子電腦的量測結果：</b>Qiskit 的 <code>get_counts()</code> 存成兩欄 <code>bitstring,count</code>，或每列一個 bitstring，系統會自動辨識。</li>
+        <li><b>先拿掉個資：</b>姓名、帳號、IP 換成代號或刪掉。資料只在你的瀏覽器裡計算，不會上傳。</li>
+      </ul>
+      <p class="small muted" style="margin-top:6px">更多格式範例見下方「<a href="#h-how">企業要怎麼準備一小份資料</a>」。</p>
+    </details>
   </div>
   <div id="dataInfo" class="small muted"></div>
   <div class="preview" id="preview" hidden></div>
 </section>
 
-<section class="panel" aria-labelledby="h-task">
-  <div class="step-h"><span class="step-n">2</span><h2 id="h-task">要檢查什麼</h2></div>
+<section class="panel" aria-labelledby="h-task" id="sec-task">
+  <div class="step-h"><span class="step-n">2</span><h2 id="h-task">要檢查什麼</h2><span class="small muted">系統會自動選好，不確定就不用改</span></div>
   <div class="hint" id="suggest">放入資料後，系統會先猜你的問題屬於哪一類。</div>
   <div class="tasks" role="radiogroup" aria-label="問題類型">
     <label class="card"><input type="radio" name="task" value="opt" id="t-opt"><span class="t">最佳化：二選一的分組</span><span class="d">一張「誰跟誰有關係、多強」的表。例如任務分兩個時段、伺服器分兩組、訂單兩種處理。</span></label>
@@ -220,9 +332,39 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
 </section>
 
 <section id="report" aria-labelledby="h-rep" style="display:flex;flex-direction:column;gap:18px">
-  <div class="step-h"><span class="step-n">3</span><h2 id="h-rep">健檢結果</h2><span class="small muted" id="repSrc"></span></div>
+  <div class="step-h"><span class="step-n">3</span><h2 id="h-rep">健檢結果</h2><span class="ok">✓ 完成</span><span class="small muted" id="repSrc"></span></div>
+  <details id="readGuide">
+    <summary>怎麼看這份結果？（第一次看請點開）</summary>
+    <ol class="small">
+      <li><b>先看最上面的燈號框。</b>綠燈＝量子明顯比較好、值得再測；黃燈＝差不多；紅燈＝古典比較好。框裡的條列是理由。</li>
+      <li><b>再看長條圖。</b><span style="color:var(--quantum);font-weight:700">橘色</span>是量子方法，<span style="color:var(--classical);font-weight:700">藍色</span>是古典方法，★ 是最好的那個。標題會寫「越大越好」或「越低越好」。</li>
+      <li><b>「資料體檢」</b>說明為什麼量子會贏或輸，例如資料太小、結構不適合。</li>
+      <li><b>古典贏的時候</b>，下面會推薦該用哪個古典方法、現成工具和下一步。</li>
+      <li><b>可以下載報告</b>（Markdown 或 JSON），或按「複製報告」貼到簡報、Email。</li>
+    </ol>
+  </details>
   <div id="repBody" class="muted small">執行後結果會顯示在這裡。</div>
 </section>
+
+<section class="panel" aria-labelledby="h-gloss">
+  <h2 id="h-gloss">看不懂的詞？名詞小辭典</h2>
+  <dl class="gloss">
+    <dt>古典方法</dt><dd>一般電腦上就能跑的方法，例如機器學習、搜尋演算法。我們拿最強的幾個來和量子比。</dd>
+    <dt>量子方法（模擬）</dt><dd>設計給量子電腦跑的演算法。這裡在你的電腦上精確模擬，沒有雜訊，所以是量子的「最好情況」。</dd>
+    <dt>量子位元</dt><dd>量子電腦的基本單位，像一般電腦的位元，但可以同時處於 0 和 1 的疊加。</dd>
+    <dt>最佳化</dt><dd>從很多種組合中找最好的一個，例如把工作分到兩個時段，讓衝突最少。</dd>
+    <dt>分類</dt><dd>從已知資料學規律，預測新資料屬於哪一類，例如良性或惡性。</dd>
+    <dt>分布學習</dt><dd>學會一堆是／否資料「通常怎麼一起出現」，可以用來產生模擬資料或找異常。</dd>
+    <dt>平衡準確率</dt><dd>分類猜對的比例，各類別權重相同。50% 等於亂猜（兩類時），越高越好。</dd>
+    <dt>bits／筆</dt><dd>分布學習的分數，代表模型對資料有多「意外」。越低代表學得越好。</dd>
+    <dt>貝爾檢定（CHSH）</dt><dd>檢查兩地量測結果的關聯有多強。分數 S 超過 2，就代表任何古典模型都做不出這種資料，只有量子可以。</dd>
+    <dt>p 值</dt><dd>「其實沒差、只是運氣好」的機率。小於 0.05 通常就當作差距是真的。</dd>
+    <dt>95% 信賴區間</dt><dd>真正差距大概落在的範圍。整個區間都大於 0，才比較確定量子真的比較好。</dd>
+    <dt>QAOA、量子核函數</dt><dd>兩種常見的量子演算法：前者用來做最佳化，後者用來做分類。完整清單見下方「方法一覽」。</dd>
+  </dl>
+</section>
+
+<div class="section-div" id="more">深入了解：給評審與技術人員</div>
 
 <section class="panel" aria-labelledby="h-run">
   <h2 id="h-run">系統怎麼跑</h2>
@@ -364,11 +506,32 @@ mobile,night,added_cart,purchased
 </section>
 
 <footer>
-  <p>全國智慧運算與量子資訊創新應用競賽參賽團隊。所有範例資料都是程式合成的示範資料。</p>
+  <p>全國智慧運算與量子資訊創新應用競賽參賽團隊。範例資料包含程式合成資料、公開研究資料集與公開的真實量子實驗資料，出處見各資料夾的說明檔。</p>
   <p><a href="https://github.com/johnny-0120/quantum-fit-check" target="_blank" rel="noopener">原始碼（GitHub）</a> · <a href="https://github.com/johnny-0120/quantum-fit-check/issues/new" target="_blank" rel="noopener">回報問題或建議</a> · <a href="https://colab.research.google.com/github/johnny-0120/quantum-fit-check/blob/main/colab/quantum_fit_check_colab.ipynb" target="_blank" rel="noopener">在 Colab 開啟完整版</a> · MIT 授權</p>
   <p>量子部分均為古典電腦上的精確模擬，沒有呼叫量子硬體。</p>
 </footer>
 </div>
+
+<dialog id="helpDlg" aria-labelledby="h-help">
+  <div class="dh"><h2 id="h-help">使用說明</h2><button class="btn sm" type="button" id="helpClose">關閉</button></div>
+  <div class="db">
+    <div><h3>這是什麼？</h3><p>一個「量子健檢」工具：在你的資料上讓量子方法和一般方法比賽，告訴你值不值得用量子電腦。</p></div>
+    <div><h3>怎麼用（3 步）</h3>
+      <ol><li>在「1 放入資料」點一個範例，或把自己的 CSV 檔拖進虛線框。</li>
+      <li>在「2 要檢查什麼」確認系統猜的問題類型（通常不用改），按「開始健檢」。</li>
+      <li>在「3 健檢結果」看燈號、長條圖和建議，可以下載或複製報告。</li></ol></div>
+    <div><h3>常見問題</h3>
+      <ul>
+        <li><b>資料會被上傳嗎？</b>不會。全部在你的瀏覽器裡計算。</li>
+        <li><b>要多少資料？</b>50–300 筆就夠，太多會自動抽樣。</li>
+        <li><b>跑很久怎麼辦？</b>分類大約 1–2 分鐘，畫面會顯示預估時間，可以按「取消」。</li>
+        <li><b>綠燈代表量子比較厲害嗎？</b>代表「值得再測」。量子部分是在一般電腦上模擬的，要上真正的量子電腦驗證才算數。</li>
+        <li><b>大部分都是紅燈或黃燈？</b>這是正常的，也是有用的結論：知道不該用量子，可以省下時間和錢。</li>
+        <li><b>畫面太亮或太暗？</b>右上角可以切換淺色、深色，或跟著電腦設定。</li>
+      </ul></div>
+    <div><button class="btn primary" type="button" data-demo="bell_delft" style="font-size:14px;padding:8px 14px">現在試一個範例（3 秒）</button></div>
+  </div>
+</dialog>
 
 <script id="qfc-engine">
 /*__ENGINE__*/
@@ -378,7 +541,7 @@ mobile,night,added_cart,purchased
   const E = window.QFC;
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  let table = null, source = '', worker = null, workerUrl = null, running = false, runSeq = 0, lastResult = null, lastSource = '', suggestedMode = null;
+  let quietRun = false, table = null, source = '', worker = null, workerUrl = null, running = false, runSeq = 0, lastResult = null, lastSource = '', suggestedMode = null;
 
   // worker from the engine source
   const glue = `
@@ -418,7 +581,8 @@ self.onmessage = function(ev){
     const sg = mq ? { task: 'gen', why: mq.note + '量子量測結果適合做分布學習：看古典模型能不能學會這些量測結果的分布。' } : E.suggestTask(t); suggestedMode = sg.mode || null;
     $('suggest').textContent = '系統判斷：' + sg.why;
     setTask(sg.task);
-    $('runBtn').disabled = false; $('progMsg').textContent = '準備好了'; $('estMsg').textContent = ''; $('progBar').style.width = '0%';
+    $('runBtn').disabled = false; $('progMsg').textContent = '準備好了，按「開始健檢」'; $('estMsg').textContent = ''; $('progBar').style.width = '0%';
+    $('sec-data').classList.add('done'); $('report').classList.remove('done');
     return true;
   }
   function setTask(task){ $('t-' + task).checked = true; renderCfg(); }
@@ -492,7 +656,7 @@ self.onmessage = function(ev){
   function run(){
     if (!table || running) return;
     const task = currentTask(); let cfg; try { cfg = readCfg(); } catch(e) { showErr('設定讀取失敗：' + e.message); return; }
-    const mySeq = ++runSeq; const runSource = source; let gotProgress = false;
+    const mySeq = ++runSeq; const runSource = source; const doScroll = !quietRun; let gotProgress = false;
     hideErr(); running = true; $('runBtn').disabled = true; prog('開始計算…', 3);
     const est = estimate(task, cfg); t0run = Date.now(); $('cancelBtn').hidden = false; $('estMsg').textContent = '預計約 ' + est + ' 秒（依電腦速度不同）';
     timer = setInterval(() => { $('estMsg').textContent = '已經過 ' + Math.round((Date.now() - t0run) / 1000) + ' 秒，預計約 ' + est + ' 秒（依電腦速度不同）'; }, 1000);
@@ -500,7 +664,8 @@ self.onmessage = function(ev){
       if (!running || mySeq !== runSeq) return;
       running = false; $('runBtn').disabled = false; stopTimer(); $('estMsg').textContent = '用了 ' + Math.round((Date.now() - t0run) / 1000) + ' 秒';
       if (err) { showErr(err); prog('沒有完成', 0); return; }
-      prog('完成', 100); lastResult = res; lastSource = runSource; renderReport(res, runSource);
+      prog('完成，結果在下方「3 健檢結果」', 100); lastResult = res; lastSource = runSource; renderReport(res, runSource); $('report').classList.add('done');
+      if (doScroll) $('report').scrollIntoView({ block: 'start' });
     };
     const runSync = () => {
       setTimeout(() => {
@@ -657,8 +822,21 @@ self.onmessage = function(ev){
   drop.addEventListener('dragleave', e => { e.preventDefault(); if (!drop.contains(e.relatedTarget)) drop.classList.remove('over'); });
   drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); readFile(e.dataTransfer.files[0]); });
 
-  // open in a working state: run the CDN sample
-  const s = SAMPLE.cloudflare; if (setData(s[1](), s[0])) { setTask('cls'); run(); }
+  // theme switch: auto (follow the system) / light / dark, remembered per browser
+  function applyTheme(m){ if (m === 'light' || m === 'dark') document.documentElement.setAttribute('data-theme', m); else document.documentElement.removeAttribute('data-theme');
+    document.querySelectorAll('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeSet === (m || 'auto')))); }
+  let th0 = 'auto'; try { th0 = localStorage.getItem('qfc-theme') || 'auto'; } catch (e) {}
+  applyTheme(th0);
+  document.querySelectorAll('[data-theme-set]').forEach(b => b.addEventListener('click', () => { const m = b.dataset.themeSet; applyTheme(m); try { localStorage.setItem('qfc-theme', m); } catch (e) {} }));
+  // help dialog and quick demos
+  const dlg = $('helpDlg');
+  $('helpBtn').addEventListener('click', () => { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); });
+  $('helpClose').addEventListener('click', () => dlg.close ? dlg.close() : dlg.removeAttribute('open'));
+  dlg.addEventListener('click', e => { if (e.target === dlg && dlg.close) dlg.close(); });
+  document.querySelectorAll('[data-demo]').forEach(b => b.addEventListener('click', () => { if (dlg.open && dlg.close) dlg.close(); const t = document.querySelector('[data-sample="' + b.dataset.demo + '"]'); if (t) t.click(); }));
+
+  // open in a working state: run the CDN sample (no scrolling; the first visit starts at the top)
+  quietRun = true; const s = SAMPLE.cloudflare; if (setData(s[1](), s[0])) { setTask('cls'); run(); $('dataInfo').textContent += '（開啟網頁時自動載入的範例，可以換成別的）'; } quietRun = false;
 })();
 </script>
 </body>
