@@ -132,6 +132,29 @@
     return { header, rows: body, truncated };
   };
 
+  // Quantum measurement output → one 0/1 column per qubit. Recognises
+  //  (a) counts: a bitstring column plus a count column (Qiskit get_counts(): {'0101': 37, ...} saved as CSV), and
+  //  (b) memory / per-shot records: one bitstring per row.
+  // Bitstrings follow the Qiskit convention: the rightmost character is qubit 0. Spaces between registers are ignored.
+  // Counts above maxRows shots are scaled down proportionally (largest remainder) so the browser stays responsive.
+  E.expandMeasurements = function (t, maxRows) {
+    maxRows = maxRows || 5000; if (!t || !t.rows.length) return null;
+    const clean = v => String(v == null ? '' : v).replace(/[\s_]/g, '');
+    const bi = t.header.findIndex((h, j) => { const vals = t.rows.map(r => clean(r[j])); const L = vals[0].length; return L >= 2 && vals.every(v => /^[01]+$/.test(v) && v.length === L); });
+    if (bi < 0) return null;
+    const others = t.header.map((_, j) => j).filter(j => j !== bi);
+    const ci = others.find(j => t.rows.every(r => /^\d+(\.0+)?$/.test(String(r[j]).trim())));
+    if (others.length > (ci != null ? 1 : 0)) return null; // other columns present: not a pure measurement table
+    const nq = clean(t.rows[0][bi]).length; const header = Array.from({ length: nq }, (_, q) => 'q' + q);
+    let entries = t.rows.map(r => [clean(r[bi]), ci != null ? Number(r[ci]) : 1]);
+    const total = entries.reduce((s, e) => s + e[1], 0); let scaled = false;
+    if (total > maxRows) { scaled = true; const f = maxRows / total; const base = entries.map(e => [e[0], Math.floor(e[1] * f), e[1] * f - Math.floor(e[1] * f)]); let left = maxRows - base.reduce((s, e) => s + e[1], 0);
+      base.slice().sort((a, b) => b[2] - a[2]).forEach(e => { if (left > 0) { e[1]++; left--; } }); entries = base.map(e => [e[0], e[1]]); }
+    const rows = []; for (const [b, k] of entries) { const row = header.map((_, q) => b[nq - 1 - q]); for (let i = 0; i < k; i++) rows.push(row.slice()); }
+    return { table: { header, rows, truncated: false }, format: ci != null ? 'counts' : 'shots', qubits: nq, shots: total, rowsUsed: rows.length, scaled,
+      note: '偵測到量子量測結果（' + (ci != null ? 'bitstring＋次數' : '每列一次量測') + '）：' + nq + ' 個量子位元、' + total.toLocaleString() + ' 次量測' + (scaled ? '，等比例縮成 ' + rows.length.toLocaleString() + ' 筆' : '') + '。已展開成 q0…q' + (nq - 1) + ' 欄（最右邊的位元是 q0，和 Qiskit 相同）。' };
+  };
+
   const isMissing = v => v === '' || v == null || /^(na|null|nan)$/i.test(String(v).trim());
 
   E.profileColumns = function (t) {
@@ -151,6 +174,8 @@
     const names = t.header.map(h => h.toLowerCase());
     const srcI = names.findIndex(h => /^(source|src|from|u|node1|node_a|i|起點|來源)$/.test(h));
     const dstI = names.findIndex(h => /^(target|dst|to|v|node2|node_b|j|終點|目標節點)$/.test(h));
+    // per-shot quantum measurement records: every column 0/1 and named like a qubit (q0, q1, … / qubit_3 / c2)
+    if (w >= 3 && prof.every(p => p.numeric && p.unique <= 2) && t.header.every(h => /^(q|qubit|bit|c|m)[_\s]?\d+$/i.test(h.trim()))) return { task: 'gen', why: '每一欄都是 0／1，欄名像量子位元（q0、q1…），看起來是量子量測紀錄（每列一次量測），適合做分布學習。' };
     if (names.includes('kind') && names.includes('a')) return { task: 'opt', mode: 'spec', why: '偵測到 kind／a／b／value 欄位，是 0/1 問題規格表（可含「剛好選 k 個」限制）。' };
     if (srcI >= 0 && dstI >= 0) return { task: 'opt', why: '偵測到「起點／終點」欄位，看起來是關係網路（邊清單）。' };
     if (w === n && prof.every(p => p.numeric) && n >= 3) return { task: 'opt', why: '資料是方陣，看起來是兩兩關係矩陣。' };

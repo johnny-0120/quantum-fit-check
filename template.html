@@ -179,6 +179,13 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <button class="btn" type="button" data-sample="wine" title="義大利同一地區 3 個酒莊、178 支葡萄酒的化學分析">葡萄酒：用化學成分猜酒莊（約 1.5 分鐘）</button>
       <button class="btn" type="button" data-sample="karate_club" title="1970 年代美國一個空手道社因教練和社長不和而分裂">空手道社分裂：34 人分成兩派（數秒）</button>
     </div>
+    <p class="small muted" style="margin:12px 0 6px">量子原生資料示範（量子態的量測紀錄，程式精確模擬產生，說明見 <code>samples/quantum/README.md</code>）：</p>
+    <div class="samples">
+      <button class="btn" type="button" data-sample="tfim_phase" title="8 個量子位元的橫場伊辛鏈，每列是一次 Z 量測加一次 X 量測">量子相變：從量測紀錄判斷是哪一相（約 1.5 分鐘）</button>
+      <button class="btn" type="button" data-sample="tfim_critical_shots" title="10 個量子位元、臨界點的基態，600 次 Z 基底量測">臨界點量子態的 600 次量測：學分布（約 10 秒）</button>
+      <button class="btn" type="button" data-sample="iqp_counts" title="Qiskit get_counts() 格式：bitstring,count">IQP 量子線路的量測次數（Qiskit counts 格式，數秒）</button>
+    </div>
+    <p class="small muted">你自己的量子實驗結果也可以直接放進來：把 Qiskit 的 <code>get_counts()</code> 存成兩欄 CSV（<code>bitstring,count</code>），或每列一次量測的 bitstring，系統會自動展開成每個量子位元一欄。</p>
   </div>
   <div id="dataInfo" class="small muted"></div>
   <div class="preview" id="preview" hidden></div>
@@ -389,14 +396,14 @@ self.onmessage = function(ev){
   }
 
   function setData(text, label){
-    const t = E.parseCSV(text);
+    let t = E.parseCSV(text); const mq = E.expandMeasurements(t); if (mq) t = mq.table;
     if (!t.rows.length || t.header.length < 2) { showErr('讀不到資料：請確認是 CSV 格式，而且至少有兩欄。'); return false; }
     if (running) cancelRun(true);
     table = t; source = label; hideErr();
     $('dataInfo').textContent = '已載入「' + label + '」：' + t.rows.length.toLocaleString() + ' 筆 × ' + t.header.length + ' 欄' + (t.truncated ? '（只讀前 20,000 筆）' : '');
     const pv = $('preview'); pv.hidden = false;
     pv.innerHTML = '<table><thead><tr>' + t.header.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' + t.rows.slice(0,5).map(r => '<tr>' + r.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
-    const sg = E.suggestTask(t); suggestedMode = sg.mode || null;
+    const sg = mq ? { task: 'gen', why: mq.note + '量子量測結果適合做分布學習：看古典模型能不能學會這些量測結果的分布。' } : E.suggestTask(t); suggestedMode = sg.mode || null;
     $('suggest').textContent = '系統判斷：' + sg.why;
     setTask(sg.task);
     $('runBtn').disabled = false; $('progMsg').textContent = '準備好了'; $('estMsg').textContent = ''; $('progBar').style.width = '0%';
@@ -589,11 +596,15 @@ self.onmessage = function(ev){
     iris: '真實資料：Fisher（1936）量了 150 朵鳶尾花的花萼、花瓣長寬，要辨識是哪一種。這是機器學習最經典的入門資料，古典方法幾乎都能分得很準。',
     breast_cancer: '真實資料：威斯康辛大學醫院 569 個乳房腫瘤的細胞核測量（半徑、紋理、周長等 10 項），要判斷良性或惡性。網頁版會分層抽樣 240 筆計算。只作方法比較示範，不能用於醫療判斷。',
     wine: '真實資料：義大利同一地區 3 個酒莊、178 支葡萄酒的 13 項化學分析，要從成分猜出是哪個酒莊。',
+    tfim_phase: '量子原生資料：8 個量子位元的橫場伊辛鏈（h 小於 1 是有序相、大於 1 是無序相），每列是同一個量子態的一次 Z 量測和一次 X 量測（0/1），要從量測紀錄判斷是哪一相。資料來自量子系統，不代表量子模型一定比較好：已有理論證明古典機器學習也能從量測學會判斷量子相（Huang 等 2022）。',
+    tfim_critical_shots: '量子原生資料：10 個量子位元的伊辛鏈在相變臨界點的基態，量測 600 次。看古典與量子生成模型誰更能學會這些量測結果的分布。',
+    iqp_counts: '量子原生資料（Qiskit counts 格式）：一個 8 量子位元隨機 IQP 線路量測 1000 次的結果。IQP 是「量子取樣優勢」提案常用的線路，也正是本工具量子生成模型的同一類線路，所以理論上量子模型應該學得最好；實際上它訓練不起來（見校正實驗），這是本工具目前的限制。',
     karate_club: '真實資料：Zachary（1977）記錄的空手道社，34 名成員、78 段友誼（數字是一起參加活動的次數）。後來社團因教練和社長不和分裂成兩派。這裡要把 34 人平均分成兩派、讓被拆開的友誼最少，跑完會和歷史上實際的分裂比對。'
   };
   const SAMPLE = { cloudflare: ['CDN 請求日誌（合成）', () => E.samples.cloudflare(), 'cls'], jobs: ['14 個批次工作（合成）', () => E.samples.jobs(), 'opt'], paint: ['汽車噴漆換色 40 款車（合成）', () => E.samples.paint(), 'opt'], behavior: ['電商使用者行為（合成）', () => E.samples.behavior(), 'gen'], schedule: ['4 張訂單 × 3 條產線（合成）', () => E.samples.schedule(), 'opt'],
     iris: ['鳶尾花（Fisher 1936，真實資料）', () => REAL.iris, 'cls'], breast_cancer: ['乳癌腫瘤（威斯康辛診斷資料，真實資料）', () => REAL.breast_cancer, 'cls'],
-    wine: ['葡萄酒產地（UCI Wine，真實資料）', () => REAL.wine, 'cls'], karate_club: ['空手道社分裂（Zachary 1977，真實資料）', () => REAL.karate_club, 'opt'] };
+    wine: ['葡萄酒產地（UCI Wine，真實資料）', () => REAL.wine, 'cls'],
+    tfim_phase: ['量子相變量測紀錄（模擬，量子原生資料）', () => REAL.tfim_phase, 'cls'], tfim_critical_shots: ['臨界點量子態 600 次量測（模擬，量子原生資料）', () => REAL.tfim_critical_shots, 'gen'], iqp_counts: ['IQP 量子線路量測次數（模擬，Qiskit counts 格式）', () => REAL.iqp_counts, 'gen'], karate_club: ['空手道社分裂（Zachary 1977，真實資料）', () => REAL.karate_club, 'opt'] };
   document.querySelectorAll('[data-sample]').forEach(b => b.addEventListener('click', () => { const s = SAMPLE[b.dataset.sample]; if (setData(s[1](), s[0])) { setTask(s[2]); if (b.dataset.sample === 'paint') $('suggest').textContent = '噴漆換色已轉成等價的 Ising 形式：每款車一個變數（先紅或先藍），強度是相鄰車身的關係。跨組強度越大，換色次數越少。'; if (SAMPLE_NOTE[b.dataset.sample]) $('suggest').textContent = SAMPLE_NOTE[b.dataset.sample] + ' ' + $('suggest').textContent; run(); } }));
   document.querySelectorAll('input[name=task]').forEach(r => r.addEventListener('change', renderCfg));
   $('runBtn').addEventListener('click', run);

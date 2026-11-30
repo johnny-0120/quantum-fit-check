@@ -57,4 +57,7 @@ check('分類前處理：訓練列平均與尺度', np.allclose(pre['mu'], cj['m
 check('分類前處理：訓練＋測試列轉換', np.allclose(Xp, cj['X'], atol=1e-9), f"max diff {np.max(np.abs(Xp - np.array(cj['X']))):.1e}")
 sg = np.sign(np.sum(Zp * np.array(cj['Z']), 0)); zd = np.max(np.abs(Zp * sg - np.array(cj['Z'])))
 check('分類前處理：主成分（容許每欄正負號不同）', zd < 1e-6 and abs(pre['explained'] - cj['explained']) < 1e-9, f'max diff {zd:.1e}')
+# 10. quantum measurement counts expansion (bit order: rightmost character = q0)
+mp = ns['expand_measurements'](pd.read_csv(root / 'samples' / 'quantum' / 'iqp_counts.csv', dtype=str))
+check('量子量測結果展開（bitstring＋次數）', len(mp) == js['meas']['rows'] and mp.sum(0).tolist() == js['meas']['colSums'], f"{len(mp)} 筆；各位元 1 的次數 {mp.sum(0).tolist()}")
 print('JS 與 Python 版本一致' if not fails else f'{fails} 項不一致'); sys.exit(1 if fails else 0)

@@ -13,6 +13,10 @@
 | 分類 | ZZ 量子核函數、投影量子核函數、變分量子分類器 VQC | 邏輯回歸、線性核、RBF 核、k 近鄰、隨機森林、神經網路 |
 | 分布學習 | IQP 量子生成模型、硬體高效 QCBM | 各欄獨立、Chow-Liu 樹、伯努利混合、平滑直方圖 |
 
+## 量子原生資料示範
+
+網頁上的「量子原生資料示範」按鈕載入量子態的量測紀錄（說明與結果見 `samples/quantum/README.md`，由 `tools/make_quantum_samples.py` 精確模擬產生）。你也可以直接放自己的量子實驗結果：Qiskit `get_counts()` 存成 `bitstring,count` 兩欄 CSV，或每列一個 bitstring，系統會自動展開成每個量子位元一欄（最右邊的位元是 q0）。目前結果：量子相變分類黃燈（打平）；兩份分布學習紅燈。其中 IQP 線路資料本來應該是量子模型的主場，量子模型卻訓練不起來，所以分布學習模組還不能證明量子資料適合量子模型。重跑：`node tests/run_quantum_samples.js`。
+
 ## 真實資料示範
 
 網頁上的「真實資料示範」按鈕直接載入公開研究資料（出處與處理見 `samples/real/SOURCES.md`，由 `tools/make_real_samples.py` 產生）：鳶尾花品種、乳癌腫瘤良惡性、葡萄酒產地（分類），以及空手道社分裂成兩派（最佳化，報告會和歷史上的實際分裂比對）。本機實測：三個分類皆黃燈；空手道社紅燈，最好的古典分法和實際分裂 34 人中 32 人一致。重跑：`node tests/run_real_samples.js`、`cd tests/e2e && node real_demo.js`。

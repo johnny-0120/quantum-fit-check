@@ -1,11 +1,11 @@
 // Click each real-data demo button in the actual page (installed Chrome, headless) and record verdicts → results/ui_real/
 // Usage: cd tests/e2e && node real_demo.js
 const puppeteer = require('puppeteer-core'); const fs = require('fs'); const path = require('path');
-const root = path.resolve(__dirname, '..', '..'); const out = path.join(root, 'results', 'ui_real'); fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
+const root = path.resolve(__dirname, '..', '..'); const out = path.join(root, 'results', process.env.OUT || 'ui_real'); fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
 const CHROME = process.env.CHROME || ['C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome'].find(p => fs.existsSync(p));
 (async () => {
   const browser = await puppeteer.launch({ executablePath: CHROME, headless: true }); const log = []; let fails = 0;
-  for (const key of ['karate_club', 'iris', 'wine', 'breast_cancer']) {
+  for (const key of (process.env.KEYS || 'karate_club,iris,wine,breast_cancer,iqp_counts,tfim_critical_shots,tfim_phase').split(',')) {
     const page = await browser.newPage(); await page.setViewport({ width: 1280, height: 900 }); const errs = [];
     page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
     await page.goto('file:///' + path.join(root, 'index.html').split(path.sep).join('/'));

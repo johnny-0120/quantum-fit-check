@@ -19,4 +19,6 @@ const clsText = fs.readFileSync(__dirname + '/fixtures/cls_small.csv', 'utf8'); 
 const trc = Pc.y.map((_, i) => i).filter(i => i % 4 !== 0), tec = Pc.y.map((_, i) => i).filter(i => i % 4 === 0);
 const pre = E._cls.fitPre(Pc, trc, 2); const T = E._cls.transformPre(pre, Pc, trc.concat(tec));
 out.cls = { names: pre.names, mu: pre.mu, sd: pre.sd, explained: pre.explained, X: T.X, Z: T.Z, tr: trc, te: tec };
+// 5. quantum measurement counts → per-qubit columns
+{ const m = E.expandMeasurements(E.parseCSV(fs.readFileSync(__dirname + '/../samples/quantum/iqp_counts.csv', 'utf8'))); out.meas = { rows: m.table.rows.length, colSums: m.table.header.map((_, q) => m.table.rows.reduce((s, r) => s + Number(r[q]), 0)) }; }
 process.stdout.write(JSON.stringify(out));

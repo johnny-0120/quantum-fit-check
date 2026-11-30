@@ -656,7 +656,22 @@ def fwht(a):
         x[:, 0, :] = u + v; x[:, 1, :] = u - v; x = x.reshape(N); h <<= 1
     return x / math.sqrt(N)
 
+def expand_measurements(df, max_rows=20000):  # same rules as engine.js expandMeasurements; rightmost character = qubit 0 (Qiskit)
+    clean = lambda v: str(v).replace(' ', '').replace('_', '')
+    bcol = next((c for c in df.columns if (lambda s: len(s) and s.str.fullmatch(r'[01]+').all() and s.str.len().nunique() == 1 and s.str.len().iloc[0] >= 2)(df[c].astype(str).map(clean))), None)
+    if bcol is None: return None
+    rest = [c for c in df.columns if c != bcol]
+    ccol = next((c for c in rest if df[c].astype(str).str.fullmatch(r'\d+(\.0+)?').all()), None)
+    if len(rest) > (1 if ccol is not None else 0): return None
+    bs = df[bcol].astype(str).map(clean); cnt = df[ccol].astype(float).astype(int).values if ccol is not None else np.ones(len(df), int)
+    if cnt.sum() > max_rows: f = cnt * max_rows / cnt.sum(); cnt = np.floor(f).astype(int); cnt[np.argsort(-(f - cnt))[: max_rows - cnt.sum()]] += 1
+    nq = len(bs.iloc[0]); rows = [[int(b[nq - 1 - q]) for q in range(nq)] for b, k in zip(bs, cnt) for _ in range(k)]
+    print(f'偵測到量子量測結果：{nq} 個量子位元，展開成 {len(rows)} 筆（最右邊的位元是 q0）')
+    return pd.DataFrame(rows, columns=[f'q{q}' for q in range(nq)])
+
 def analyze_gen(df):
+    m = expand_measurements(df)
+    if m is not None: df = m
     B = []
     for c in df.columns:
         v = df[c]

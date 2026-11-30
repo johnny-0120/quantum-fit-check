@@ -58,4 +58,8 @@ check('t 分布尾機率', Math.abs(E._tUpper(2.0, 14) - 0.0326) < 1e-3 && Math.
   const qDedup = E.buildQubo(E.parseCSV('kind,a,b,value\nlinear,x,,1\nlinear,y,,2\nchoose,g1,1,\nmember,g1,x\nmember,g1,x\nmember,g1,y'), {});
   let threwNaN = false; try { E.buildQubo(E.parseCSV('kind,a,b,value\nlinear,x,,abc\nlinear,y,,1'), {}); } catch (e) { threwNaN = true; }
   check('缺值處理與邊界防呆（分類／分布／圖／QUBO）', (() => { const all = pCls.y.map((_, i) => i); const T = E._cls.transformPre(E._cls.fitPre(pCls, all, 6), pCls, all); return Math.abs(T.X[2][0]) < 1e-9; })() && threwSmall && Number(pGen.bits[0].desc.replace(/.*中位數\s*/, '')) >= 20 && gOrph.n === 4 && qDedup.qubo.groups[0].members.length === 2 && threwNaN); }
+// 9. quantum measurement formats
+{ const csv = (...l) => l.join(String.fromCharCode(10));
+  const a = E.expandMeasurements(E.parseCSV(csv('bitstring,count', '001,2', '110,1'))), b = E.expandMeasurements(E.parseCSV(csv('memory', '01 1', '100'))), big = E.expandMeasurements(E.parseCSV(csv('b,c', '00,9000', '11,3000')));
+  check('量子量測格式：次數展開、Qiskit 位元序、每列一次量測、大量次數縮放、一般資料不誤判', a.table.rows.length === 3 && a.table.rows[0].join('') === '100' && a.table.rows[2].join('') === '011' && b.format === 'shots' && b.table.rows[0].join('') === '110' && big.table.rows.length === 5000 && big.table.rows.filter(r => r[0] === '1').length === 1250 && E.expandMeasurements(E.parseCSV(csv('x,y,label', '1,2,a', '3,4,b'))) === null); }
 console.log(fail ? fail + ' 項失敗' : '全部通過'); process.exit(fail ? 1 : 0);
