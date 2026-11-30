@@ -83,10 +83,19 @@ label.card .d{font-size:13.5px;color:var(--muted)}
 .bar>i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
 .err{color:var(--stop);background:var(--stop-soft);border-radius:6px;padding:10px 14px;font-size:14.5px}
 /* readout */
-.verdict{border-radius:8px;padding:20px 22px;display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-left-width:6px}
-.verdict.red{border-left-color:var(--stop);background:var(--stop-soft)}
-.verdict.yellow{border-left-color:var(--hold);background:var(--hold-soft)}
-.verdict.green{border-left-color:var(--go);background:var(--go-soft)}
+.verdict{border-radius:12px;padding:20px 22px;display:flex;flex-direction:column;gap:12px;border:1px solid var(--line)}
+.verdict.red{background:var(--stop-soft)}
+.verdict.yellow{background:var(--hold-soft)}
+.verdict.green{background:var(--go-soft)}
+.verdict ul{margin:0}
+.vd-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.vd-stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.vd-stat small{color:var(--muted);font-size:12.5px}
+.vd-stat b{font-family:var(--f-mono);font-size:20px;font-weight:600;overflow-wrap:anywhere}
+.vd-stat.c b{color:var(--classical)} .vd-stat.q b{color:var(--quantum)}
+.vd-more{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px 22px;border-top:1px solid var(--line);padding-top:12px;font-size:14.5px}
+.vd-more b{display:block;margin-bottom:2px}
+.vd-more p{margin:0}
 .lamp{display:inline-flex;align-items:center;gap:8px;font-family:var(--f-mono);font-size:12.5px;letter-spacing:.06em;font-weight:500}
 .lamp::before{content:"";width:12px;height:12px;border-radius:50%;background:currentColor}
 .red .lamp{color:var(--stop)} .yellow .lamp{color:var(--hold)} .green .lamp{color:var(--go)}
@@ -129,7 +138,7 @@ pre{font-family:var(--f-mono);font-size:12.5px;background:var(--soft);border-rad
 .steps>div{border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;background:var(--panel);min-width:0}
 .steps .k{font-family:var(--f-mono);font-size:12px;color:var(--accent)}
 .steps p{font-size:13.5px;color:var(--muted)}
-.rec{border-left:6px solid var(--classical)}
+.rec{border-top:3px solid var(--classical)}
 .rec-h{font-family:var(--f-display);font-size:20px}
 .flow{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 @media (max-width:820px){.flow{grid-template-columns:1fr 1fr}}
@@ -702,11 +711,62 @@ self.onmessage = function(ev){
   }
   function diagHTML(ds){ const L = {ok:'正常', warn:'注意', bad:'不利量子'}; return '<div class="diag">' + ds.map(d => '<span class="st ' + d.status + '">' + L[d.status] + '</span><div class="bd"><b>' + esc(d.name) + '</b><span class="v">' + esc(d.value) + '</span><span class="x">' + esc(d.explain) + '</span></div>').join('') + '</div>'; }
 
+  // Headline numbers shown inside the verdict box: best classical vs best quantum.
+  function verdictStats(res){
+    const tile = (cls, label, val) => '<div class="vd-stat ' + cls + '"><small>' + esc(label) + '</small><b>' + esc(val) + '</b></div>';
+    const n3 = x => (+x.toFixed(3)).toLocaleString();
+    const pick = (list, key, lowerBetter) => { const xs = list.filter(m => m[key] != null && isFinite(m[key])); if (!xs.length) return null; return xs.reduce((a, b) => (lowerBetter ? b[key] < a[key] : b[key] > a[key]) ? b : a); };
+    const pair = (list, key, lowerBetter, f, unit) => {
+      const c = pick(list.filter(m => m.kind === 'classical'), key, lowerBetter), q = pick(list.filter(m => m.kind === 'quantum'), key, lowerBetter);
+      const t = [];
+      if (c) t.push(tile('c', '最好的古典' + unit, f(c[key])));
+      t.push(tile('q', '最好的量子' + unit, q ? f(q[key]) : '未執行'));
+      return t;
+    };
+    let t = [];
+    try {
+      if (res.task === 'opt') {
+        const ms = res.qubo ? res.methods.filter(m => m.feasible) : res.methods;
+        t = pair(ms.length ? ms : res.methods, res.qubo ? 'cost' : 'value', !!res.qubo, n3, res.qubo ? '（成本，越低越好）' : '（越大越好）');
+      } else if (res.task === 'cls') {
+        t = [tile('c', '古典準確率', (res.classical.mean * 100).toFixed(1) + '%'), tile('q', '量子準確率', (res.quantum.mean * 100).toFixed(1) + '%'),
+             tile('', '差距（量子 − 古典）', (res.diffMean >= 0 ? '+' : '') + (res.diffMean * 100).toFixed(1) + ' 個百分點')];
+      } else if (res.task === 'bell') {
+        t = [tile('c', '古典上限', '2'), tile('q', '這份資料的 CHSH', res.S.toFixed(2) + ' ± ' + res.Serr.toFixed(2)),
+             tile('', '巧合機率 p', res.p < 1e-4 ? res.p.toExponential(1) : res.p.toFixed(3))];
+      } else if (res.models) {
+        t = pair(res.models, 'test', true, x => x.toFixed(3), '（bits，越低越好）');
+      }
+    } catch (e) { t = []; }
+    return t.length ? '<div class="vd-stats">' + t.join('') + '</div>' : '';
+  }
+  // Plain-language "what this means / what to do next" for people who are new to the tool.
+  function verdictMore(res){
+    const lv = res.verdict.level;
+    const MEAN = {
+      green: '在這份資料上，量子方法明顯比古典好，而且通過統計檢定，不是運氣。這代表「值得花時間上真的量子電腦再測」，還不代表量子一定比較強。',
+      yellow: '量子和古典的差距在誤差範圍內，分不出誰比較好。換成量子不會更好，但也沒有明顯變差。',
+      red: '古典方法已經做得一樣好或更好（或問題小到古典能直接保證最佳解）。現在用量子只會多花時間和預算。'
+    };
+    const NEXT = {
+      green: '照下方「下一步」用真機重測，記得同時跑古典對照組；把報告下載下來和團隊討論。',
+      yellow: '先用下方推薦的古典方法就好。等資料變多、問題變大，或量子硬體進步後，再回來健檢一次。',
+      red: '直接用下方推薦的古典方法，不需要花量子預算。想確認的話，可以換一份更大的資料再測。'
+    };
+    let mean = MEAN[lv], next = NEXT[lv];
+    if (res.task === 'bell') {
+      mean = lv === 'green' ? '這份實驗的 CHSH 值超過古典上限 2，任何古典（局域隱變數）模型都產生不出這種結果，代表資料裡真的有量子糾纏。'
+        : 'CHSH 值沒有明顯超過古典上限 2，這份資料還不能排除古典模型的解釋。';
+      next = lv === 'green' ? '這是「量子現象存在」的證據，不是「量子算得比較快」。可以往下看各量測設定的次數，確認結果來源。'
+        : '可以增加試驗次數再測；次數越多，誤差越小，越容易判斷。';
+    }
+    return '<div class="vd-more"><div><b>這代表什麼？</b><p>' + esc(mean) + '</p></div><div><b>你接下來可以做什麼？</b><p>' + esc(next) + '</p></div></div>';
+  }
   function renderReport(res, srcName){
     const src = srcName || lastSource || source;
     $('repSrc').textContent = '資料：' + src;
     const v = res.verdict; let html = '';
-    html += '<div class="verdict ' + v.level + '"><span class="lamp">' + LV[v.level] + '</span><h2>' + esc(v.title) + '</h2><ul>' + v.reasons.map(r => '<li>' + esc(r) + '</li>').join('') + '</ul></div>';
+    html += '<div class="verdict ' + v.level + '"><span class="lamp">' + LV[v.level] + '</span><h2>' + esc(v.title) + '</h2>' + verdictStats(res) + '<ul>' + v.reasons.map(r => '<li>' + esc(r) + '</li>').join('') + '</ul>' + verdictMore(res) + '</div>';
     if (res.task === 'opt') {
       const pens = res.qubo && res.qubo.groups.length ? Array.from(new Set(res.qubo.groups.map(g2 => g2.penalty))).join('／') : '';
       html += '<div class="meta-row"><span>' + (res.qubo ? res.qubo.nv + ' 個 0/1 變數（加 1 個參考位元）' : res.n + ' 個變數') + '</span><span>' + res.m + ' 條關係</span><span>每種隨機方法獨立跑 ' + res.seeds + ' 次</span>' + (res.qubo && res.qubo.groups.length ? '<span>' + res.qubo.groups.length + ' 條「剛好選 k 個」限制（懲罰係數 ' + esc(pens) + '）</span>' : '') + (res.sampled ? '<span>從 ' + res.originalN + ' 個節點抽樣</span>' : '') + (res.sv ? '<span>量子態完整模擬 ' + res.sv.n + ' 量子位元，每種方法 ' + res.sv.shots + ' 次量測</span>' : '<span>超過 14 個量子位元，QAOA／CVaR／Warm-start 未執行</span>') + '</div>';
