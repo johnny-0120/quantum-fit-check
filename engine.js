@@ -169,8 +169,47 @@
     });
   };
 
+  // ---- Bell (CHSH) test on real measurement records: columns a, b (settings 0/1) and x, y (outcomes 0/1 or ±1) ----
+  const bellCols = t => { const h = t.header.map(s => s.toLowerCase().trim()); const ix = ['a', 'b', 'x', 'y'].map(k => h.indexOf(k)); return ix.every(i => i >= 0) ? ix : null; };
+  E.isBellTable = function (t) {
+    const ix = bellCols(t); if (!ix || t.rows.length < 20) return false;
+    return t.rows.every(r => ix.every((i, k) => { const v = String(r[i]).trim(); return k < 2 ? (v === '0' || v === '1') : (v === '0' || v === '1' || v === '-1' || v === '+1'); }));
+  };
+  // log of the upper binomial tail P(K >= k), K ~ Bin(n, p)
+  const binomUpper = (k, n, p) => { if (k <= 0) return 1; const lf = [0]; for (let i = 1; i <= n; i++) lf[i] = lf[i - 1] + Math.log(i); let s = 0;
+    for (let j = k; j <= n; j++) s += Math.exp(lf[n] - lf[j] - lf[n - j] + j * Math.log(p) + (n - j) * Math.log(1 - p)); return Math.min(1, s); };
+  E.analyzeBell = function (t, progress) {
+    progress = progress || (() => {}); const ix = bellCols(t); if (!ix || !E.isBellTable(t)) throw new Error('貝爾檢定需要 a、b、x、y 四個欄位：a、b 是兩邊的量測設定（0/1），x、y 是量測結果（0/1 或 ±1）。');
+    progress('計算 CHSH 關聯…', 30);
+    const pm = v => (v === '1' || v === '+1') ? 1 : -1; // outcome 1 / +1 → +1, 0 / -1 → −1
+    const cnt = [0, 1, 2, 3].map(() => [0, 0, 0, 0]); let k = 0; const n = t.rows.length;
+    for (const r of t.rows) { const a = +r[ix[0]], b = +r[ix[1]], x = pm(String(r[ix[2]]).trim()), y = pm(String(r[ix[3]]).trim());
+      cnt[2 * a + b][(x === 1 ? 0 : 2) + (y === 1 ? 0 : 1)]++; if ((a * b ? -1 : 1) * x * y === 1) k++; }
+    const N = cnt.map(c => c[0] + c[1] + c[2] + c[3]);
+    if (N.some(v => v === 0)) throw new Error('四種量測設定組合（a,b）=(0,0)(0,1)(1,0)(1,1) 都要有資料才能做貝爾檢定。');
+    const Ec = cnt.map((c, i) => (c[0] - c[1] - c[2] + c[3]) / N[i]); const Ee = Ec.map((e, i) => Math.sqrt(Math.max(0, 1 - e * e) / N[i]));
+    const S = Ec[0] + Ec[1] + Ec[2] - Ec[3], Se = Math.sqrt(Ee.reduce((s, e) => s + e * e, 0));
+    const win = k / n, p = binomUpper(k, n, 0.75); const Sq = 2 * Math.SQRT2, wq = Math.cos(Math.PI / 8) ** 2;
+    let level, title; const reasons = [];
+    reasons.push('CHSH 值 S = ' + S.toFixed(3) + ' ± ' + Se.toFixed(3) + '。任何古典（局域隱變數）模型都只能做到 S ≤ 2；量子力學最多 2√2 ≈ ' + Sq.toFixed(3) + '。');
+    reasons.push('換成「CHSH 遊戲」來看：' + n + ' 次試驗中贏了 ' + k + ' 次（' + (100 * win).toFixed(1) + '%）。古典策略最多贏 75%，量子最多 ' + (100 * wq).toFixed(1) + '%。若真相是古典，贏這麼多次的機率 p = ' + (p < 1e-4 ? p.toExponential(1) : p.toFixed(4)) + '（二項檢定，單側）。');
+    if (p < 0.05 && S > 2) { level = 'green'; title = '這份資料無法用任何古典模型解釋：確定有量子關聯'; reasons.push('這是本工具唯一能下的「量子完勝」結論：不是量子模型算得比較準，而是古典理論根本產生不出這種資料。'); }
+    else if (S > 2) { level = 'yellow'; title = '關聯超過古典上限，但次數不夠，還不能排除古典'; reasons.push('S 大於 2 但統計上不顯著，需要更多次試驗。'); }
+    else { level = 'red'; title = '古典模型就能解釋這份資料'; reasons.push('S 沒有超過 2，古典局域模型就能產生同樣的統計。'); }
+    reasons.push('前提：資料要來自「無漏洞」實驗（兩邊距離夠遠、設定真隨機、每次試驗都計入）。工具只檢查數字，無法替你確認實驗條件。');
+    const bal = Math.min(...N) / Math.max(...N);
+    const diagnostics = [
+      { name: '四種設定的次數', value: N.join(' / '), status: bal > 0.5 ? 'ok' : 'warn', explain: '設定應由亂數決定，四種組合次數應接近。' },
+      { name: '試驗次數', value: String(n), status: n >= 200 ? 'ok' : 'warn', explain: '次數越多，p 值越可靠；少於 200 次時結論容易受運氣影響。' },
+      { name: '各設定的關聯 E(a,b)', value: Ec.map(e => (e >= 0 ? '+' : '') + e.toFixed(3)).join(', '), status: 'ok', explain: 'S = E(0,0) + E(0,1) + E(1,0) − E(1,1)。' }];
+    progress('完成', 100);
+    return { task: 'bell', n, counts: cnt, settingsN: N, E: Ec, Eerr: Ee, S, Serr: Se, k, winRate: win, p, classicalBound: 2, quantumBound: Sq,
+      verdict: { level, title, reasons }, diagnostics };
+  };
+
   E.suggestTask = function (t) {
     const prof = E.profileColumns(t); const n = t.rows.length, w = t.header.length;
+    if (E.isBellTable(t)) return { task: 'bell', why: '偵測到 a、b、x、y 欄位：看起來是貝爾實驗的量測紀錄（兩邊的設定與結果），可以做貝爾（CHSH）檢定。' };
     const names = t.header.map(h => h.toLowerCase());
     const srcI = names.findIndex(h => /^(source|src|from|u|node1|node_a|i|起點|來源)$/.test(h));
     const dstI = names.findIndex(h => /^(target|dst|to|v|node2|node_b|j|終點|目標節點)$/.test(h));

@@ -1,7 +1,7 @@
 {
- "commit": "2e8f6967b623138011af98ad6d81804d88f58b62",
+ "commit": "1c2303668bc52ed21addfad4ea8aa48cb8de6814",
  "chrome": "C:/Program Files/Google/Chrome/Application/chrome.exe",
- "date": "2026-11-21T08:05:46.323Z",
+ "date": "2026-11-30T07:02:09.249Z",
  "flows": [
   {
    "name": "A 主要流程（訂單排產線 CSV）",
@@ -29,7 +29,7 @@
     {
      "name": "執行完成並顯示燈號",
      "ok": true,
-     "info": "執行 4.1 秒；用了 4 秒"
+     "info": "執行 4.0 秒；用了 4 秒"
     },
     {
      "name": "顯示古典建議",
@@ -44,7 +44,7 @@
     {
      "name": "下載 JSON 與 Markdown 報告",
      "ok": true,
-     "info": "quantum-fit-check-report-2026-11-21T08-05-53.md, quantum-fit-check-result-2026-11-21T08-05-53.json"
+     "info": "quantum-fit-check-report-2026-11-30T07-02-16.md, quantum-fit-check-result-2026-11-30T07-02-16.json"
     },
     {
      "name": "匯出燈號與 Node 引擎一致",
@@ -75,7 +75,7 @@
    "consoleErrors": [],
    "verdict": "不建議用量子：規模太小，古典窮舉就有保證最佳解",
    "recommendation": "精確求解（窮舉或整數規劃求解器）",
-   "totalMs": 10138
+   "totalMs": 10790
   },
   {
    "name": "B 空檔案",
@@ -94,7 +94,7 @@
    "consoleErrors": [],
    "error": "讀不到資料：請確認是 CSV 格式，而且至少有兩欄。 看不懂或覺得是程式的問題？回報問題（請不要附上機密資料）。",
    "verdict": "",
-   "totalMs": 1327
+   "totalMs": 1723
   },
   {
    "name": "C 只有表頭",
@@ -113,7 +113,7 @@
    "consoleErrors": [],
    "error": "讀不到資料：請確認是 CSV 格式，而且至少有兩欄。 看不懂或覺得是程式的問題？回報問題（請不要附上機密資料）。",
    "verdict": "",
-   "totalMs": 1375
+   "totalMs": 1624
   },
   {
    "name": "D 規格表 value 不是數字",
@@ -132,7 +132,7 @@
    "consoleErrors": [],
    "error": "規格表的 value 欄包含非數字：abc 看不懂或覺得是程式的問題？回報問題（請不要附上機密資料）。",
    "verdict": "",
-   "totalMs": 1646
+   "totalMs": 1991
   },
   {
    "name": "E 分類目標只有一種值",
@@ -151,7 +151,7 @@
    "consoleErrors": [],
    "error": "預測目標欄只有一種值，無法做分類。 看不懂或覺得是程式的問題？回報問題（請不要附上機密資料）。",
    "verdict": "",
-   "totalMs": 1636
+   "totalMs": 1657
   },
   {
    "name": "F 限制互相衝突",
@@ -170,9 +170,9 @@
    "consoleErrors": [],
    "error": "",
    "verdict": "紅燈 · 不建議用量子先檢查限制條件：不建議用量子：規模太小，古典窮舉就有保證最佳解沒有任何方法找到滿足全部限制的答案：限制可能互相衝突。以下比較只針對違反限制的答案，請先修正規格表再判讀。量子方法有找到同樣好的答案，但古典窮舉只要 0 毫秒就能保證最佳。最快拿到最好答案的古典方法是「貪婪區域搜尋（1 次）」，每次 0 毫秒。說明：量子態完整模擬只能做到 14 個變數，而這個規模古典窮舉一定能解，所以小規模時這個檢查只能判斷「不需要量子」，不能證明量子有優勢。",
-   "totalMs": 2473
+   "totalMs": 2520
   }
  ],
- "browser": "Chrome/157.0.8103.79",
+ "browser": "Chrome/158.0.8127.88",
  "fails": 0
 }

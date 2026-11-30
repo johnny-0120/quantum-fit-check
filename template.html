@@ -189,6 +189,12 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
     <div class="samples">
       <button class="btn" type="button" data-sample="planted_zz" title="校正 v2 植入組 seed 2：200 列、6 個特徵，標籤由 ZZ 量子核函數決定">植入量子結構的分類資料（約 1.5 分鐘）</button>
     </div>
+    <p class="small muted" style="margin:12px 0 6px">真實量子實驗資料（從公開資料庫下載，不是模擬）與密碼學示範：</p>
+    <div class="samples">
+      <button class="btn" type="button" data-sample="bell_delft" title="Hensen 等 2015 Nature：相距 1.3 公里的電子自旋，245 次有效試驗">無漏洞貝爾實驗（Delft 2015，真實資料，數秒）</button>
+      <button class="btn" type="button" data-sample="sycamore_rcs_counts" title="Google 2024 Nature：69 量子位元、4 層隨機線路的真機量測，取 8 個量子位元">Google Sycamore 真機量測（8 個量子位元，數秒）</button>
+      <button class="btn" type="button" data-sample="dlog_crypto" title="Liu、Arunachalam、Temme 2021：標籤由離散對數決定">密碼學：離散對數分類（約 2 分鐘）</button>
+    </div>
     <p class="small muted">你自己的量子實驗結果也可以直接放進來：把 Qiskit 的 <code>get_counts()</code> 存成兩欄 CSV（<code>bitstring,count</code>），或每列一次量測的 bitstring，系統會自動展開成每個量子位元一欄。</p>
   </div>
   <div id="dataInfo" class="small muted"></div>
@@ -202,6 +208,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
     <label class="card"><input type="radio" name="task" value="opt" id="t-opt"><span class="t">最佳化：二選一的分組</span><span class="d">一張「誰跟誰有關係、多強」的表。例如任務分兩個時段、伺服器分兩組、訂單兩種處理。</span></label>
     <label class="card"><input type="radio" name="task" value="cls" id="t-cls"><span class="t">分類預測 <span class="chip" style="font-size:11.5px">探索性</span></span><span class="d">每一列是一筆紀錄，有一欄是要預測的結果。例如是不是機器人、會不會流失。</span></label>
     <label class="card"><input type="radio" name="task" value="gen" id="t-gen"><span class="t">資料生成／分布學習 <span class="chip" style="font-size:11.5px">實驗性</span></span><span class="d">多個是／否欄位，想學它們一起出現的規律，用來產生模擬資料或偵測異常組合。</span></label>
+    <label class="card"><input type="radio" name="task" value="bell" id="t-bell"><span class="t">貝爾檢定 <span class="chip" style="font-size:11.5px">量子原生</span></span><span class="d">兩地量測紀錄（a、b 設定，x、y 結果）。檢查資料能不能用任何古典模型解釋。</span></label>
   </div>
   <div class="cfg" id="cfg"></div>
   <div class="run">
@@ -382,6 +389,7 @@ self.onmessage = function(ev){
     let res;
     if (task === 'opt') { const g = (cfg.mode === 'spec' || cfg.mode === 'qubo') ? E.buildQubo(t, cfg) : E.buildGraph(t, cfg); res = E.analyzeOpt(g, prog); }
     else if (task === 'cls') { const P = E.prepareCls(t, cfg.label); res = E.analyzeCls(P, prog); }
+    else if (task === 'bell') res = E.analyzeBell(t, prog);
     else { const P = E.prepareGen(t, cfg.cols); res = E.analyzeGen(P, prog); }
     self.postMessage({type:'done', res});
   } catch (e) { self.postMessage({type:'error', msg: e.message || String(e)}); }
@@ -431,6 +439,8 @@ self.onmessage = function(ev){
     } else if (task === 'cls') {
       let li = E.guessLabel(table); if (li < 0) li = w - 1;
       c.innerHTML = '<label>要預測的欄位 <select id="c-label">' + opts(li) + '</select></label><p class="small muted" style="flex-basis:100%">其他欄位都當作特徵：數值欄直接用，文字欄若種類在 10 種以內會自動轉成是／否欄位，其餘（像 ID）會略過。</p>';
+    } else if (task === 'bell') {
+      c.innerHTML = '<p class="small muted" style="flex-basis:100%">需要 a、b、x、y 四欄：a、b 是兩邊的量測設定（0/1），x、y 是量測結果（0/1 或 ±1）。每列一次試驗。</p>';
     } else {
       c.innerHTML = '<div style="flex-basis:100%;display:flex;flex-direction:column;gap:6px"><span class="small">要學的欄位（最多 10 個；數值欄會用「是否大於中位數」轉成是／否）</span><div class="colpick">' +
         table.header.map((h,i) => '<label><input type="checkbox" class="c-col" value="' + i + '"' + (i < 10 ? ' checked' : '') + '> ' + esc(h) + '</label>').join('') + '</div></div>';
@@ -440,6 +450,7 @@ self.onmessage = function(ev){
     const task = currentTask();
     if (task === 'opt') { const wv = Number($('c-w').value); return { mode: $('c-mode').value, src: Number($('c-src').value), dst: Number($('c-dst').value), weight: wv < 0 ? -1 : wv }; }
     if (task === 'cls') return { label: Number($('c-label').value) };
+    if (task === 'bell') return {};
     const cols = Array.from(document.querySelectorAll('.c-col:checked')).map(x => Number(x.value));
     if (cols.length < 3) throw new Error('請至少勾選 3 個欄位才能做分布學習。');
     return { cols };
@@ -464,6 +475,7 @@ self.onmessage = function(ev){
   }
   function estimate(task, cfg){
     const n = table.rows.length;
+    if (task === 'bell') return 1;
     if (task === 'cls') { const k = Math.min(n, 240); return Math.round(8 + 25 * k / 240); }
     if (task === 'gen') { const b = Math.min(10, (cfg.cols || []).length || table.header.length); return Math.round(3 + 6 * Math.pow(2, b) / 1024); }
     const v = cfg.mode === 'spec' ? specVarCount() : cfg.mode === 'qubo' ? table.header.length + 1 : (cfg.mode === 'matrix' ? table.header.length : new Set(table.rows.map(r => r[cfg.src]).concat(table.rows.map(r => r[cfg.dst]))).size);
@@ -497,6 +509,7 @@ self.onmessage = function(ev){
           let res;
           if (task === 'opt') { const g = (cfg.mode === 'spec' || cfg.mode === 'qubo') ? E.buildQubo(table, cfg) : E.buildGraph(table, cfg); res = E.analyzeOpt(g, prog); }
           else if (task === 'cls') res = E.analyzeCls(E.prepareCls(table, cfg.label), prog);
+          else if (task === 'bell') res = E.analyzeBell(table, prog);
           else res = E.analyzeGen(E.prepareGen(table, cfg.cols), prog);
           finish(res);
         } catch(e) { finish(null, e.message || String(e)); }
@@ -554,6 +567,11 @@ self.onmessage = function(ev){
       html += '<div class="panel"><h3>主要比較：各折內層選出的量子 vs 古典</h3><p class="small">量子 ' + (res.quantum.mean * 100).toFixed(1) + '%，古典 ' + (res.classical.mean * 100).toFixed(1) + '%；差 ' + (res.diffMean * 100).toFixed(2) + ' 個百分點（95% 信賴區間 ' + (res.test.ci[0] * 100).toFixed(2) + ' ～ ' + (res.test.ci[1] * 100).toFixed(2) + '），效應量 ' + res.test.effect.toFixed(2) + '。量子最常選：' + esc(res.quantum.picks.map(p => p[0] + ' ' + p[1] + ' 折').join('、')) + '；古典最常選：' + esc(res.classical.picks.map(p => p[0] + ' ' + p[1] + ' 折').join('、')) + '。</p><p class="small muted">驗證協定 ' + esc(res.protocol) + '。燈號只看這一組比較；下面各模型的分數只供參考，沒有做檢定。</p></div>';
       html += '<div class="panel"><h3>各模型平衡準確率（參考用；5 折交叉驗證 × ' + res.repeats + ' 次，每折參數由內層 ' + res.innerFolds + ' 折選出，越高越好）</h3>' + bars(res.models.map(m => ({ name: m.name, kind: m.kind, v: m.mean, sub: '± ' + (m.sd * 100).toFixed(1) + ' 個百分點' })), true, x => (x * 100).toFixed(1) + '%') + '</div>';
       html += '<div class="panel"><h3>量子核函數集中度（第 1 折訓練資料、選用頻寬）</h3><p class="small muted">頻寬越大，資料點在量子空間裡越「互不相似」；標準差掉到接近 0 就是核函數集中，模型會學不到東西。</p><div class="tbl"><table><thead><tr><th>頻寬</th><th>平均相似度</th><th>相似度標準差</th></tr></thead><tbody>' + res.concentration.map(c => '<tr><td class="mono">' + c.lam + '</td><td class="mono">' + c.mean.toFixed(3) + '</td><td class="mono">' + c.sd.toFixed(3) + '</td></tr>').join('') + '</tbody></table></div></div>';
+    } else if (res.task === 'bell') {
+      const lab = ['(0,0)', '(0,1)', '(1,0)', '(1,1)'];
+      html += '<div class="meta-row"><span>' + res.n + ' 次試驗</span><span>CHSH S = ' + res.S.toFixed(3) + ' ± ' + res.Serr.toFixed(3) + '</span><span>贏 ' + res.k + ' 次（' + (100 * res.winRate).toFixed(1) + '%）</span><span>p = ' + (res.p < 1e-4 ? res.p.toExponential(1) : res.p.toFixed(4)) + '</span></div>';
+      html += '<div class="panel"><h3>CHSH 值：古典上限 2，量子上限 2√2 ≈ 2.828（越高越「量子」）</h3>' + bars([{ name: '古典（局域隱變數）上限', kind: 'classical', v: 2 }, { name: '這份資料', kind: 'quantum', v: res.S, sub: '± ' + res.Serr.toFixed(3) + '（1 個標準誤）' }, { name: '量子力學上限', kind: 'quantum', v: res.quantumBound }], true, x => x.toFixed(3)) + '</div>';
+      html += '<div class="panel"><h3>各量測設定的次數與關聯</h3><div class="tbl"><table><thead><tr><th>設定 (a,b)</th><th>x,y 同為 1</th><th>x=1, y=0</th><th>x=0, y=1</th><th>同為 0</th><th>關聯 E(a,b)</th></tr></thead><tbody>' + res.counts.map((c, i) => '<tr><td class="mono">' + lab[i] + '</td>' + c.map(v => '<td class="mono">' + v + '</td>').join('') + '<td class="mono">' + res.E[i].toFixed(3) + ' ± ' + res.Eerr[i].toFixed(3) + '</td></tr>').join('') + '</tbody></table></div><p class="small muted">S = E(0,0) + E(0,1) + E(1,0) − E(1,1)。結果 1 視為 +1、0 視為 −1。</p></div>';
     } else {
       html += '<p class="hint">這個模組還是實驗性的：校正實驗中，即使資料本身由量子線路產生，量子生成模型也沒有贏過古典模型，因為訓練會卡在局部最小值。所以它目前只能幫你確認「古典就夠了」，還不能偵測量子的好處。</p>';
       html += '<div class="meta-row"><span>' + res.nb + ' 個是／否欄位</span><span>訓練 ' + res.nTrain + ' 筆、測試 ' + res.nTest + ' 筆</span></div>';
@@ -587,10 +605,11 @@ self.onmessage = function(ev){
     out.push('# 量子適用性健檢報告', '資料：' + (srcName || lastSource || source), '結論：' + L[v.level] + '｜' + v.title, ...v.reasons.map(r => '- ' + r), '');
     if (res.task === 'opt') { out.push('| 方法 | 類型 | 最好答案 | 時間 |', '|---|---|---|---|'); res.methods.forEach(m => out.push('| ' + m.name + ' | ' + (m.kind === 'quantum' ? '量子(模擬)' : '古典') + ' | ' + (res.qubo ? '成本 ' + (+m.cost.toFixed(3)) + (m.feasible ? '' : '（違反限制）') : (+m.value.toFixed(3))) + ' | ' + fmtMs(m.ms) + ' |')); }
     else if (res.task === 'cls') { out.push('驗證協定：' + res.protocol + '（探索性）', '主要比較（各折內層選出）：量子 ' + (res.quantum.mean * 100).toFixed(1) + '% vs 古典 ' + (res.classical.mean * 100).toFixed(1) + '%，差 ' + (res.diffMean * 100).toFixed(2) + ' 個百分點，95% 信賴區間 ' + (res.test.ci[0] * 100).toFixed(2) + ' ～ ' + (res.test.ci[1] * 100).toFixed(2) + '，t = ' + res.test.t.toFixed(2) + '，p(量子較好) = ' + res.test.pGreater.toFixed(3) + '，p(古典較好) = ' + res.test.pLess.toFixed(3), '逐折差值：' + res.diffs.map(d => (d * 100).toFixed(1)).join(', '), '', '各模型（參考用，未檢定）：', '| 模型 | 類型 | 平衡準確率 |', '|---|---|---|'); res.models.forEach(m => out.push('| ' + m.name + ' | ' + (m.kind === 'quantum' ? '量子(模擬)' : '古典') + ' | ' + (m.mean * 100).toFixed(1) + '% ± ' + (m.sd * 100).toFixed(1) + ' |')); }
+    else if (res.task === 'bell') { out.push('試驗次數 ' + res.n + '；CHSH S = ' + res.S.toFixed(3) + ' ± ' + res.Serr.toFixed(3) + '；CHSH 遊戲贏 ' + res.k + ' 次（' + (100 * res.winRate).toFixed(1) + '%）；p = ' + res.p.toPrecision(3), '各設定關聯 E(a,b)：' + res.E.map(e => e.toFixed(3)).join(', ')); }
     else { out.push('| 模型 | 類型 | 測試 bits/筆 |', '|---|---|---|'); res.models.forEach(m => out.push('| ' + m.name + ' | ' + (m.kind === 'quantum' ? '量子(模擬)' : '古典') + ' | ' + m.test.toFixed(3) + ' |')); }
     if (res.recommend) { out.push('', '## 建議的古典方法：' + res.recommend.primary, res.recommend.why, ...res.recommend.tools.map(t => '- 工具：' + t), ...res.recommend.steps.map(t => '- 下一步：' + t)); }
     out.push('', '## 資料體檢'); res.diagnostics.forEach(d => out.push('- [' + d.status + '] ' + d.name + '：' + d.value));
-    out.push('', '註：量子部分為古典電腦上的無雜訊精確模擬；綠燈代表值得進一步測試，不代表量子優勢。');
+    out.push('', res.task === 'bell' ? '註：貝爾檢定直接分析實驗量測紀錄，沒有模擬；結論的前提是實驗本身沒有漏洞。' : '註：量子部分為古典電腦上的無雜訊精確模擬；綠燈代表值得進一步測試，不代表量子優勢。');
     return out.join('\n');
   }
 
@@ -604,9 +623,13 @@ self.onmessage = function(ev){
     tfim_critical_shots: '量子原生資料：10 個量子位元的伊辛鏈在相變臨界點的基態，量測 600 次。看古典與量子生成模型誰更能學會這些量測結果的分布。',
     iqp_counts: '量子原生資料（Qiskit counts 格式）：一個 8 量子位元隨機 IQP 線路量測 1000 次的結果。IQP 是「量子取樣優勢」提案常用的線路，也正是本工具量子生成模型的同一類線路，所以理論上量子模型應該學得最好；實際上它訓練不起來（見校正實驗），這是本工具目前的限制。',
     karate_club: '真實資料：Zachary（1977）記錄的空手道社，34 名成員、78 段友誼（數字是一起參加活動的次數）。後來社團因教練和社長不和分裂成兩派。這裡要把 34 人平均分成兩派、讓被拆開的友誼最少，跑完會和歷史上實際的分裂比對。',
+    bell_delft: '真實量子實驗資料：荷蘭台夫特大學 2015 年的「無漏洞貝爾實驗」（Hensen 等，Nature 526, 682），兩個相距 1.3 公里的電子自旋。每列一次有效試驗：a、b 是兩邊用亂數決定的量測設定，x、y 是量測結果。原始檔取自 4TU.ResearchData，依論文補充資料的條件篩出 245 次試驗。若 CHSH 值超過 2，任何古典模型都無法產生這種資料。',
+    sycamore_rcs_counts: '真實量子硬體資料：Google Sycamore 處理器跑 69 量子位元、4 層隨機線路的量測結果（Google Quantum AI 2024，Nature 634, 328；Zenodo 11663206），共 200,000 次量測。這裡只取其中 8 個量子位元（真實硬體含雜訊）。用全部 20 萬次估計的分布熵約 7.31 bits/筆，可當作「最好能學到多少」的參考。',
+    dlog_crypto: '密碼學示範（合成）：標籤由「離散對數」決定（質數 p = 1019、底數 2；x 的離散對數落在前半段就標 1），這正是 Liu、Arunachalam、Temme（2021, Nature Physics）證明「量子必勝」的那類問題，也和密碼學依賴的數學難題相同。但量子要贏需要容錯量子電腦執行 Shor 演算法；本工具的通用量子核函數不會解離散對數，預期量子和古典都接近亂猜。',
     planted_zz: '正向對照（合成資料）：200 筆、6 個特徵，標籤刻意由 ZZ 量子核函數決定，也就是「量子模型天生適合」的考題（和校正實驗植入組 seed 2 相同）。工具在這份資料應該亮綠燈；它證明工具不是永遠說古典好。一般企業資料不會長這樣。'
   };
   const SAMPLE = { cloudflare: ['CDN 請求日誌（合成）', () => E.samples.cloudflare(), 'cls'], jobs: ['14 個批次工作（合成）', () => E.samples.jobs(), 'opt'], paint: ['汽車噴漆換色 40 款車（合成）', () => E.samples.paint(), 'opt'], behavior: ['電商使用者行為（合成）', () => E.samples.behavior(), 'gen'], schedule: ['4 張訂單 × 3 條產線（合成）', () => E.samples.schedule(), 'opt'],
+    bell_delft: ['無漏洞貝爾實驗（Hensen 等 2015，真實資料）', () => REAL.bell_delft, 'bell'], sycamore_rcs_counts: ['Google Sycamore 隨機線路真機量測（2024，真實資料，8 量子位元）', () => REAL.sycamore_rcs_counts, 'gen'], dlog_crypto: ['離散對數分類（密碼學示範，合成）', () => REAL.dlog_crypto, 'cls'],
     planted_zz: ['植入量子結構的分類資料（合成，正向對照）', () => REAL.planted_zz, 'cls'],
     iris: ['鳶尾花（Fisher 1936，真實資料）', () => REAL.iris, 'cls'], breast_cancer: ['乳癌腫瘤（威斯康辛診斷資料，真實資料）', () => REAL.breast_cancer, 'cls'],
     wine: ['葡萄酒產地（UCI Wine，真實資料）', () => REAL.wine, 'cls'],

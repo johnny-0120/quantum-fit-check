@@ -62,4 +62,12 @@ check('t 分布尾機率', Math.abs(E._tUpper(2.0, 14) - 0.0326) < 1e-3 && Math.
 { const csv = (...l) => l.join(String.fromCharCode(10));
   const a = E.expandMeasurements(E.parseCSV(csv('bitstring,count', '001,2', '110,1'))), b = E.expandMeasurements(E.parseCSV(csv('memory', '01 1', '100'))), big = E.expandMeasurements(E.parseCSV(csv('b,c', '00,9000', '11,3000')));
   check('量子量測格式：次數展開、Qiskit 位元序、每列一次量測、大量次數縮放、一般資料不誤判', a.table.rows.length === 3 && a.table.rows[0].join('') === '100' && a.table.rows[2].join('') === '011' && b.format === 'shots' && b.table.rows[0].join('') === '110' && big.table.rows.length === 5000 && big.table.rows.filter(r => r[0] === '1').length === 1250 && E.expandMeasurements(E.parseCSV(csv('x,y,label', '1,2,a', '3,4,b'))) === null); }
+// 10. Bell/CHSH: classical local-hidden-variable data never green; ideal quantum data green; Delft 2015 reproduces the paper (S 2.42 ± 0.20, p 0.039)
+{ const r = E.rng(5), L = ['a,b,x,y'], Q = ['a,b,x,y'];
+  for (let i = 0; i < 20000; i++) { const a = r() < 0.5 ? 1 : 0, b = r() < 0.5 ? 1 : 0, lam = r() < 0.5 ? 1 : 0; L.push([a, b, lam, lam].join(',')); // best classical strategy: always equal outputs (wins 3/4)
+    const want = a * b ? 0 : 1, same = r() < Math.cos(Math.PI / 8) ** 2 ? want : 1 - want, x = r() < 0.5 ? 1 : 0; Q.push([a, b, x, same ? x : 1 - x].join(',')); }
+  const rl = E.analyzeBell(E.parseCSV(L.join('\n'))), rq = E.analyzeBell(E.parseCSV(Q.join('\n')));
+  const fsx = require('fs'), pth = require('path'); const rd = E.analyzeBell(E.parseCSV(fsx.readFileSync(pth.join(__dirname, '..', 'samples', 'quantum', 'bell_delft.csv'), 'utf8')));
+  check('貝爾檢定：古典模擬不亮綠燈、理想量子亮綠燈、Delft 2015 重現論文數字', rl.verdict.level !== 'green' && rl.S <= 2.1 && rq.verdict.level === 'green' && Math.abs(rq.S - 2 * Math.SQRT2) < 4 * rq.Serr && rd.n === 245 && rd.k === 196 && Math.abs(rd.S - 2.422) < 1e-3 && Math.abs(rd.p - 0.039) < 0.001 && rd.verdict.level === 'green',
+    'classical S ' + rl.S.toFixed(3) + '，quantum S ' + rq.S.toFixed(3) + '，Delft S ' + rd.S.toFixed(3) + ' p ' + rd.p.toFixed(4)); }
 console.log(fail ? fail + ' 項失敗' : '全部通過'); process.exit(fail ? 1 : 0);
