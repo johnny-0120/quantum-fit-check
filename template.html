@@ -93,6 +93,7 @@ label.card .d{font-size:13.5px;color:var(--muted)}
 .vd-stat small{color:var(--muted);font-size:12.5px}
 .vd-stat b{font-family:var(--f-mono);font-size:20px;font-weight:600;overflow-wrap:anywhere}
 .vd-stat.c b{color:var(--classical)} .vd-stat.q b{color:var(--quantum)}
+@media (max-width:640px){.vd-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.vd-stat{padding:8px 10px}.vd-stat small{font-size:11.5px}.vd-stat b{font-size:15px}}
 .vd-more{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px 22px;border-top:1px solid var(--line);padding-top:12px;font-size:14.5px}
 .vd-more b{display:block;margin-bottom:2px}
 .vd-more p{margin:0}
@@ -732,7 +733,7 @@ self.onmessage = function(ev){
         t = [tile('c', '古典準確率', (res.classical.mean * 100).toFixed(1) + '%'), tile('q', '量子準確率', (res.quantum.mean * 100).toFixed(1) + '%'),
              tile('', '差距（量子 − 古典）', (res.diffMean >= 0 ? '+' : '') + (res.diffMean * 100).toFixed(1) + ' 個百分點')];
       } else if (res.task === 'bell') {
-        t = [tile('c', '古典上限', '2'), tile('q', '這份資料的 CHSH', res.S.toFixed(2) + ' ± ' + res.Serr.toFixed(2)),
+        t = [tile('c', '古典上限', '2'), tile('q', 'CHSH 值', res.S.toFixed(2) + ' ± ' + res.Serr.toFixed(2)),
              tile('', '巧合機率 p', res.p < 1e-4 ? res.p.toExponential(1) : res.p.toFixed(3))];
       } else if (res.models) {
         t = pair(res.models, 'test', true, x => x.toFixed(3), '（bits，越低越好）');
