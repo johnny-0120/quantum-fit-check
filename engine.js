@@ -785,7 +785,7 @@
     if (rows.length < 10) throw new Error('有效樣本太少（目前 ' + rows.length + ' 筆），5 折交叉驗證至少需要 10 筆資料。');
     const classes = Array.from(new Set(rows.map(rw => rw[labelIdx]))).sort();
     if (classes.length < 2) throw new Error('預測目標欄只有一種值，無法做分類。');
-    if (classes.length > 6) throw new Error('預測目標欄有 ' + classes.length + ' 種值；請選種類 6 種以內的欄位。');
+    if (classes.length > 6) throw new Error('「' + t.header[labelIdx] + '」這一欄有 ' + classes.length + ' 種不同的值，不像是要猜的「答案」。請改選答案只有 2～6 種的欄位（例如是／否）。');
     // stratified subsample: uses labels only to decide which rows enter the study, no feature statistics
     const by = new Map(classes.map(c => [c, []])); rows.forEach(rw => by.get(rw[labelIdx]).push(rw));
     let sampled = false;
@@ -1127,12 +1127,12 @@
     diags.push({ name: '幾何差距 g（Huang 等 2021，經驗規則）', value: 'g = ' + gcq.toFixed(2) + '（上限約 √N = ' + Math.sqrt(ng).toFixed(1) + '，第 1 折訓練資料）', status: ratio < 0.3 ? 'bad' : ratio < 0.6 ? 'warn' : 'ok', explain: 'g 小代表古典 RBF 核函數能學到的東西涵蓋了量子核函數能學的；g 大只代表「有可能」，仍要看實際分數。門檻 0.3／0.6 是經驗規則，不影響燈號。' });
     diags.push({ name: '主要比較（巢狀交叉驗證，Nadeau–Bengio 修正 t 檢定）', value: '量子 − 古典 = ' + (dMean * 100).toFixed(2) + ' 個百分點（95% 信賴區間 ' + (tt.ci[0] * 100).toFixed(2) + ' ～ ' + (tt.ci[1] * 100).toFixed(2) + '），效應量 ' + tt.effect.toFixed(2) + '，t = ' + tt.t.toFixed(2) + '（自由度 ' + tt.df + '），單尾 p：量子較好 ' + tt.pGreater.toFixed(3) + '、古典較好 ' + tt.pLess.toFixed(3), status: tt.pLess < 0.05 ? 'bad' : tt.pGreater < 0.05 && dMean >= 0.01 ? 'ok' : 'warn', explain: '每一折先在訓練資料內部再做 ' + INNER + ' 折交叉驗證，選出量子與古典各一個模型（含參數），再用整個訓練集重新訓練、在沒看過的測試折上評分一次。只檢定這一組事先定好的比較；各模型的分數只供參考、不做檢定。5 折 × ' + REPS + ' 次的 ' + outer.length + ' 個分數共用訓練資料、彼此相關，所以用修正 t 檢定，不當成獨立樣本。' });
     let level, title; const reasons = [];
-    if (tt.pGreater < 0.05 && dMean >= 0.01) { level = 'green'; title = '值得深入測試：量子模型在這份樣本上顯著較好'; reasons.push('內層選出的量子模型平均高出內層選出的古典模型 ' + (dMean * 100).toFixed(1) + ' 個百分點（95% 信賴區間 ' + (tt.ci[0] * 100).toFixed(1) + ' ～ ' + (tt.ci[1] * 100).toFixed(1) + '），單尾 p = ' + tt.pGreater.toFixed(4) + '，達到事先定的門檻（p < 0.05 且差距 ≥ 1 個百分點）。下一步請用更多資料、在 Colab 用 Qiskit 驗證，並考慮真機雜訊。'); }
-    else if (tt.pLess >= 0.05) { level = 'yellow'; title = '和古典差不多：用量子沒有明顯好處'; reasons.push('量子 ' + (quantum.mean * 100).toFixed(1) + '%，古典 ' + (classical.mean * 100).toFixed(1) + '%（各折由內層選出），差距 ' + (dMean * 100).toFixed(1) + ' 個百分點，在統計上不顯著。'); reasons.push('分數一樣時，古典模型更便宜、更快、不需要量子硬體，應優先選古典。'); }
-    else { level = 'red'; title = '不建議用量子：古典模型預測得更準'; reasons.push('內層選出的古典模型平衡準確率 ' + (classical.mean * 100).toFixed(1) + '%，量子模型 ' + (quantum.mean * 100).toFixed(1) + '%，低了 ' + (-dMean * 100).toFixed(1) + ' 個百分點（p = ' + tt.pLess.toFixed(4) + '）。'); }
-    if (ratio < 0.3) reasons.push('幾何差距很小：從理論上看，這份資料用古典核函數就能學到量子核函數能學的東西。');
-    if (concChosen.sd < 0.01) reasons.push('量子核函數已經出現集中現象，再加量子位元只會更糟。');
-    reasons.push('探索性結果：分類驗證流程已改為巢狀交叉驗證（' + E.CLS_PROTOCOL + '），但校正資料少，燈號不代表可靠的偵測力。');
+    if (tt.pGreater < 0.05 && dMean >= 0.01) { level = 'green'; title = '值得深入測試：量子模型在這份樣本上顯著較好'; reasons.push('量子猜對 ' + (quantum.mean * 100).toFixed(1) + '%，古典 ' + (classical.mean * 100).toFixed(1) + '%，量子多猜對 ' + (dMean * 100).toFixed(1) + ' 個百分點；用統計檢定確認不是運氣（p = ' + tt.pGreater.toFixed(3) + '，小於 0.05）。'); reasons.push('下一步請用更多資料、在 Colab 用 Qiskit 驗證，並考慮真機雜訊。'); }
+    else if (tt.pLess >= 0.05) { level = 'yellow'; title = '和古典差不多：用量子沒有明顯好處'; reasons.push('量子 ' + (quantum.mean * 100).toFixed(1) + '%，古典 ' + (classical.mean * 100).toFixed(1) + '%，差 ' + (dMean * 100).toFixed(1) + ' 個百分點。這個差距可能只是運氣，統計上分不出誰比較好。'); reasons.push('分數一樣時，古典模型更便宜、更快、不需要量子硬體，應優先選古典。'); }
+    else { level = 'red'; title = '不建議用量子：古典模型預測得更準'; reasons.push('古典猜對 ' + (classical.mean * 100).toFixed(1) + '%，量子只有 ' + (quantum.mean * 100).toFixed(1) + '%，少了 ' + (-dMean * 100).toFixed(1) + ' 個百分點，而且統計上確定不是運氣（p = ' + tt.pLess.toFixed(3) + '）。'); }
+    if (ratio < 0.3) reasons.push('從理論上看，量子模型在這份資料上能學到的東西，古典模型也學得到，所以量子很難贏。');
+    if (concChosen.sd < 0.01) reasons.push('量子模型已經「看不出資料之間的差別」（核函數集中），再加量子位元只會更糟。');
+    reasons.push('提醒：「猜答案」這類檢查的校正資料還不多，燈號請當參考。詳細的統計方法在下方「資料體檢」。');
     progress('整理報告', 98);
     return { task: 'cls', protocol: E.CLS_PROTOCOL, exploratory: true, n, classes, classCounts: cnt, q, models: res, bestClassical: cFreq[0][0], quantum, classical, selection: sel,
       diffMean: dMean, diffSd: dSd, diffs: diff, repeats: REPS, innerFolds: INNER, test: tt, alphaG: 0.05, concentration: [concChosen], gcq, diagnostics: diags, verdict: { level, title, reasons }, labelName: P.labelName, recommend: recommendCls(res, cnt) };

@@ -319,13 +319,14 @@ dialog .db h3{font-size:15px}
 </section>
 
 <section class="panel" aria-labelledby="h-task" id="sec-task">
-  <div class="step-h"><span class="step-n">2</span><h2 id="h-task">要檢查什麼</h2><span class="small muted">系統會自動選好，不確定就不用改</span></div>
+  <div class="step-h"><span class="step-n">2</span><h2 id="h-task">要檢查什麼</h2><span class="small muted">系統已經幫你選好（藍色框），通常直接按「開始健檢」就好</span></div>
   <div class="hint" id="suggest">放入資料後，系統會先猜你的問題屬於哪一類。</div>
+  <p class="small muted" style="margin:0">健檢會讓量子方法和古典方法做<b>同一件事</b>，比誰做得好。下面四種是「要比什麼事」：</p>
   <div class="tasks" role="radiogroup" aria-label="問題類型">
-    <label class="card"><input type="radio" name="task" value="opt" id="t-opt"><span class="t">最佳化：二選一的分組</span><span class="d">一張「誰跟誰有關係、多強」的表。例如任務分兩個時段、伺服器分兩組、訂單兩種處理。</span></label>
-    <label class="card"><input type="radio" name="task" value="cls" id="t-cls"><span class="t">分類預測 <span class="chip" style="font-size:11.5px">探索性</span></span><span class="d">每一列是一筆紀錄，有一欄是要預測的結果。例如是不是機器人、會不會流失。</span></label>
-    <label class="card"><input type="radio" name="task" value="gen" id="t-gen"><span class="t">資料生成／分布學習 <span class="chip" style="font-size:11.5px">實驗性</span></span><span class="d">多個是／否欄位，想學它們一起出現的規律，用來產生模擬資料或偵測異常組合。</span></label>
-    <label class="card"><input type="radio" name="task" value="bell" id="t-bell"><span class="t">貝爾檢定 <span class="chip" style="font-size:11.5px">量子原生</span></span><span class="d">兩地量測紀錄（a、b 設定，x、y 結果）。檢查資料能不能用任何古典模型解釋。</span></label>
+    <label class="card"><input type="radio" name="task" value="opt" id="t-opt"><span class="t">分組最佳化</span><span class="d">比誰<b>分組分得好</b>。例如工作排進兩個時段、伺服器分成兩區。資料是一張「誰跟誰有關係、關係多強」的表。</span></label>
+    <label class="card"><input type="radio" name="task" value="cls" id="t-cls"><span class="t">猜答案（分類預測） <span class="chip" style="font-size:11.5px" title="校正資料還不多，燈號只供參考">結果供參考</span></span><span class="d">比誰<b>猜得準</b>：用其他欄位當線索，猜某一欄的答案。例如猜這筆流量是不是機器人（is_bot）。</span></label>
+    <label class="card"><input type="radio" name="task" value="gen" id="t-gen"><span class="t">學資料長相（分布學習） <span class="chip" style="font-size:11.5px" title="量子方法目前還贏不了，只能確認古典就夠">還在測試</span></span><span class="d">比誰<b>學得像</b>：學會幾個是／否欄位常一起出現的規律。量子電腦的量測結果也是這種資料。</span></label>
+    <label class="card"><input type="radio" name="task" value="bell" id="t-bell"><span class="t">貝爾檢定 <span class="chip" style="font-size:11.5px" title="只用在量子實驗資料">量子實驗專用</span></span><span class="d">檢查<b>兩地量測紀錄能不能用古典解釋</b>。資料要有 a、b（量測設定）和 x、y（量測結果）四欄。</span></label>
   </div>
   <div class="cfg" id="cfg"></div>
   <div class="run">
@@ -584,13 +585,22 @@ self.onmessage = function(ev){
     const pv = $('preview'); pv.hidden = false;
     pv.innerHTML = '<table><thead><tr>' + t.header.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' + t.rows.slice(0,5).map(r => '<tr>' + r.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
     const sg = mq ? { task: 'gen', why: mq.note + '量子量測結果適合做分布學習：看古典模型能不能學會這些量測結果的分布。' } : E.suggestTask(t); suggestedMode = sg.mode || null;
-    $('suggest').textContent = '系統判斷：' + sg.why;
     setTask(sg.task);
+    $('suggest').textContent = '系統判斷：' + sg.why + suggestTail();
     $('runBtn').disabled = false; $('progMsg').textContent = '準備好了，按「開始健檢」'; $('estMsg').textContent = ''; $('progBar').style.width = '0%';
     $('sec-data').classList.add('done'); $('report').classList.remove('done');
+    $('repSrc').textContent = ''; $('repBody').className = 'muted small'; $('repBody').textContent = '資料換成「' + label + '」了，按「開始健檢」後，新結果會顯示在這裡。';
     return true;
   }
+  // Distinct non-empty values per column (cached per table) — decides which columns can be a class label.
+  let lcCache = null, lcTable = null;
+  function labelCounts(){
+    if (lcTable !== table) { lcTable = table; lcCache = table.header.map((_, i) => { const s = new Set(); for (const r of table.rows) { const x = (r[i] == null ? '' : String(r[i])).trim(); if (x !== '') s.add(x); if (s.size > 6) break; } return s.size; });
+      lcCache = lcCache.map((k, i) => k > 6 ? new Set(table.rows.map(r => (r[i] == null ? '' : String(r[i])).trim()).filter(x => x !== '')).size : k); }
+    return lcCache;
+  }
   function setTask(task){ $('t-' + task).checked = true; renderCfg(); }
+  function suggestTail(auto){ const N = { opt: '分組最佳化', cls: '猜答案', gen: '學資料長相', bell: '貝爾檢定' }; return ' → 已幫你選好「' + N[currentTask()] + '」' + (auto ? '，範例會自動開始。' : '，直接按「開始健檢」就可以。'); }
   function currentTask(){ const el = document.querySelector('input[name=task]:checked'); return el ? el.value : 'cls'; }
   function opts(sel){ return table.header.map((h,i) => '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + esc(h) + '</option>').join(''); }
   function renderCfg(){
@@ -606,8 +616,13 @@ self.onmessage = function(ev){
         $('c-modehint').textContent = m2 === 'spec' ? '每列一條規則：linear（a 變數被選時的成本）、pair（a 和 b 同時被選的成本）、member（變數 b 屬於群組 a）、choose（群組 a 剛好選 b 個，penalty 可自訂懲罰係數）。目標是總成本最低。' : m2 === 'qubo' ? '最小化 xᵀQx，x 是 0/1。對角線是單一變數的成本，非對角線是兩兩一起選的成本。' : '目標：把節點分成兩組，讓「跨組的關係強度總和」最大（例如有衝突的工作分到不同時段）。強度可以是負的，代表希望同組。'; };
       $('c-mode').addEventListener('change', hint); hint();
     } else if (task === 'cls') {
-      let li = E.guessLabel(table); if (li < 0) li = w - 1;
-      c.innerHTML = '<label>要預測的欄位 <select id="c-label">' + opts(li) + '</select></label><p class="small muted" style="flex-basis:100%">其他欄位都當作特徵：數值欄直接用，文字欄若種類在 10 種以內會自動轉成是／否欄位，其餘（像 ID）會略過。</p>';
+      const nv = labelCounts(); let li = E.guessLabel(table);
+      if (li < 0 || nv[li] < 2 || nv[li] > 6) { li = nv.map((k, i) => [k, i]).filter(p => p[0] >= 2 && p[0] <= 6).map(p => p[1]).pop(); if (li == null) li = w - 1; }
+      const lopts = table.header.map((h, i) => { const ok = nv[i] >= 2 && nv[i] <= 6; return '<option value="' + i + '"' + (i === li ? ' selected' : '') + (ok ? '' : ' disabled') + '>' + esc(h) + (ok ? '（' + nv[i] + ' 種答案）' : nv[i] < 2 ? '（只有 1 種值，不能選）' : '（' + nv[i] + ' 種值，太多，不能選）') + '</option>'; }).join('');
+      c.innerHTML = '<label>要猜哪一欄的答案？ <select id="c-label">' + lopts + '</select></label><span class="small" id="c-labelmsg"></span>' +
+        '<p class="small muted" style="flex-basis:100%">選你想讓電腦猜的那一欄，例如 is_bot（是不是機器人）。這一欄的答案只能有 2～6 種，像「是／否」或「A／B／C」；時間、金額這種連續數字不能當答案，所以選單裡是灰的。其他欄位會當成猜答案的線索。</p>';
+      const lm = () => { const i = Number($('c-label').value), k = nv[i], ok = k >= 2 && k <= 6; $('c-labelmsg').textContent = ok ? '✓ 可以用' : '✕ 這欄不能當答案'; $('c-labelmsg').style.color = ok ? 'var(--go)' : 'var(--stop)'; };
+      $('c-label').addEventListener('change', () => { lm(); hideErr(); }); lm();
     } else if (task === 'bell') {
       c.innerHTML = '<p class="small muted" style="flex-basis:100%">需要 a、b、x、y 四欄：a、b 是兩邊的量測設定（0/1），x、y 是量測結果（0/1 或 ±1）。每列一次試驗。</p>';
     } else {
@@ -618,7 +633,12 @@ self.onmessage = function(ev){
   function readCfg(){
     const task = currentTask();
     if (task === 'opt') { const wv = Number($('c-w').value); return { mode: $('c-mode').value, src: Number($('c-src').value), dst: Number($('c-dst').value), weight: wv < 0 ? -1 : wv }; }
-    if (task === 'cls') return { label: Number($('c-label').value) };
+    if (task === 'cls') {
+      const li = Number($('c-label').value), k = labelCounts()[li], nm = '「' + table.header[li] + '」';
+      if (k < 2) throw new Error(nm + '這一欄只有一種值，每筆答案都一樣，沒有東西可以猜。請在「要猜哪一欄的答案？」改選別的欄位。');
+      if (k > 6) throw new Error(nm + '這一欄有 ' + k + ' 種不同的值，看起來是連續數字，不是要猜的「答案」。請在「要猜哪一欄的答案？」改選答案只有 2～6 種的欄位（例如是／否）。');
+      return { label: li };
+    }
     if (task === 'bell') return {};
     const cols = Array.from(document.querySelectorAll('.c-col:checked')).map(x => Number(x.value));
     if (cols.length < 3) throw new Error('請至少勾選 3 個欄位才能做分布學習。');
@@ -660,7 +680,7 @@ self.onmessage = function(ev){
   }
   function run(){
     if (!table || running) return;
-    const task = currentTask(); let cfg; try { cfg = readCfg(); } catch(e) { showErr('設定讀取失敗：' + e.message); return; }
+    const task = currentTask(); let cfg; try { cfg = readCfg(); } catch(e) { prog('還沒開始：請先照下面的紅字修正', 0); $('estMsg').textContent = ''; showErr(e.message); return; }
     const mySeq = ++runSeq; const runSource = source; const doScroll = !quietRun; let gotProgress = false;
     hideErr(); running = true; $('runBtn').disabled = true; prog('開始計算…', 3);
     const est = estimate(task, cfg); t0run = Date.now(); $('cancelBtn').hidden = false; $('estMsg').textContent = '預計約 ' + est + ' 秒（依電腦速度不同）';
@@ -742,7 +762,7 @@ self.onmessage = function(ev){
     return t.length ? '<div class="vd-stats">' + t.join('') + '</div>' : '';
   }
   // Plain-language "what this means / what to do next" for people who are new to the tool.
-  function verdictMore(res){
+  function verdictText(res){
     const lv = res.verdict.level;
     const MEAN = {
       green: '在這份資料上，量子方法明顯比古典好，而且通過統計檢定，不是運氣。這代表「值得花時間上真的量子電腦再測」，還不代表量子一定比較強。',
@@ -761,7 +781,11 @@ self.onmessage = function(ev){
       next = lv === 'green' ? '這是「量子現象存在」的證據，不是「量子算得比較快」。可以往下看各量測設定的次數，確認結果來源。'
         : '可以增加試驗次數再測；次數越多，誤差越小，越容易判斷。';
     }
-    return '<div class="vd-more"><div><b>這代表什麼？</b><p>' + esc(mean) + '</p></div><div><b>你接下來可以做什麼？</b><p>' + esc(next) + '</p></div></div>';
+    return { mean, next };
+  }
+  function verdictMore(res){
+    const t = verdictText(res);
+    return '<div class="vd-more"><div><b>這代表什麼？</b><p>' + esc(t.mean) + '</p></div><div><b>你接下來可以做什麼？</b><p>' + esc(t.next) + '</p></div></div>';
   }
   function renderReport(res, srcName){
     const src = srcName || lastSource || source;
@@ -824,6 +848,7 @@ self.onmessage = function(ev){
   function textReport(res, srcName){
     const L = { red: '紅燈', yellow: '黃燈', green: '綠燈' }; const v = res.verdict; const out = [];
     out.push('# 量子適用性健檢報告', '資料：' + (srcName || lastSource || source), '結論：' + L[v.level] + '｜' + v.title, ...v.reasons.map(r => '- ' + r), '');
+    { const vt = verdictText(res); out.push('**這代表什麼？** ' + vt.mean, '', '**你接下來可以做什麼？** ' + vt.next, ''); }
     if (res.task === 'opt') { out.push('| 方法 | 類型 | 最好答案 | 時間 |', '|---|---|---|---|'); res.methods.forEach(m => out.push('| ' + m.name + ' | ' + (m.kind === 'quantum' ? '量子(模擬)' : '古典') + ' | ' + (res.qubo ? '成本 ' + (+m.cost.toFixed(3)) + (m.feasible ? '' : '（違反限制）') : (+m.value.toFixed(3))) + ' | ' + fmtMs(m.ms) + ' |')); }
     else if (res.task === 'cls') { out.push('驗證協定：' + res.protocol + '（探索性）', '主要比較（各折內層選出）：量子 ' + (res.quantum.mean * 100).toFixed(1) + '% vs 古典 ' + (res.classical.mean * 100).toFixed(1) + '%，差 ' + (res.diffMean * 100).toFixed(2) + ' 個百分點，95% 信賴區間 ' + (res.test.ci[0] * 100).toFixed(2) + ' ～ ' + (res.test.ci[1] * 100).toFixed(2) + '，t = ' + res.test.t.toFixed(2) + '，p(量子較好) = ' + res.test.pGreater.toFixed(3) + '，p(古典較好) = ' + res.test.pLess.toFixed(3), '逐折差值：' + res.diffs.map(d => (d * 100).toFixed(1)).join(', '), '', '各模型（參考用，未檢定）：', '| 模型 | 類型 | 平衡準確率 |', '|---|---|---|'); res.models.forEach(m => out.push('| ' + m.name + ' | ' + (m.kind === 'quantum' ? '量子(模擬)' : '古典') + ' | ' + (m.mean * 100).toFixed(1) + '% ± ' + (m.sd * 100).toFixed(1) + ' |')); }
     else if (res.task === 'bell') { out.push('試驗次數 ' + res.n + '；CHSH S = ' + res.S.toFixed(3) + ' ± ' + res.Serr.toFixed(3) + '；CHSH 遊戲贏 ' + res.k + ' 次（' + (100 * res.winRate).toFixed(1) + '%）；p = ' + res.p.toPrecision(3), '各設定關聯 E(a,b)：' + res.E.map(e => e.toFixed(3)).join(', ')); }
@@ -855,7 +880,7 @@ self.onmessage = function(ev){
     iris: ['鳶尾花（Fisher 1936，真實資料）', () => REAL.iris, 'cls'], breast_cancer: ['乳癌腫瘤（威斯康辛診斷資料，真實資料）', () => REAL.breast_cancer, 'cls'],
     wine: ['葡萄酒產地（UCI Wine，真實資料）', () => REAL.wine, 'cls'],
     tfim_phase: ['量子相變量測紀錄（模擬，量子原生資料）', () => REAL.tfim_phase, 'cls'], tfim_critical_shots: ['臨界點量子態 600 次量測（模擬，量子原生資料）', () => REAL.tfim_critical_shots, 'gen'], iqp_counts: ['IQP 量子線路量測次數（模擬，Qiskit counts 格式）', () => REAL.iqp_counts, 'gen'], karate_club: ['空手道社分裂（Zachary 1977，真實資料）', () => REAL.karate_club, 'opt'] };
-  document.querySelectorAll('[data-sample]').forEach(b => b.addEventListener('click', () => { const s = SAMPLE[b.dataset.sample]; if (setData(s[1](), s[0])) { setTask(s[2]); if (b.dataset.sample === 'paint') $('suggest').textContent = '噴漆換色已轉成等價的 Ising 形式：每款車一個變數（先紅或先藍），強度是相鄰車身的關係。跨組強度越大，換色次數越少。'; if (SAMPLE_NOTE[b.dataset.sample]) $('suggest').textContent = SAMPLE_NOTE[b.dataset.sample] + ' ' + $('suggest').textContent; run(); } }));
+  document.querySelectorAll('[data-sample]').forEach(b => b.addEventListener('click', () => { const s = SAMPLE[b.dataset.sample]; if (setData(s[1](), s[0])) { setTask(s[2]); const sug = $('suggest'); sug.textContent = sug.textContent.replace(/ → 已幫你選好.*$/, ''); if (b.dataset.sample === 'paint') sug.textContent = '噴漆換色已轉成等價的 Ising 形式：每款車一個變數（先紅或先藍），強度是相鄰車身的關係。跨組強度越大，換色次數越少。'; if (SAMPLE_NOTE[b.dataset.sample]) sug.textContent = SAMPLE_NOTE[b.dataset.sample] + ' ' + sug.textContent; sug.textContent += suggestTail(true); run(); } }));
   document.querySelectorAll('input[name=task]').forEach(r => r.addEventListener('change', renderCfg));
   $('runBtn').addEventListener('click', run);
   $('cancelBtn').addEventListener('click', () => cancelRun(false));
@@ -892,7 +917,8 @@ self.onmessage = function(ev){
   document.querySelectorAll('[data-demo]').forEach(b => b.addEventListener('click', () => { if (dlg.open && dlg.close) dlg.close(); const t = document.querySelector('[data-sample="' + b.dataset.demo + '"]'); if (t) t.click(); }));
 
   // open in a working state: run the CDN sample (no scrolling; the first visit starts at the top)
-  quietRun = true; const s = SAMPLE.cloudflare; if (setData(s[1](), s[0])) { setTask('cls'); run(); $('dataInfo').textContent += '（開啟網頁時自動載入的範例，可以換成別的）'; } quietRun = false;
+  // Open with the fastest example (Bell test, ~1 s) so first-time visitors see a finished report right away.
+  quietRun = true; const b0 = document.querySelector('[data-sample="bell_delft"]'); if (b0) b0.click(); $('dataInfo').textContent += '（開啟網頁時自動載入的範例：只要約 1 秒；可以換成別的資料）'; quietRun = false;
 })();
 </script>
 </body>
