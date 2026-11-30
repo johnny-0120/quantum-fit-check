@@ -2,7 +2,7 @@
 // Usage: node tests/run_quantum_samples.js
 const E = require('../engine.js'); const fs = require('fs'); const path = require('path'); const { execSync } = require('child_process');
 const dir = path.join(__dirname, '..', 'samples', 'quantum'); const out = []; let commit = ''; try { commit = execSync('git rev-parse HEAD').toString().trim(); } catch (e) {}
-for (const f of ['tfim_phase.csv', 'tfim_critical_shots.csv', 'iqp_counts.csv']) {
+for (const f of ['tfim_phase.csv', 'tfim_critical_shots.csv', 'iqp_counts.csv', 'planted_zz.csv']) {
   let t = E.parseCSV(fs.readFileSync(path.join(dir, f), 'utf8')); const mq = E.expandMeasurements(t); if (mq) t = mq.table;
   const task = mq ? 'gen' : E.suggestTask(t).task; const t0 = Date.now(); let r;
   if (task === 'cls') r = E.analyzeCls(E.prepareCls(t, t.header.length - 1), () => {}); else r = E.analyzeGen(E.prepareGen(t, null), () => {});

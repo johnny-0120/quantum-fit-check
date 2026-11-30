@@ -185,6 +185,10 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <button class="btn" type="button" data-sample="tfim_critical_shots" title="10 個量子位元、臨界點的基態，600 次 Z 基底量測">臨界點量子態的 600 次量測：學分布（約 10 秒）</button>
       <button class="btn" type="button" data-sample="iqp_counts" title="Qiskit get_counts() 格式：bitstring,count">IQP 量子線路的量測次數（Qiskit counts 格式，數秒）</button>
     </div>
+    <p class="small muted" style="margin:12px 0 6px">正向對照（標籤刻意由量子核函數產生，工具應該亮綠燈，用來確認工具「會說量子好」）：</p>
+    <div class="samples">
+      <button class="btn" type="button" data-sample="planted_zz" title="校正 v2 植入組 seed 2：200 列、6 個特徵，標籤由 ZZ 量子核函數決定">植入量子結構的分類資料（約 1.5 分鐘）</button>
+    </div>
     <p class="small muted">你自己的量子實驗結果也可以直接放進來：把 Qiskit 的 <code>get_counts()</code> 存成兩欄 CSV（<code>bitstring,count</code>），或每列一次量測的 bitstring，系統會自動展開成每個量子位元一欄。</p>
   </div>
   <div id="dataInfo" class="small muted"></div>
@@ -599,9 +603,11 @@ self.onmessage = function(ev){
     tfim_phase: '量子原生資料：8 個量子位元的橫場伊辛鏈（h 小於 1 是有序相、大於 1 是無序相），每列是同一個量子態的一次 Z 量測和一次 X 量測（0/1），要從量測紀錄判斷是哪一相。資料來自量子系統，不代表量子模型一定比較好：已有理論證明古典機器學習也能從量測學會判斷量子相（Huang 等 2022）。',
     tfim_critical_shots: '量子原生資料：10 個量子位元的伊辛鏈在相變臨界點的基態，量測 600 次。看古典與量子生成模型誰更能學會這些量測結果的分布。',
     iqp_counts: '量子原生資料（Qiskit counts 格式）：一個 8 量子位元隨機 IQP 線路量測 1000 次的結果。IQP 是「量子取樣優勢」提案常用的線路，也正是本工具量子生成模型的同一類線路，所以理論上量子模型應該學得最好；實際上它訓練不起來（見校正實驗），這是本工具目前的限制。',
-    karate_club: '真實資料：Zachary（1977）記錄的空手道社，34 名成員、78 段友誼（數字是一起參加活動的次數）。後來社團因教練和社長不和分裂成兩派。這裡要把 34 人平均分成兩派、讓被拆開的友誼最少，跑完會和歷史上實際的分裂比對。'
+    karate_club: '真實資料：Zachary（1977）記錄的空手道社，34 名成員、78 段友誼（數字是一起參加活動的次數）。後來社團因教練和社長不和分裂成兩派。這裡要把 34 人平均分成兩派、讓被拆開的友誼最少，跑完會和歷史上實際的分裂比對。',
+    planted_zz: '正向對照（合成資料）：200 筆、6 個特徵，標籤刻意由 ZZ 量子核函數決定，也就是「量子模型天生適合」的考題（和校正實驗植入組 seed 2 相同）。工具在這份資料應該亮綠燈；它證明工具不是永遠說古典好。一般企業資料不會長這樣。'
   };
   const SAMPLE = { cloudflare: ['CDN 請求日誌（合成）', () => E.samples.cloudflare(), 'cls'], jobs: ['14 個批次工作（合成）', () => E.samples.jobs(), 'opt'], paint: ['汽車噴漆換色 40 款車（合成）', () => E.samples.paint(), 'opt'], behavior: ['電商使用者行為（合成）', () => E.samples.behavior(), 'gen'], schedule: ['4 張訂單 × 3 條產線（合成）', () => E.samples.schedule(), 'opt'],
+    planted_zz: ['植入量子結構的分類資料（合成，正向對照）', () => REAL.planted_zz, 'cls'],
     iris: ['鳶尾花（Fisher 1936，真實資料）', () => REAL.iris, 'cls'], breast_cancer: ['乳癌腫瘤（威斯康辛診斷資料，真實資料）', () => REAL.breast_cancer, 'cls'],
     wine: ['葡萄酒產地（UCI Wine，真實資料）', () => REAL.wine, 'cls'],
     tfim_phase: ['量子相變量測紀錄（模擬，量子原生資料）', () => REAL.tfim_phase, 'cls'], tfim_critical_shots: ['臨界點量子態 600 次量測（模擬，量子原生資料）', () => REAL.tfim_critical_shots, 'gen'], iqp_counts: ['IQP 量子線路量測次數（模擬，Qiskit counts 格式）', () => REAL.iqp_counts, 'gen'], karate_club: ['空手道社分裂（Zachary 1977，真實資料）', () => REAL.karate_club, 'opt'] };
