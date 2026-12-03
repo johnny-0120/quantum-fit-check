@@ -10,3 +10,4 @@ __pycache__/
 !results/*.csv
 !samples/real/*.csv
 !samples/quantum/*.csv
+!samples/kaggle/*.csv

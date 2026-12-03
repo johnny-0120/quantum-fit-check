@@ -206,6 +206,22 @@ dialog .dh{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bot
 dialog .dh h2{font-size:18px;margin-right:auto}
 dialog .db{padding:16px 18px 20px;display:flex;flex-direction:column;gap:14px;font-size:14.5px}
 dialog .db h3{font-size:15px}
+.kguide-div{border-top:1px dashed var(--line);padding-top:12px;margin-top:4px;display:flex;flex-direction:column;gap:10px}
+.ksteps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media (max-width:760px){.ksteps{grid-template-columns:1fr 1fr}}
+@media (max-width:480px){.ksteps{grid-template-columns:1fr}}
+.kstep{border:1px solid var(--line);border-radius:6px;padding:9px 11px;background:var(--soft);font-size:13px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.kstep b{font-family:var(--f-mono);font-size:12px;color:var(--accent)}
+.kstep span{color:var(--muted);line-height:1.5}
+.kactions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.kcheck{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted)}
+.kcheck .ok{color:var(--go);font-weight:500}
+.kcheck .no{color:var(--stop);font-weight:500}
+.preflight{border-radius:6px;padding:10px 14px;font-size:13.5px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;border:1px solid var(--line);line-height:1.55}
+.preflight[hidden]{display:none}
+.preflight.ok{background:var(--go-soft);border-color:color-mix(in srgb,var(--go) 35%,transparent)}
+.preflight.warn{background:var(--hold-soft);border-color:color-mix(in srgb,var(--hold) 40%,transparent)}
+.preflight.info{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 35%,transparent)}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
@@ -301,6 +317,34 @@ dialog .db h3{font-size:15px}
           <button class="btn" type="button" data-sample="planted_zz" title="校正 v2 植入組 seed 2：200 列、6 個特徵，標籤由 ZZ 量子核函數決定">植入量子結構的分類資料（正向對照，約 1.5 分鐘）</button>
         </div>
       </div>
+      <div class="group wide" id="kaggle-box">
+        <h3>Kaggle 公開資料：一鍵體驗或自己挑資料來測 <span class="tag go">新手友善</span></h3>
+        <p>不知道怎麼開始？先點下面 3 份經典 Kaggle 公開資料，點一下就會自動載入並開始健檢（不用下載、不用設定，等約 1 分鐘看紅黃綠燈）：</p>
+        <div class="samples">
+          <button class="btn" type="button" data-sample="titanic" title="891 位乘客的艙等、性別、年齡、票價與是否生還（經典二分類）">鐵達尼號生還預測（經典二分類，約 1 分鐘）</button>
+          <button class="btn" type="button" data-sample="penguins" title="南極帕爾默群島 3 種企鵝共 344 筆身體測量數據（經典三分類）">南極企鵝品種分類（經典三分類，約 1 分鐘）</button>
+          <button class="btn" type="button" data-sample="heart_disease" title="克里夫蘭診所 303 筆心臟病生理指標與診斷（只作演算法示範，不可用於醫療）">心臟病風險預測（體檢二分類，約 1 分鐘）</button>
+        </div>
+        <div class="kguide-div">
+          <p class="small"><b>想換成你自己想測的 Kaggle 資料？</b>照下面 4 步做，不用寫程式：</p>
+          <div class="ksteps">
+            <div class="kstep"><b>STEP 1 · 去 Kaggle 挑題</b><span>點下方藍色按鈕（已篩好免費 CSV 分類資料），挑一個有興趣的主題。</span></div>
+            <div class="kstep"><b>STEP 2 · 按 Download</b><span>進入資料頁後按右上角 Download（第一次需免費登入 Google／Kaggle 帳號）。</span></div>
+            <div class="kstep"><b>STEP 3 · 先解壓縮！</b><span>下載下來是 <code>.zip</code> 壓縮檔，請先解壓縮，取出裡面的 <code>.csv</code> 檔。</span></div>
+            <div class="kstep"><b>STEP 4 · 拖進來按開始</b><span>把 <code>.csv</code> 拖到上方虛線框（或按選檔），再往下按藍色「開始健檢」就完成！</span></div>
+          </div>
+          <div class="kactions">
+            <a class="btn primary" href="https://www.kaggle.com/datasets?fileType=csv&tags=13302-Classification" target="_blank" rel="noopener" style="padding:7px 14px;font-size:14px">前往 Kaggle 挑分類資料 ↗</a>
+            <a class="btn" href="https://www.kaggle.com/datasets?fileType=csv" target="_blank" rel="noopener" style="font-size:13.5px">瀏覽全部 Kaggle CSV ↗</a>
+            <span class="small muted">內建資料出處見 <code>samples/kaggle/SOURCES.md</code></span>
+          </div>
+          <div class="kcheck">
+            <span class="ok">✓ 能測：表格 <code>.csv</code>（像 Excel）、答案欄有 2～6 種值（例如是／否）</span>
+            <span class="no">✕ 不能測：圖片／音訊、純文章評論、還沒解壓縮的 <code>.zip</code></span>
+            <span>💡 超過 15 MB 的大 CSV 也能直接上傳，系統會自動取前段資料抽樣檢驗。</span>
+          </div>
+        </div>
+      </div>
     </div>
     <details>
       <summary>我要放自己的資料：要準備成什麼樣子？</summary>
@@ -315,6 +359,7 @@ dialog .db h3{font-size:15px}
     </details>
   </div>
   <div id="dataInfo" class="small muted"></div>
+  <div id="preflight" class="preflight" hidden></div>
   <div class="preview" id="preview" hidden></div>
 </section>
 
@@ -547,7 +592,7 @@ mobile,night,added_cart,purchased
   const E = window.QFC;
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  let quietRun = false, table = null, source = '', worker = null, workerUrl = null, running = false, runSeq = 0, lastResult = null, lastSource = '', suggestedMode = null;
+  let quietRun = false, table = null, source = '', worker = null, workerUrl = null, running = false, runSeq = 0, lastResult = null, lastSource = '', suggestedMode = null, isUserUpload = false, uploadSliceNote = '';
 
   // worker from the engine source
   const glue = `
@@ -576,11 +621,12 @@ self.onmessage = function(ev){
     } catch(e){ disposeWorker(); return null; }
   }
 
-  function setData(text, label){
+  function setData(text, label, opts){
+    opts = opts || {};
     let t = E.parseCSV(text); const mq = E.expandMeasurements(t); if (mq) t = mq.table;
-    if (!t.rows.length || t.header.length < 2) { showErr('讀不到資料：請確認是 CSV 格式，而且至少有兩欄。'); return false; }
+    if (!t.rows.length || t.header.length < 2) { $('preflight').hidden = true; showErr('讀不到資料：請確認是 CSV 格式，而且至少有兩欄。'); return false; }
     if (running) cancelRun(true);
-    table = t; source = label; hideErr();
+    table = t; source = label; isUserUpload = !opts.sample; uploadSliceNote = opts.sliceNote || ''; hideErr();
     $('dataInfo').textContent = '已載入「' + label + '」：' + t.rows.length.toLocaleString() + ' 筆 × ' + t.header.length + ' 欄' + (t.truncated ? '（只讀前 20,000 筆）' : '');
     const pv = $('preview'); pv.hidden = false;
     pv.innerHTML = '<table><thead><tr>' + t.header.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' + t.rows.slice(0,5).map(r => '<tr>' + r.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
@@ -590,7 +636,95 @@ self.onmessage = function(ev){
     $('runBtn').disabled = false; $('progMsg').textContent = '準備好了，按「開始健檢」'; $('estMsg').textContent = ''; $('progBar').style.width = '0%';
     $('sec-data').classList.add('done'); $('report').classList.remove('done');
     $('repSrc').textContent = ''; $('repBody').className = 'muted small'; $('repBody').textContent = '資料換成「' + label + '」了，按「開始健檢」後，新結果會顯示在這裡。';
+    updatePreflight();
     return true;
+  }
+  function countUsableClsFeatures(t, labelIdx){
+    const isMiss = v => v === '' || v == null || /^(na|null|nan)$/i.test(String(v).trim());
+    let usable = 0;
+    for (let j = 0; j < t.header.length; j++) {
+      if (j === labelIdx) continue;
+      const vals = t.rows.map(r => r[j]).filter(v => !isMiss(v));
+      if (!vals.length) continue;
+      const nums = vals.map(Number).filter(v => isFinite(v));
+      if (nums.length / vals.length > 0.95) {
+        if (!nums.every(v => v === nums[0])) usable++;
+      } else {
+        const cnt = new Set(vals);
+        if (cnt.size >= 2 && cnt.size <= 10) usable++;
+      }
+    }
+    return usable;
+  }
+  function updatePreflight(){
+    const pf = $('preflight');
+    if (!table || !isUserUpload) { pf.hidden = true; pf.innerHTML = ''; return; }
+    const task = currentTask(), n = table.rows.length, w = table.header.length;
+    const prefix = uploadSliceNote ? '<b>💡 已自動抽樣：</b>' + esc(uploadSliceNote) + ' ' : '';
+    const goLink = '<a class="btn sm" href="#runBtn">前往開始健檢 ↓</a>';
+    const setPf = (kind, html, btn) => { pf.className = 'preflight ' + kind; pf.innerHTML = '<span>' + prefix + html + '</span>' + (btn || ''); pf.hidden = false; };
+    if (task === 'cls') {
+      const nv = labelCounts(), hasAnyTarget = nv.some(k => k >= 2 && k <= 6);
+      const li = $('c-label') ? Number($('c-label').value) : (w - 1);
+      const k = nv[li] || 0;
+      const isMiss = v => v === '' || v == null || /^(na|null|nan)$/i.test(String(v).trim());
+      const validRows = table.rows.filter(r => !isMiss(r[li]));
+      if (validRows.length < 10) {
+        setPf('warn', '⚠️ 有效資料只有 ' + validRows.length + ' 筆，分類交叉驗證至少需要 10 筆資料（建議 50～300 筆）。請換一份較完整的 CSV，或先點上方 Kaggle 精選範例。');
+        return;
+      }
+      if (!hasAnyTarget) {
+        setPf('warn', '⚠️ 這份資料找不到「2～6 種答案」的分類欄，看起來像是預測連續數值的迴歸資料（例如房價、金額或股價）。目前不適合直接做「猜答案（分類預測）」，建議上方改選「學資料長相（分布學習）」，或換一份含分類標籤的 CSV／試試 Kaggle 精選範例。');
+        return;
+      }
+      if (k < 2 || k > 6) {
+        setPf('warn', '⚠️ 目前選到的目標欄「' + esc(table.header[li]) + '」有 ' + k + ' 種值，不能做分類答案。請在「步驟 2 → 要猜哪一欄的答案？」改選有標示「2～6 種答案」的欄位。');
+        return;
+      }
+      const usableFeats = countUsableClsFeatures(table, li);
+      if (usableFeats === 0) {
+        setPf('warn', '⚠️ 扣掉目標欄「' + esc(table.header[li]) + '」後，其餘欄位都是純文字、編號或種類過多（沒有可用數值欄或 10 種以內的類別欄），模型沒有線索可以猜答案。建議換成含數值或少量類別欄的表格資料，或試試 Kaggle 精選範例。');
+        return;
+      }
+      const counts = new Map();
+      validRows.forEach(r => { const v = String(r[li]).trim(); counts.set(v, (counts.get(v) || 0) + 1); });
+      const minCls = Math.min(...counts.values());
+      if (minCls < 2) {
+        setPf('warn', '⚠️ 目標欄「' + esc(table.header[li]) + '」中數量最少的類別只有 ' + minCls + ' 筆樣本，5 折交叉驗證時可能不穩定或無法切分。建議每類至少保留 5 筆以上。', goLink);
+        return;
+      }
+      setPf('ok', '✅ <b>資料格式沒問題！</b>系統會以「' + esc(table.header[li]) + '」（' + k + ' 類）當作要猜的答案，使用 ' + usableFeats + ' 個特徵欄位來比較量子與古典方法。👉 下一步：點右側或下方藍色「開始健檢」看結果！', goLink);
+      return;
+    }
+    if (task === 'gen') {
+      if (w < 3) { setPf('warn', '⚠️ 「學資料長相（分布學習）」至少需要 3 個欄位，目前只有 ' + w + ' 欄。'); return; }
+      setPf(uploadSliceNote ? 'info' : 'ok', '✅ <b>資料已就緒（分布學習）：</b>系統會把數值欄轉成高於／低於中位數來比較量子與古典表現。👉 下一步：確認欄位勾選後按藍色「開始健檢」。', goLink);
+      return;
+    }
+    if (task === 'bell') {
+      setPf(uploadSliceNote ? 'info' : 'ok', '✅ <b>資料已就緒（貝爾檢定）：</b>將檢查 CHSH 關聯是否超過古典上限 2。👉 下一步：按藍色「開始健檢」。', goLink);
+      return;
+    }
+    const mode = $('c-mode') ? $('c-mode').value : 'edges';
+    if (mode === 'edges' && w === 2) {
+      const nv = labelCounts();
+      const sVals = table.rows.map(r => String(r[0] == null ? '' : r[0]).trim());
+      const dVals = table.rows.map(r => String(r[1] == null ? '' : r[1]).trim());
+      const sSet = new Set(sVals), dSet = new Set(dVals);
+      const overlap = Array.from(sSet).some(v => dSet.has(v));
+      const longTextSide = [sVals, dVals].findIndex((vals, idx) => {
+        const uniq = idx === 0 ? sSet.size : dSet.size;
+        const avgLen = vals.reduce((a, v) => a + v.length, 0) / (vals.length || 1);
+        const withSpace = vals.filter(v => /\s/.test(v)).length / (vals.length || 1);
+        return uniq >= Math.max(8, n * 0.6) && (avgLen > 14 || withSpace > 0.5);
+      });
+      const otherIdx = longTextSide === 0 ? 1 : 0;
+      if (longTextSide >= 0 && !overlap && nv[otherIdx] >= 2 && nv[otherIdx] <= 6) {
+        setPf('warn', '⚠️ 這份 2 欄表格看起來像是「純文字／評論＋分類標籤」（例如 NLP 文字資料），目前缺乏可用的數值欄或 10 種以內的類別特徵，模型沒有線索可以學習。建議換成含數值或少量類別欄的表格 CSV，或試試上方 Kaggle 精選範例。');
+        return;
+      }
+    }
+    setPf(uploadSliceNote ? 'info' : 'ok', '✅ <b>資料已就緒（分組最佳化）：</b>系統已預設資料形式為「' + esc($('c-mode') ? $('c-mode').options[$('c-mode').selectedIndex].text : '分組最佳化') + '」。👉 下一步：直接按藍色「開始健檢」。', goLink);
   }
   // Distinct non-empty values per column (cached per table) — decides which columns can be a class label.
   let lcCache = null, lcTable = null;
@@ -614,7 +748,7 @@ self.onmessage = function(ev){
         '<p class="small muted" style="flex-basis:100%" id="c-modehint"></p>';
       const hint = () => { const m2 = $('c-mode').value; $('c-edgecols').hidden = m2 !== 'edges'; $('c-edgecols').style.display = m2 === 'edges' ? 'contents' : 'none';
         $('c-modehint').textContent = m2 === 'spec' ? '每列一條規則：linear（a 變數被選時的成本）、pair（a 和 b 同時被選的成本）、member（變數 b 屬於群組 a）、choose（群組 a 剛好選 b 個，penalty 可自訂懲罰係數）。目標是總成本最低。' : m2 === 'qubo' ? '最小化 xᵀQx，x 是 0/1。對角線是單一變數的成本，非對角線是兩兩一起選的成本。' : '目標：把節點分成兩組，讓「跨組的關係強度總和」最大（例如有衝突的工作分到不同時段）。強度可以是負的，代表希望同組。'; };
-      $('c-mode').addEventListener('change', hint); hint();
+      $('c-mode').addEventListener('change', () => { hint(); updatePreflight(); }); hint();
     } else if (task === 'cls') {
       const nv = labelCounts(); let li = E.guessLabel(table);
       if (li < 0 || nv[li] < 2 || nv[li] > 6) { li = nv.map((k, i) => [k, i]).filter(p => p[0] >= 2 && p[0] <= 6).map(p => p[1]).pop(); if (li == null) li = w - 1; }
@@ -622,7 +756,7 @@ self.onmessage = function(ev){
       c.innerHTML = '<label>要猜哪一欄的答案？ <select id="c-label">' + lopts + '</select></label><span class="small" id="c-labelmsg"></span>' +
         '<p class="small muted" style="flex-basis:100%">選你想讓電腦猜的那一欄，例如 is_bot（是不是機器人）。這一欄的答案只能有 2～6 種，像「是／否」或「A／B／C」；時間、金額這種連續數字不能當答案，所以選單裡是灰的。其他欄位會當成猜答案的線索。</p>';
       const lm = () => { const i = Number($('c-label').value), k = nv[i], ok = k >= 2 && k <= 6; $('c-labelmsg').textContent = ok ? '✓ 可以用' : '✕ 這欄不能當答案'; $('c-labelmsg').style.color = ok ? 'var(--go)' : 'var(--stop)'; };
-      $('c-label').addEventListener('change', () => { lm(); hideErr(); }); lm();
+      $('c-label').addEventListener('change', () => { lm(); hideErr(); updatePreflight(); }); lm();
     } else if (task === 'bell') {
       c.innerHTML = '<p class="small muted" style="flex-basis:100%">需要 a、b、x、y 四欄：a、b 是兩邊的量測設定（0/1），x、y 是量測結果（0/1 或 ±1）。每列一次試驗。</p>';
     } else {
@@ -872,16 +1006,20 @@ self.onmessage = function(ev){
     bell_delft: '真實量子實驗資料：荷蘭台夫特大學 2015 年的「無漏洞貝爾實驗」（Hensen 等，Nature 526, 682），兩個相距 1.3 公里的電子自旋。每列一次有效試驗：a、b 是兩邊用亂數決定的量測設定，x、y 是量測結果。原始檔取自 4TU.ResearchData，依論文補充資料的條件篩出 245 次試驗。若 CHSH 值超過 2，任何古典模型都無法產生這種資料。',
     sycamore_rcs_counts: '真實量子硬體資料：Google Sycamore 處理器跑 69 量子位元、4 層隨機線路的量測結果（Google Quantum AI 2024，Nature 634, 328；Zenodo 11663206），共 200,000 次量測。這裡只取其中 8 個量子位元（真實硬體含雜訊）。用全部 20 萬次估計的分布熵約 7.31 bits/筆，可當作「最好能學到多少」的參考。',
     dlog_crypto: '密碼學示範（合成）：標籤由「離散對數」決定（質數 p = 1019、底數 2；x 的離散對數落在前半段就標 1），這正是 Liu、Arunachalam、Temme（2021, Nature Physics）證明「量子必勝」的那類問題，也和密碼學依賴的數學難題相同。但量子要贏需要容錯量子電腦執行 Shor 演算法；本工具的通用量子核函數不會解離散對數，預期量子和古典都接近亂猜。',
-    planted_zz: '正向對照（合成資料）：200 筆、6 個特徵，標籤刻意由 ZZ 量子核函數決定，也就是「量子模型天生適合」的考題（和校正實驗植入組 seed 2 相同）。工具在這份資料應該亮綠燈；它證明工具不是永遠說古典好。一般企業資料不會長這樣。'
+    planted_zz: '正向對照（合成資料）：200 筆、6 個特徵，標籤刻意由 ZZ 量子核函數決定，也就是「量子模型天生適合」的考題（和校正實驗植入組 seed 2 相同）。工具在這份資料應該亮綠燈；它證明工具不是永遠說古典好。一般企業資料不會長這樣。',
+    titanic: 'Kaggle 經典資料：891 位鐵達尼號乘客的艙等、性別、年齡、同行親屬數與票價（含部分缺值），要預測是否生還。網頁版會分層抽樣 240 筆進行 5 折交叉驗證，看看量子分類和古典方法誰猜得更準。',
+    penguins: 'Kaggle 經典資料：南極帕爾默群島 3 種企鵝（阿德利、帽帶、巴布亞）共 344 筆身體測量數據（嘴喙長深、鰭肢長、體重等），要辨識企鵝品種，是經典的多類別表格分類題。',
+    heart_disease: 'Kaggle 經典資料：克里夫蘭診所 303 筆心臟病生理指標與心電圖數據，預測是否有心臟病風險（網頁版分層抽樣 240 筆）。只作演算法比較示範，絕不可用於醫療判斷。'
   };
   const SAMPLE = { cloudflare: ['CDN 請求日誌（合成）', () => E.samples.cloudflare(), 'cls'], jobs: ['14 個批次工作（合成）', () => E.samples.jobs(), 'opt'], paint: ['汽車噴漆換色 40 款車（合成）', () => E.samples.paint(), 'opt'], behavior: ['電商使用者行為（合成）', () => E.samples.behavior(), 'gen'], schedule: ['4 張訂單 × 3 條產線（合成）', () => E.samples.schedule(), 'opt'],
     bell_delft: ['無漏洞貝爾實驗（Hensen 等 2015，真實資料）', () => REAL.bell_delft, 'bell'], sycamore_rcs_counts: ['Google Sycamore 隨機線路真機量測（2024，真實資料，8 量子位元）', () => REAL.sycamore_rcs_counts, 'gen'], dlog_crypto: ['離散對數分類（密碼學示範，合成）', () => REAL.dlog_crypto, 'cls'],
     planted_zz: ['植入量子結構的分類資料（合成，正向對照）', () => REAL.planted_zz, 'cls'],
     iris: ['鳶尾花（Fisher 1936，真實資料）', () => REAL.iris, 'cls'], breast_cancer: ['乳癌腫瘤（威斯康辛診斷資料，真實資料）', () => REAL.breast_cancer, 'cls'],
     wine: ['葡萄酒產地（UCI Wine，真實資料）', () => REAL.wine, 'cls'],
+    titanic: ['鐵達尼號生還預測（Kaggle 經典公開資料）', () => REAL.titanic, 'cls'], penguins: ['南極企鵝品種分類（Kaggle 經典公開資料）', () => REAL.penguins, 'cls'], heart_disease: ['心臟病風險預測（Kaggle 經典公開資料）', () => REAL.heart_disease, 'cls'],
     tfim_phase: ['量子相變量測紀錄（模擬，量子原生資料）', () => REAL.tfim_phase, 'cls'], tfim_critical_shots: ['臨界點量子態 600 次量測（模擬，量子原生資料）', () => REAL.tfim_critical_shots, 'gen'], iqp_counts: ['IQP 量子線路量測次數（模擬，Qiskit counts 格式）', () => REAL.iqp_counts, 'gen'], karate_club: ['空手道社分裂（Zachary 1977，真實資料）', () => REAL.karate_club, 'opt'] };
-  document.querySelectorAll('[data-sample]').forEach(b => b.addEventListener('click', () => { const s = SAMPLE[b.dataset.sample]; if (setData(s[1](), s[0])) { setTask(s[2]); const sug = $('suggest'); sug.textContent = sug.textContent.replace(/ → 已幫你選好.*$/, ''); if (b.dataset.sample === 'paint') sug.textContent = '噴漆換色已轉成等價的 Ising 形式：每款車一個變數（先紅或先藍），強度是相鄰車身的關係。跨組強度越大，換色次數越少。'; if (SAMPLE_NOTE[b.dataset.sample]) sug.textContent = SAMPLE_NOTE[b.dataset.sample] + ' ' + sug.textContent; sug.textContent += suggestTail(true); run(); } }));
-  document.querySelectorAll('input[name=task]').forEach(r => r.addEventListener('change', renderCfg));
+  document.querySelectorAll('[data-sample]').forEach(b => b.addEventListener('click', () => { const s = SAMPLE[b.dataset.sample]; if (setData(s[1](), s[0], { sample: true })) { setTask(s[2]); const sug = $('suggest'); sug.textContent = sug.textContent.replace(/ → 已幫你選好.*$/, ''); if (b.dataset.sample === 'paint') sug.textContent = '噴漆換色已轉成等價的 Ising 形式：每款車一個變數（先紅或先藍），強度是相鄰車身的關係。跨組強度越大，換色次數越少。'; if (SAMPLE_NOTE[b.dataset.sample]) sug.textContent = SAMPLE_NOTE[b.dataset.sample] + ' ' + sug.textContent; sug.textContent += suggestTail(true); run(); } }));
+  document.querySelectorAll('input[name=task]').forEach(r => r.addEventListener('change', () => { renderCfg(); updatePreflight(); }));
   $('runBtn').addEventListener('click', run);
   $('cancelBtn').addEventListener('click', () => cancelRun(false));
   $('usePaste').addEventListener('click', () => setData($('paste').value, '貼上的資料'));
@@ -894,9 +1032,53 @@ self.onmessage = function(ev){
     try { return { text: new TextDecoder('big5').decode(buf), enc: 'Big5' }; } catch (e) {}
     return { text: new TextDecoder('utf-8').decode(buf), enc: '未知' };
   }
-  const readFile = f => { if (!f) return; if (f.size > 15e6) { showErr('檔案超過 15 MB，請先抽樣成小檔再上傳。'); return; } const fr = new FileReader();
-    fr.onload = () => { const d = decodeBytes(fr.result); if (setData(d.text, f.name) && d.enc !== 'UTF-8') $('dataInfo').textContent += '。偵測到 ' + d.enc + ' 編碼，已自動轉換；若中文仍是亂碼，請在 Excel 另存為「CSV UTF-8」。'; };
-    fr.onerror = () => showErr('讀檔失敗，請再試一次。'); fr.readAsArrayBuffer(f); };
+  function detectExtUnsupported(name){
+    const ext = (String(name || '').toLowerCase().match(/\.([a-z0-9]+)$/) || ['', ''])[1];
+    if (ext === 'zip' || ext === 'rar' || ext === '7z' || ext === 'tar' || ext === 'gz') return '這是壓縮檔（.' + ext + '），不能直接讀。Kaggle 下載的預設都是 .zip 壓縮檔，請先解壓縮，取出裡面的 .csv 檔再拖進來。';
+    if (ext === 'xlsx' || ext === 'xls' || ext === 'ods') return '這是試算表檔（.' + ext + '），請先用 Excel 開啟並選「另存新檔 → CSV UTF-8（.csv）」再拖進來。';
+    if (ext === 'parquet') return '這是 Parquet 格式檔，瀏覽器不能直接讀，請先轉存成 .csv 再拖進來。';
+    if (ext === 'json' || ext === 'jsonl') return '這是 JSON 格式檔，本工具只支援表格 .csv 檔，請先轉成 .csv 再拖進來。';
+    if (/^(png|jpe?g|gif|webp|bmp|svg|pdf|mp3|wav|mp4|mov|avi)$/.test(ext)) return '這是圖片／文件／影音檔（.' + ext + '），目前只支援表格數字與文字資料的 .csv 檔。';
+    return null;
+  }
+  function detectUnsupportedFile(name, buf){
+    const extMsg = detectExtUnsupported(name);
+    if (extMsg) return extMsg;
+    if (!buf || buf.byteLength === 0) return null;
+    const b = new Uint8Array(buf);
+    if (b.length >= 4 && b[0] === 0x50 && b[1] === 0x4B && (b[2] === 0x03 || b[2] === 0x05 || b[2] === 0x07)) return '這個檔案是壓縮格式（.zip／.xlsx 標頭）。Kaggle 下載的預設是 .zip 壓縮檔，請先解壓縮，取出裡面的 .csv 檔再拖進來。';
+    if (b.length >= 4 && b[0] === 0x50 && b[1] === 0x41 && b[2] === 0x52 && b[3] === 0x31) return '這是 Parquet 格式檔，請先轉存為 .csv 再拖進來。';
+    if (b.length >= 4 && ((b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) || (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) || (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x38) || (b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46))) return '這是圖片或 PDF 文件檔，目前只支援表格 .csv 檔。';
+    const utf16 = b.length >= 2 && ((b[0] === 0xFF && b[1] === 0xFE) || (b[0] === 0xFE && b[1] === 0xFF));
+    if (!utf16) {
+      const lim = Math.min(b.length, 4096);
+      for (let i = 0; i < lim; i++) if (b[i] === 0) return '這個檔案不是純文字 CSV（可能是壓縮檔或二進位格式），請確認是解壓縮後的 .csv 檔。';
+    }
+    return null;
+  }
+  const readFile = f => {
+    if (!f) return;
+    const large = f.size > 15e6;
+    if (large) {
+      const extMsg = detectExtUnsupported(f.name);
+      if (extMsg) { $('preflight').hidden = true; showErr(extMsg); return; }
+    }
+    const fr = new FileReader();
+    fr.onload = () => {
+      const bad = detectUnsupportedFile(f.name, fr.result);
+      if (bad) { $('preflight').hidden = true; showErr(bad); return; }
+      const d = decodeBytes(fr.result);
+      let txt = d.text;
+      if (large && txt.includes('\n')) txt = txt.replace(/\r?\n[^\n]*$/, '');
+      const sliceNote = large ? '檔案較大（' + (f.size / 1e6).toFixed(1) + ' MB），系統已自動截取前 4 MB 資料來抽樣檢驗。' : '';
+      if (setData(txt, f.name, { sliceNote })) {
+        if (large) $('dataInfo').textContent += '（檔案較大，已自動截取前 4 MB 抽樣）';
+        if (d.enc !== 'UTF-8') $('dataInfo').textContent += '。偵測到 ' + d.enc + ' 編碼，已自動轉換；若中文仍是亂碼，請在 Excel 另存為「CSV UTF-8」。';
+      }
+    };
+    fr.onerror = () => showErr('讀檔失敗，請再試一次。');
+    fr.readAsArrayBuffer(large ? f.slice(0, 4e6) : f);
+  };
   $('file').addEventListener('change', e => { readFile(e.target.files[0]); e.target.value = ''; });
   const drop = $('drop');
   ['dragenter','dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
